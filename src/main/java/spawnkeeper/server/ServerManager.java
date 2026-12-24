@@ -59,18 +59,37 @@ public final class ServerManager {
         if (server.process().state().isActive()) {
             throw new UserException("error.server.running");
         }
+        // Never released after a successful removal, so a backup that is about to begin cannot use the folder.
+        server.process().reserve(true);
         int index = servers.indexOf(server);
         servers.remove(server);
         try {
             save();
         } catch (IOException e) {
             servers.add(index, server);
+            server.process().release();
             throw e;
         }
     }
 
     public boolean hasActiveServers() {
         return servers.stream().anyMatch(server -> server.process().state().isActive());
+    }
+
+    /** Whether any server is running, or its world is being backed up or restored. */
+    public boolean hasUnfinishedWork() {
+        return hasActiveServers() || servers.stream().anyMatch(Server::isBusy);
+    }
+
+    /** Stops the servers, except those that are being backed up. Call it again to stop them afterwards. */
+    public void stopIdle() {
+        for (Server server : servers) {
+            ServerState state = server.process().state();
+            boolean backingUp = server.isBusy() && (state == ServerState.STARTING || state == ServerState.RUNNING);
+            if (!backingUp) {
+                server.process().stop();
+            }
+        }
     }
 
     public void stopAll() {

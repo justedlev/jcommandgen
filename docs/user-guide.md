@@ -38,7 +38,7 @@ that start from a `run` script are not supported yet.
   save are lost.
 
 If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
-it.
+it. If a world is being backed up or restored, Spawnkeeper finishes that before it closes.
 
 ## Console and players
 
@@ -82,7 +82,8 @@ the current settings and folder, so create it again if you change them.
 ![The Backups tab with one backup](images/backups.png)
 
 **Back up now** saves the world as a `.zip` file in the server's `backups` folder. It also works while the server is
-running. A backup contains the Overworld, the Nether, and the End, but not plugins, mods, or settings.
+running, but if the server stops or crashes meanwhile, no backup is made. A backup contains the Overworld, the Nether,
+and the End, but not plugins, mods, or settings.
 
 To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
 moves to a `before-restore-...` folder inside `backups`.

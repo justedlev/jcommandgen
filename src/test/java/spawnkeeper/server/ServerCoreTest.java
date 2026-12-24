@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
+import spawnkeeper.files.Eula;
 import spawnkeeper.model.ServerProfile;
 
 import java.nio.file.Files;
@@ -94,6 +95,44 @@ class ServerCoreTest {
         AppStorage storage = AppStorage.portable(Files.createFile(directory.resolve("file")));
         assertEquals("error.portable.read-only",
                 assertThrows(UserException.class, storage::checkWritable).key());
+    }
+
+    @Test
+    void keepsServerWhoseWorldIsInUse(@TempDir Path directory) throws Exception {
+        ServerManager manager = new ServerManager(AppStorage.inHome(directory.resolve("home")));
+        Server server = manager.add(ServerProfile.create("A", directory.resolve("a/server.jar")));
+        assertFalse(manager.hasUnfinishedWork());
+        server.process().reserve(true);
+        assertTrue(manager.hasUnfinishedWork());
+        assertEquals("error.server.busy", assertThrows(UserException.class, () -> manager.remove(server)).key());
+        assertEquals(List.of(server), manager.servers());
+
+        server.process().release();
+        manager.remove(server);
+        // A backup that was requested just before the removal must not begin afterwards.
+        assertThrows(UserException.class, () -> WorldBackup.create(server));
+        assertFalse(manager.hasUnfinishedWork());
+    }
+
+    @Test
+    void stopsServerOnlyAfterItsBackup(@TempDir Path directory) throws Exception {
+        ServerManager manager = new ServerManager(AppStorage.inHome(directory.resolve("home")));
+        Eula.setAccepted(directory, true);
+        Server server = manager.add(ServerProfile.create("A", FakeServer.createJar(directory)));
+        server.start();
+        try {
+            server.process().reserve(false);
+            manager.stopIdle();
+            assertNotEquals(ServerState.STOPPING, server.process().state());
+            server.process().release();
+            manager.stopIdle();
+            assertEquals(ServerState.STOPPING, server.process().state());
+        } finally {
+            server.process().kill();
+            while (server.process().state().isActive()) {
+                Thread.sleep(20);
+            }
+        }
     }
 
     @Test

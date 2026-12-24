@@ -14,6 +14,7 @@ public final class Dialogs {
 
     private final Window owner;
     private final Texts texts;
+    private boolean showingError;
 
     public Dialogs(Window owner, Texts texts) {
         this.owner = owner;
@@ -25,7 +26,16 @@ public final class Dialogs {
     }
 
     public void error(String message) {
-        alert(Alert.AlertType.ERROR, texts.get("error.title"), message, close()).showAndWait();
+        showingError = true;
+        try {
+            alert(Alert.AlertType.ERROR, texts.get("error.title"), message, close()).showAndWait();
+        } finally {
+            showingError = false;
+        }
+    }
+
+    public boolean isShowingError() {
+        return showingError;
     }
 
     public void error(Throwable error) {

@@ -177,15 +177,20 @@ public class MainController {
         context.openDocument().accept(selected().profile().directoryPath().toUri().toString());
     }
 
-    /** Exits, after stopping the running servers if the user agrees. */
+    /** Exits, after finishing backup work and stopping the running servers if the user agrees. */
     public void exit() {
-        if (!context.manager().hasActiveServers()) {
+        boolean active = context.manager().hasActiveServers();
+        if (!context.manager().hasUnfinishedWork()) {
             Platform.exit();
         } else if (!exiting) {
-            if (context.dialogs().confirm(texts.get("exit.confirm"), texts.get("exit.stop"))) {
+            if (context.dialogs().confirm(texts.get(active ? "exit.confirm" : "exit.backup.confirm"),
+                    texts.get(active ? "exit.stop" : "exit.backup.finish"))) {
+                // The regular refresh stops the servers and exits when everything has finished.
                 exiting = true;
-                context.manager().stopAll();
+                refresh();
             }
+        } else if (!active) {
+            context.dialogs().info(texts.get("exit.backup.waiting"));
         } else if (context.dialogs().confirm(texts.get("exit.waiting"), texts.get("exit.force"),
                 texts.get("exit.keep-waiting"))) {
             context.manager().killAll();
@@ -240,9 +245,13 @@ public class MainController {
     }
 
     private void refresh() {
-        if (exiting && !context.manager().hasActiveServers()) {
-            Platform.exit();
-            return;
+        if (exiting) {
+            if (context.manager().hasUnfinishedWork()) {
+                context.manager().stopIdle();
+            } else if (!context.dialogs().isShowingError()) {
+                Platform.exit();
+                return;
+            }
         }
         List<ServerState> states = serverList.getItems().stream().map(item -> item.process().state()).toList();
         if (!states.equals(shownStates)) {

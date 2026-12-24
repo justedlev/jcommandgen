@@ -28,6 +28,7 @@ public final class ServerProcess {
     private Process process;
     private Instant startedAt;
     private boolean restartRequested;
+    private boolean reserved;
     private boolean saved;
     private boolean unsupportedJava;
     private int automaticRestarts;
@@ -57,6 +58,9 @@ public final class ServerProcess {
         if (state.isActive()) {
             throw new UserException("error.server.running");
         }
+        if (reserved) {
+            throw new UserException("error.server.busy");
+        }
         automaticRestarts = 0;
         launch(newProfile);
     }
@@ -64,6 +68,28 @@ public final class ServerProcess {
     public synchronized void stop() {
         restartRequested = false;
         requestStop();
+    }
+
+    /** Whether the world files are being backed up or restored. */
+    public synchronized boolean isReserved() {
+        return reserved;
+    }
+
+    /** Reserves the world files. Until {@link #release()}, no server process is launched. */
+    synchronized void reserve(boolean onlyStopped) throws UserException {
+        if (reserved) {
+            throw new UserException("error.server.busy");
+        }
+        if (onlyStopped && state.isActive()) {
+            throw new UserException("error.backup.running");
+        }
+        reserved = true;
+    }
+
+    /** Ends the reservation and performs a restart that was waiting for it. */
+    synchronized void release() {
+        reserved = false;
+        restartIfRequested();
     }
 
     /** Stops the server and starts it again with the given profile. */
@@ -200,7 +226,11 @@ public final class ServerProcess {
             automaticRestarts = stable ? 1 : automaticRestarts + 1;
             restartRequested = automaticRestarts <= MAX_AUTOMATIC_RESTARTS;
         }
-        if (restartRequested) {
+        restartIfRequested();
+    }
+
+    private void restartIfRequested() {
+        if (restartRequested && !reserved && !state.isActive()) {
             restartRequested = false;
             try {
                 launch(profile);

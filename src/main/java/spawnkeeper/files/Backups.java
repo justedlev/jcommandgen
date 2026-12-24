@@ -17,6 +17,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -27,6 +28,10 @@ public final class Backups {
 
     public static final String DIRECTORY = "backups";
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+
+    private static final String EXTRACTED_PREFIX = ".spawnkeeper-restore-";
+    private static final Pattern UNFINISHED_BACKUP =
+            Pattern.compile("world-\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?\\.zip\\.tmp");
 
     public record Backup(Path file, long size, Instant created) {
     }
@@ -56,6 +61,7 @@ public final class Backups {
             throw new UserException("error.backup.no-world");
         }
         Path directory = Files.createDirectories(serverDirectory.resolve(DIRECTORY));
+        deleteLeftovers(directory);
         Path target = unused(directory, "world-" + LocalDateTime.now().format(TIMESTAMP), ".zip");
         Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         try {
@@ -76,8 +82,9 @@ public final class Backups {
      */
     public static void restore(Path serverDirectory, Path backup) throws IOException, UserException {
         Path directory = serverDirectory.resolve(DIRECTORY);
+        deleteLeftovers(directory);
         // Extract first, so a damaged archive leaves the current world untouched.
-        Path extracted = Files.createTempDirectory(directory, "restore");
+        Path extracted = Files.createTempDirectory(directory, EXTRACTED_PREFIX);
         List<Path[]> moved = new ArrayList<>();
         try {
             extract(backup, extracted);
@@ -191,6 +198,24 @@ public final class Backups {
                         zip.transferTo(output);
                     }
                 }
+            }
+        }
+    }
+
+    /** Deletes temporary files of a backup or restore that was cut off, for example by a power failure. */
+    private static void deleteLeftovers(Path directory) throws IOException {
+        List<Path> leftovers;
+        try (Stream<Path> files = Files.list(directory)) {
+            leftovers = files.filter(file -> {
+                String name = file.getFileName().toString();
+                return name.startsWith(EXTRACTED_PREFIX) || UNFINISHED_BACKUP.matcher(name).matches();
+            }).toList();
+        }
+        for (Path leftover : leftovers) {
+            try {
+                deleteRecursively(leftover);
+            } catch (IOException e) {
+                // It only takes up space, which is no reason to refuse a new backup. The next one tries again.
             }
         }
     }

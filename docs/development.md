@@ -53,8 +53,12 @@ times a second, so a server that logs a lot cannot slow the window down.
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
-confirmation before it copies files. It turns saving on again even if the backup fails. While a backup or restore is
-running, the server cannot be started.
+confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
+are copied, the backup is discarded.
+
+**Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
+from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
+leave the server without its world.
 
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.
