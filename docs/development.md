@@ -4,10 +4,12 @@
 
 You need JDK 17 or later and Maven. The build is tested on JDK 17, 21, and 25.
 
+<!-- x-release-please-start-version -->
 ```bash
 mvn package
 java -jar target/spawnkeeper-1.0.0.jar
 ```
+<!-- x-release-please-end -->
 
 `mvn package` also copies the dependencies to `target/lib`. JavaFX libraries contain native code, so a build only runs
 on the operating system it was made on.
@@ -17,9 +19,11 @@ refuses to start an `Application` class from the class path.
 
 To keep test data away from your own servers, use another home folder:
 
+<!-- x-release-please-start-version -->
 ```bash
 java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-1.0.0.jar
 ```
+<!-- x-release-please-end -->
 
 ## Structure
 

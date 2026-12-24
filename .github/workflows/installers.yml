@@ -1,0 +1,68 @@
+name: 📦 Installers
+
+on:
+  # Called by release-please.yml for each release
+  workflow_call:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'packaging/**'
+      - 'pom.xml'
+      - '.gitattributes'
+      - '.github/workflows/installers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Build ${{ matrix.type }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            type: exe
+          # The oldest available image, because the packages depend on the library versions of the build system
+          - os: ubuntu-22.04
+            type: deb
+          - os: ubuntu-22.04
+            type: rpm
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Install packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm xvfb
+
+      - name: Build installer
+        run: packaging/build-installer.sh ${{ matrix.type }}
+
+      - name: Install and start the application
+        if: matrix.type == 'deb'
+        run: |
+          sudo apt-get install -y ./target/installer/*.deb
+          # The application runs until it is closed, so reaching the time limit (exit code 124) means success
+          code=0
+          timeout 20 xvfb-run -a /opt/spawnkeeper/bin/Spawnkeeper || code=$?
+          test "$code" -eq 124
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-${{ matrix.type }}
+          path: target/installer/*
+          if-no-files-found: error

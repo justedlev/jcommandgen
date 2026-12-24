@@ -1,0 +1,68 @@
+name: 🚀 Release
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+# release-please acts as the justedlev[bot] GitHub App, so the owner can approve its release PRs
+# and the checks run on them; pull requests opened with GITHUB_TOKEN do not start other workflows
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: .github/release-please-config.json
+          manifest-file: .github/release-please-manifest.json
+
+  installers:
+    name: Installers
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    uses: ./.github/workflows/installers.yml
+
+  publish:
+    name: Add installers to the release
+    needs: [ release, installers ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@v8
+        with:
+          pattern: installer-*
+          path: installers
+          merge-multiple: true
+
+      - name: Upload to the release
+        run: gh release upload "$TAG" installers/* --clobber
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}

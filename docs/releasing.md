@@ -2,25 +2,51 @@
 
 ## Publish a version
 
-1. Set the new version in `pom.xml`, for example `1.1.0`. Use three numbers, because the Windows installer needs them.
-2. Update the file name in the commands in `README.md` and `docs/development.md`.
-3. Commit the change and merge it into `main`.
-4. Push a tag with the same version:
+Releases are prepared by [release-please](https://github.com/googleapis/release-please), which runs as the
+`justedlev[bot]` GitHub App.
 
-   ```bash
-   git tag v1.1.0
-   git push origin v1.1.0
-   ```
+1. Merge changes into `main` with [Conventional Commits](https://www.conventionalcommits.org) messages:
 
-5. Wait for the **Release** workflow. It builds the `.exe`, `.deb`, and `.rpm` files and adds them to a draft release.
-6. Download the installers from the draft and try them. Then publish the release.
+   | Message | Next version |
+   |---|---|
+   | `fix: ...` | 1.0.0 → 1.0.1 |
+   | `feat: ...` | 1.0.0 → 1.1.0 |
+   | `feat!: ...` | 1.0.0 → 2.0.0 |
+   | `docs: ...`, `test: ...`, `ci: ...`, `chore: ...` | No release |
 
-The workflow stops if the tag and the version in `pom.xml` are different.
+2. The bot opens a pull request named `chore: release v...` and keeps it up to date. It contains the new version and
+   the changelog.
+3. Approve that pull request. It merges automatically and creates the release.
+4. The workflow builds the `.exe`, `.deb`, and `.rpm` files and adds them to the release after a few minutes.
+
+If an installer fails to build, open the failed run in **Actions** and click **Re-run failed jobs**.
+
+## Workflows
+
+| Workflow | When it runs | What it does |
+|---|---|---|
+| Build | Pull requests and `main` | Builds and tests on Linux with JDK 17, 21, and 25, and on Windows with JDK 25 |
+| CodeQL | Pull requests, `main`, and every week | Looks for security problems in the code |
+| Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers, then installs and starts the `.deb` |
+| Release | `main` | Maintains the release pull request, and publishes the release with its installers |
+| Auto Merge | An approving review | Merges the pull request once all requirements are met |
+
+Dependabot opens pull requests for new versions of libraries and actions every week.
+
+## Set up the bot
+
+The Release and Auto Merge workflows need the GitHub App to be installed in the repository with write access to
+contents, issues, pull requests, and workflows. They also need two repository secrets:
+
+| Secret | Value |
+|---|---|
+| `GH_APP_CLIENT_ID` | Client ID from the settings page of the app |
+| `GH_APP_PRIVATE_KEY` | Complete contents of a private key (`.pem`) created there |
 
 ## Test the installers without a release
 
-On GitHub, open **Actions**, choose **Release**, and click **Run workflow**. The installers are attached to the
-finished run. This works once the workflow is on the `main` branch.
+On GitHub, open **Actions**, choose **Installers**, and click **Run workflow**. The installers are attached to the
+finished run.
 
 ## Build an installer on your computer
 
@@ -42,7 +68,8 @@ The result is saved in `target/installer`.
 ## Good to know
 
 - **Java runtime.** The installers include Java 25, which also runs the Minecraft servers by default. If a future
-  Minecraft version needs a newer Java, change `java-version` in `.github/workflows/release.yml`.
+  Minecraft version needs a newer Java, change `java-version` in `.github/workflows/installers.yml`, and the versions
+  in `build.yml`.
 - **Linux compatibility.** The Linux packages are built on the oldest Ubuntu version GitHub offers, because they depend
   on the library versions of the build system. A package built on a new system may not install on an older one.
 - **Windows upgrades.** Never change `--win-upgrade-uuid` in `packaging/build-installer.sh`. Windows uses it to replace
