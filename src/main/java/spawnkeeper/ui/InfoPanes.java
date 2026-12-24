@@ -1,13 +1,13 @@
 package spawnkeeper.ui;
 
 import io.github.palexdev.materialfx.controls.MFXScrollPane;
-import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /** Contents of the dialogs that describe the application. */
@@ -22,8 +22,11 @@ final class InfoPanes {
         Texts texts = context.texts();
         // Only the packaged jar file knows its version.
         String version = InfoPanes.class.getPackage().getImplementationVersion();
-        StackPane logo = new StackPane(new MFXFontIcon("fas-cube", 18));
-        logo.getStyleClass().add("logo");
+        // Twice the shown size, so it stays sharp on high-resolution screens.
+        ImageView logo = new ImageView(new Image(
+                InfoPanes.class.getResource("/gui/assets/icon.png").toExternalForm(), 96, 96, true, true));
+        logo.setFitWidth(48);
+        logo.setFitHeight(48);
         Label name = new Label("Spawnkeeper");
         name.getStyleClass().add("brand-name");
         VBox title = new VBox(name, caption(version == null ? texts.get("about.development")

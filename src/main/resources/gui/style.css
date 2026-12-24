@@ -51,9 +51,6 @@
 /* Icons and server state */
 .stat { -fx-padding: 12 16 12 16; }
 .stat .mfx-font-icon { -mfx-color: -sk-grass; }
-.logo { -fx-background-color: linear-gradient(to bottom right, #86c84f, #4d8a2c); -fx-background-radius: 10; -fx-min-width: 38; -fx-min-height: 38; }
-.logo .mfx-font-icon { -mfx-color: #11140f; }
-.logo.large { -fx-background-radius: 20; -fx-min-width: 80; -fx-min-height: 80; -fx-max-width: 80; }
 .tile { -fx-background-color: -sk-raised; -fx-background-radius: 9; -fx-min-width: 34; -fx-min-height: 34; }
 .tile.running { -fx-background-color: #2f4a1f; }
 .tile.running .mfx-font-icon { -mfx-color: -sk-grass; }
