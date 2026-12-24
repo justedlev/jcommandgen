@@ -41,7 +41,7 @@ jobs:
           build-mode: manual
 
       - name: Build
-        run: mvn -B -DskipTests test-compile
+        run: ./mvnw -B -DskipTests test-compile
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v4

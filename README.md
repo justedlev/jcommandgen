@@ -30,11 +30,11 @@ If there is no release for your system yet, run Spawnkeeper from source.
 
 ## Run from source
 
-You need JDK 17 or later and Maven.
+You need JDK 17 or later. The first build downloads Maven. On Windows, use `mvnw.cmd` instead of `./mvnw`.
 
 <!-- x-release-please-start-version -->
 ```bash
-mvn package
+./mvnw package
 java -jar target/spawnkeeper-1.0.0.jar
 ```
 <!-- x-release-please-end -->

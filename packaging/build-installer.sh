@@ -6,7 +6,7 @@ set -euo pipefail
 type="${1:?Usage: $0 deb|rpm|exe}"
 cd "$(dirname "$0")/.."
 
-mvn -B clean package
+./mvnw -B clean package
 version="$(sed -n 's:^    <version>\(.*\)</version>.*:\1:p' pom.xml | head -n 1 | tr -d '\r')"
 
 input=target/installer-input

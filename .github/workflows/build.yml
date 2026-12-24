@@ -42,4 +42,6 @@ jobs:
           cache: 'maven'
 
       - name: Build and test
-        run: mvn -B verify
+        # Bash, because PowerShell on Windows could choose either mvnw or mvnw.cmd
+        shell: bash
+        run: ./mvnw -B verify

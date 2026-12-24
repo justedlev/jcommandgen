@@ -2,16 +2,19 @@
 
 ## Set up
 
-You need JDK 17 or later and Maven. The build is tested on JDK 17, 21, and 25.
+You need JDK 17 or later. The build is tested on JDK 17, 21, and 25.
+
+The project includes the Maven Wrapper, which downloads the right Maven version on the first build. On Windows, use
+`mvnw.cmd` instead of `./mvnw`.
 
 <!-- x-release-please-start-version -->
 ```bash
-mvn package
+./mvnw package
 java -jar target/spawnkeeper-1.0.0.jar
 ```
 <!-- x-release-please-end -->
 
-`mvn package` also copies the dependencies to `target/lib`. JavaFX libraries contain native code, so a build only runs
+`./mvnw package` also copies the dependencies to `target/lib`. JavaFX libraries contain native code, so a build only runs
 on the operating system it was made on.
 
 To start the application from an IDE, run `spawnkeeper.SpawnkeeperLauncher`, not `SpawnkeeperApplication`. JavaFX
@@ -70,10 +73,10 @@ Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), wi
 ## Tests
 
 ```bash
-mvn test
+./mvnw test
 ```
 
-To run one class, use `mvn test -Dtest=ServerProcessTest`.
+To run one class, use `./mvnw test -Dtest=ServerProcessTest`.
 
 The tests need no internet connection and no Minecraft server. `FakeServer` imitates a server console and runs as a real
 process, and `VersionCatalogTest` uses a local web server. The interface has no automated tests, so check changes to it
