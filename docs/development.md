@@ -62,6 +62,11 @@ their technical message.
 **Files.** `SafeFiles` writes to a temporary file and then replaces the original, so an interrupted write does not
 damage it.
 
+**Portable version.** The launcher of the portable version sets `spawnkeeper.portable` to the application folder.
+`AppStorage` then saves data there instead of the home folder, and saves paths inside that folder as relative paths. The
+rest of the application only sees absolute paths. To try it from source, add
+`-Dspawnkeeper.portable=/tmp/spawnkeeper-portable` to the `java` command.
+
 ## MaterialFX
 
 Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), with two exceptions to its usual setup:
