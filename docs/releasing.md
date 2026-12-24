@@ -5,8 +5,8 @@
 Releases are prepared by [release-please](https://github.com/googleapis/release-please), which runs as the
 `justedlev[bot]` GitHub App.
 
-1. Give each pull request a title in the [Conventional Commits](https://www.conventionalcommits.org) format. The title
-   becomes the line in the changelog:
+1. Open each pull request into `develop`, and give it a title in the
+   [Conventional Commits](https://www.conventionalcommits.org) format. The title becomes the line in the changelog:
 
    | Title | Next version after 1.0.0 |
    |---|---|
@@ -17,8 +17,8 @@ Releases are prepared by [release-please](https://github.com/googleapis/release-
 
 2. Approve the pull request, and it is merged with a squash. If you merge by hand, also choose **Squash and merge**:
    with a merge commit, the changelog lists the change twice.
-3. The bot opens a pull request named `chore: release v...` and keeps it up to date. It contains the new version and
-   the changelog.
+3. When the changes are in `main`, the bot opens a pull request into `main` named `chore: release v...` and keeps it up
+   to date. It contains the new version and the changelog.
 4. Approve that pull request. It merges automatically and creates the release.
 5. The workflow builds the installers and the portable archives and adds them to the release after a few minutes.
 
@@ -53,15 +53,16 @@ If an installer fails to build, open the failed run in **Actions** and click **R
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| Build | Pull requests and `main` | Builds and tests on Linux with JDK 17, 21, and 25, and on Windows with JDK 25 |
-| CodeQL | Pull requests, `main`, and every week | Looks for security problems in the code |
+| Build | Pull requests, `develop`, and `main` | Builds and tests on Linux with JDK 17, 21, and 25, and on Windows with JDK 25 |
+| CodeQL | Pull requests, `develop`, `main`, and every week | Looks for security problems in the code |
 | Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers and portable archives, then starts the `.deb` and portable versions |
 | Release | `main` | Maintains the release pull request, and publishes the release with its installers |
 | Auto Merge | An approving review | Merges the pull request once all requirements are met |
 | Auto Assign Assignee | A new pull request | Assigns it to the repository owner |
 | PR Auto Labeler | Pull requests | Adds labels based on the changed files, using the rules in `.github/labeler.yml` |
 
-Dependabot opens pull requests for new versions of libraries and actions every week.
+Dependabot opens pull requests into `develop` for new versions of libraries and actions every week. GitHub always opens
+its security updates into the default branch, `main`.
 
 ## Set up the bot
 
