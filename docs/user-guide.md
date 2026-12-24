@@ -1,0 +1,119 @@
+# User guide
+
+- [Create a server](#create-a-server)
+- [Add a server you already have](#add-a-server-you-already-have)
+- [Start and stop](#start-and-stop)
+- [Console and players](#console-and-players)
+- [World and rules](#world-and-rules)
+- [Launch settings](#launch-settings)
+- [Backups](#backups)
+- [Where your data is](#where-your-data-is)
+- [Solve problems](#solve-problems)
+
+## Create a server
+
+1. Click **New server**.
+2. Enter a name and choose a version. Turn on **Show snapshots and old versions** to see all of them.
+3. Choose where to create it. Spawnkeeper makes a new folder there with the name of the server.
+4. Click **Download and create**.
+
+The server comes directly from Mojang, and Spawnkeeper checks that the file is not damaged.
+
+If the version needs a newer Java than the one Spawnkeeper uses, a message tells you which one to install. Then choose
+it in **Launch settings**.
+
+## Add a server you already have
+
+Click **Add existing** and choose the server's `.jar` file. The files stay where they are.
+
+Servers that start from one `.jar` file should work, including Vanilla, Paper, and Fabric. Forge and NeoForge servers
+that start from a `run` script are not supported yet.
+
+## Start and stop
+
+- **Start** asks you to accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) the first time.
+- **Stop** lets the server save the world and close.
+- **Force stop** appears while the server is stopping. Use it only if the server hangs: world changes since the last
+  save are lost.
+
+If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
+it.
+
+## Console and players
+
+Type a command and press Enter. A leading `/` is optional. Press the up and down arrow keys to repeat earlier commands.
+
+The console shows the last 5,000 lines. To copy some, select them and press Ctrl+C. The complete log is in the `logs`
+folder of the server.
+
+Right-click a player to kick or ban them, or to make them an operator.
+
+## World and rules
+
+![The World and rules tab with the main server settings](images/properties.png)
+
+This tab edits the `server.properties` file. The main settings are at the top, and all others are below. Use
+**Find a setting** to search.
+
+Changes apply when the server starts, so restart it if it is running. A new server shows only the main settings until
+its first start, because the server creates the rest itself.
+
+## Launch settings
+
+![The Launch settings tab with memory, Java, and restart options](images/settings.png)
+
+| Setting | What it does |
+|---|---|
+| Starting memory, Maximum memory | How much memory the server gets, in megabytes. Leave some for your system and the game. |
+| Server file | The `.jar` file to run. To update a server, back up the world, put the new file in the server's folder, and choose it here. |
+| Java program | The Java that runs this server. Leave it empty to use the same one as Spawnkeeper. |
+| Restart automatically after a crash | Restarts up to 3 times in a row. The count starts again after 10 minutes without a crash. |
+| Skip the 20-second wait | Starts an outdated server version without its warning delay. |
+| Show the server's own window | Opens the window that Minecraft servers include. |
+
+**Create start script** saves a `.cmd` or `.sh` file that starts the server without Spawnkeeper. The script contains
+the current settings and folder, so create it again if you change them.
+
+**Remove from list** only removes the server from Spawnkeeper. Its files stay on your computer.
+
+## Backups
+
+![The Backups tab with one backup](images/backups.png)
+
+**Back up now** saves the world as a `.zip` file in the server's `backups` folder. It also works while the server is
+running. A backup contains the Overworld, the Nether, and the End, but not plugins, mods, or settings.
+
+To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
+moves to a `before-restore-...` folder inside `backups`.
+
+Spawnkeeper does not make backups on a schedule and does not delete old ones. Remove the ones you don't need to free
+up space, and copy important ones to another disk.
+
+## Where your data is
+
+| Data | Location |
+|---|---|
+| List of servers and language | `.spawnkeeper` in your home folder |
+| New servers | `Spawnkeeper` in your home folder, unless you choose another place |
+| Backups | `backups` in the folder of each server |
+
+## Solve problems
+
+**"This server needs a newer version of Java."** Install the version the server needs, then choose its `java` program
+(`java.exe` on Windows) in **Launch settings**.
+
+**An old server crashes right after it starts.** Old Minecraft versions may not work with a new Java. Install an older
+Java, for example Java 8 for Minecraft 1.16 and earlier, and choose it in **Launch settings**.
+
+**"Failed to bind to port" in the console.** Another program or server already uses this port. Stop it, or change the
+port in **World & rules**. Every server that runs at the same time needs its own port.
+
+**Friends cannot connect over the internet.** Your router must forward the server's port to your computer, and your
+firewall must allow it. Spawnkeeper does not set this up.
+
+**"The server did not confirm that the world was saved."** The server took longer than 60 seconds to save. Try again
+later, or stop the server and back it up then.
+
+**Spawnkeeper could not read its saved data.** One of the files in the `.spawnkeeper` folder is damaged. Move
+`servers.json` and `settings.json` out of that folder, start Spawnkeeper, and add your servers again. Your worlds are
+not affected.

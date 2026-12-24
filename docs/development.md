@@ -1,0 +1,89 @@
+# Development guide
+
+## Set up
+
+You need JDK 17 or later and Maven. The build is tested on JDK 17, 21, and 25.
+
+```bash
+mvn package
+java -jar target/spawnkeeper-1.0.0.jar
+```
+
+`mvn package` also copies the dependencies to `target/lib`. JavaFX libraries contain native code, so a build only runs
+on the operating system it was made on.
+
+To start the application from an IDE, run `spawnkeeper.SpawnkeeperLauncher`, not `SpawnkeeperApplication`. JavaFX
+refuses to start an `Application` class from the class path.
+
+To keep test data away from your own servers, use another home folder:
+
+```bash
+java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-1.0.0.jar
+```
+
+## Structure
+
+| Package | Responsibility |
+|---|---|
+| `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation |
+| `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
+| `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, and backups |
+| `spawnkeeper.download` | Mojang's version list and server downloads |
+| `spawnkeeper.ui` | JavaFX controllers and dialogs |
+
+Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
+and the texts are in `src/main/resources/i18n`.
+
+## How it works
+
+**Processes.** `ServerProcess` starts a server and reads its output on a separate thread. The state changes when known
+lines appear in the log, such as `Done (4.1s)! For help`. `LogEvents` contains these patterns. They must not match chat
+messages, or players could fake them.
+
+**Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
+times a second, so a server that logs a lot cannot slow the window down.
+
+**Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
+
+**Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
+confirmation before it copies files. It turns saving on again even if the backup fails. While a backup or restore is
+running, the server cannot be started.
+
+**Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
+their technical message.
+
+**Files.** `SafeFiles` writes to a temporary file and then replaces the original, so an interrupted write does not
+damage it.
+
+## MaterialFX
+
+Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), with two exceptions to its usual setup:
+
+- `style.css` imports the MaterialFX stylesheet directly. `UserAgentBuilder` unpacks themes into a shared temporary
+  folder, which crashed the application when two copies started together.
+- Dropdowns are the standard JavaFX `ComboBox`. `MFXComboBox` 11.17.0 opens almost empty on the first click.
+
+## Tests
+
+```bash
+mvn test
+```
+
+To run one class, use `mvn test -Dtest=ServerProcessTest`.
+
+The tests need no internet connection and no Minecraft server. `FakeServer` imitates a server console and runs as a real
+process, and `VersionCatalogTest` uses a local web server. The interface has no automated tests, so check changes to it
+by hand in both languages.
+
+## Change texts
+
+Add each text to both `messages.properties` and `messages_ru.properties`. `TextsTest` fails if a key or a placeholder
+such as `%s` is missing in one of them.
+
+To add a language:
+
+1. Copy `messages.properties` to `messages_<code>.properties` and translate it.
+2. Accept the code in `Texts`, which currently knows only `en` and `ru`.
+3. Add the language and its name to the list in `MainController.initialize`.
+4. Add it to `TextsTest`.
+5. To select it automatically on the first start, extend `AppStorage.loadSettings`.
