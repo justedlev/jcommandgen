@@ -10,7 +10,7 @@ The project includes the Maven Wrapper, which downloads the right Maven version 
 <!-- x-release-please-start-version -->
 ```bash
 ./mvnw package
-java -jar target/spawnkeeper-0.9.0.jar
+java -jar target/spawnkeeper-0.10.0.jar
 ```
 <!-- x-release-please-end -->
 
@@ -24,7 +24,7 @@ To keep test data away from your own servers, use another home folder:
 
 <!-- x-release-please-start-version -->
 ```bash
-java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.9.0.jar
+java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.10.0.jar
 ```
 <!-- x-release-please-end -->
 
