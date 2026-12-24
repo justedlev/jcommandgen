@@ -1,0 +1,65 @@
+name: 🐞 Bug Report
+description: Report a problem with Spawnkeeper
+title: "[Bug]: "
+labels:
+  - bug
+
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 📝 What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 📋 Steps to reproduce
+      placeholder: |
+        1. Open the server "..."
+        2. Click "..."
+        3. See the error
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 🏷️ Spawnkeeper version
+      description: The version in the name of the installer you downloaded, or the commit if you built it yourself.
+      placeholder: e.g. 1.0.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: system
+    attributes:
+      label: 💻 Operating system
+      options:
+        - Windows
+        - Ubuntu or Debian
+        - Fedora or similar
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: server
+    attributes:
+      label: 🎮 Minecraft server
+      description: The type and version of the server, if the problem is related to one.
+      placeholder: e.g. Vanilla 1.21, Paper, Fabric
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 📄 Console output
+      description: Remove IP addresses, player names, and passwords first, because issues are public.
+      render: text
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 🖼️ Screenshots

@@ -1,0 +1,26 @@
+name: ✨ Feature Request
+description: Suggest a feature or an improvement
+title: "[Feature]: "
+labels:
+  - enhancement
+
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 🎯 What do you want to do?
+      description: Describe the task or problem, and how you handle it now.
+    validations:
+      required: true
+
+  - type: textarea
+    id: feature
+    attributes:
+      label: 🌟 What should Spawnkeeper do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 🔄 Alternatives considered

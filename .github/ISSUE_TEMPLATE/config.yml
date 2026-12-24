@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 🔒 Security problem
+    url: https://github.com/justedlev/spawnkeeper/security/policy
+    about: Please report security problems privately, not in an issue.
+  - name: 📖 User guide
+    url: https://github.com/justedlev/spawnkeeper/blob/main/docs/user-guide.md#solve-problems
+    about: Solutions to common problems, such as the wrong Java version or a busy port.
