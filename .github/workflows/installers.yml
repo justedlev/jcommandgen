@@ -54,6 +54,8 @@ jobs:
       - name: Install and start the application
         if: matrix.type == 'deb'
         run: |
+          # The package adds a menu entry, which needs this folder; it exists on every system with a desktop
+          sudo mkdir -p /usr/share/desktop-directories
           sudo apt-get install -y ./target/installer/*.deb
           # The application runs until it is closed, so reaching the time limit (exit code 124) means success
           code=0
