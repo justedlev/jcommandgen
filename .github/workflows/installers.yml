@@ -8,6 +8,8 @@ on:
     paths:
       - 'packaging/**'
       - 'pom.xml'
+      - 'mvnw'
+      - '.mvn/**'
       - '.gitattributes'
       - '.github/workflows/installers.yml'
   workflow_dispatch:

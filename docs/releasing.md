@@ -50,8 +50,8 @@ finished run.
 
 ## Build an installer on your computer
 
-An installer can only be built on the system it is for. You need JDK 25, with `JAVA_HOME` pointing to it, Maven, and
-the tools for the package type:
+An installer can only be built on the system it is for. You need JDK 25, with `JAVA_HOME` pointing to it, and the
+tools for the package type:
 
 | Type | System | Tools |
 |---|---|---|
