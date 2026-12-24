@@ -44,7 +44,7 @@ You need JDK 17 or later. The first build downloads Maven. On Windows, use `mvnw
 <!-- x-release-please-start-version -->
 ```bash
 ./mvnw package
-java -jar target/spawnkeeper-0.10.0.jar
+java -jar target/spawnkeeper-0.10.1.jar
 ```
 <!-- x-release-please-end -->
 
