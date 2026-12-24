@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.1](https://github.com/justedlev/spawnkeeper/compare/v0.10.0...v0.10.1) (2026-12-24)
+
+
+### 🐛 Bug Fixes
+
+* include third-party license texts in the installers ([144d527](https://github.com/justedlev/spawnkeeper/commit/144d527134b5cd4e3e7c8f1b8ad9ce3bcf8a942b))
+* include third-party license texts in the installers ([f8f6c10](https://github.com/justedlev/spawnkeeper/commit/f8f6c10a57de2ba3496bc0d5113b5b0b2913ca9d))
+
 ## [0.10.0](https://github.com/justedlev/spawnkeeper/compare/v0.9.0...v0.10.0) (2026-12-24)
 
 
