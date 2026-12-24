@@ -71,6 +71,13 @@ damage it.
 rest of the application only sees absolute paths. To try it from source, add
 `-Dspawnkeeper.portable=/tmp/spawnkeeper-portable` to the `java` command.
 
+**Shortcuts.** Menu items in `main.fxml` have an `id` and, if needed, a default `accelerator`. `Shortcuts` applies the
+user's changes, which are saved in `settings.json` by item `id`, so do not rename one. Each `id` needs a description:
+`shortcut.<id>` in the text files.
+
+**Third-party software.** Maven writes the runtime dependencies and their versions to `third-party.txt`. If you add a
+library from a new group, add its license to `ThirdParty` and `NOTICE`. `ThirdPartyTest` fails until you do.
+
 ## MaterialFX
 
 Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), with two exceptions to its usual setup:
@@ -93,13 +100,12 @@ by hand in both languages.
 
 ## Change texts
 
-Add each text to both `messages.properties` and `messages_ru.properties`. `TextsTest` fails if a key or a placeholder
+Add each text to every `messages*.properties` file. `TextsTest` fails if a key or a placeholder
 such as `%s` is missing in one of them.
 
 To add a language:
 
 1. Copy `messages.properties` to `messages_<code>.properties` and translate it.
-2. Accept the code in `Texts`, which currently knows only `en` and `ru`.
-3. Add the language and its name to the menu in `MainController.initialize`.
-4. Add it to `TextsTest`.
-5. To select it automatically on the first start, extend `AppStorage.loadSettings`.
+2. Run `./mvnw test`. `TextsTest` checks every language that has a file.
+
+The language then appears in the menu by itself, and is selected on the first start if the system uses it.

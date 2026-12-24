@@ -75,6 +75,19 @@
                 <version>3.11.0</version>
                 <executions>
                     <execution>
+                        <!-- Shown in the application, see ThirdParty -->
+                        <id>third-party</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>list</goal>
+                        </goals>
+                        <configuration>
+                            <outputFile>${project.build.outputDirectory}/third-party.txt</outputFile>
+                            <includeScope>runtime</includeScope>
+                            <sort>true</sort>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <phase>prepare-package</phase>
                         <goals>
                             <goal>copy-dependencies</goal>

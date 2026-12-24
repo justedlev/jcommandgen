@@ -3,8 +3,14 @@ package spawnkeeper.ui;
 import org.junit.jupiter.api.Test;
 import spawnkeeper.UserException;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
+import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
@@ -17,14 +23,26 @@ class TextsTest {
     @Test
     void languagesDefineSameTexts() {
         var english = new Texts("en").bundle();
-        var russian = new Texts("ru").bundle();
-        for (String key : english.keySet()) {
-            assertTrue(russian.keySet().contains(key), key);
-            assertEquals(placeholders(english.getString(key)), placeholders(russian.getString(key)), key);
-            assertNotEquals("", russian.getString(key), key);
+        for (String code : Texts.languages().keySet()) {
+            var translated = new Texts(code).bundle();
+            assertEquals(code.equals("en") ? "" : code, translated.getLocale().toLanguageTag().replace("und", ""));
+            for (String key : english.keySet()) {
+                assertEquals(placeholders(english.getString(key)), placeholders(translated.getString(key)), key);
+                assertNotEquals("", translated.getString(key), key);
+            }
+            // Texts missing in a file appear in English, so compare the keys of the file itself.
+            assertEquals(english.keySet(), ownKeys(code), code);
         }
-        assertEquals("Остановлен", russian.getString("state.STOPPED"));
-        assertEquals(english.keySet(), russian.keySet());
+        assertEquals("Остановлен", new Texts("ru").get("state.STOPPED"));
+    }
+
+    @Test
+    void findsLanguages() {
+        assertEquals("English", Texts.languages().get("en"));
+        assertEquals("Русский", Texts.languages().get("ru"));
+        assertEquals("ru", new Texts("ru-RU").language());
+        assertEquals("en", new Texts("xx").language());
+        assertEquals("en", new Texts(null).language());
     }
 
     @Test
@@ -42,6 +60,17 @@ class TextsTest {
     void describesErrors() {
         assertEquals("Java was not found at: /x", new Texts("en").describe(new UserException("error.java.missing", "/x")));
         assertEquals("IOException: 100%", new Texts("en").describe(new java.io.IOException("100%")));
+    }
+
+    private static Set<String> ownKeys(String code) {
+        String suffix = code.equals("en") ? "" : "_" + code.replace('-', '_');
+        Properties file = new Properties();
+        try (var input = TextsTest.class.getResourceAsStream("/i18n/messages" + suffix + ".properties")) {
+            file.load(new InputStreamReader(input, StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return file.stringPropertyNames();
     }
 
     private static List<String> placeholders(String text) {

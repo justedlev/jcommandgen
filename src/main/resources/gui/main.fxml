@@ -26,51 +26,53 @@
                     <graphic><MFXFontIcon description="fas-bars" size="16"/></graphic>
                     <items>
                         <Menu text="%menu.file">
-                            <MenuItem text="%sidebar.create" accelerator="Shortcut+N" onAction="#createServer"/>
-                            <MenuItem text="%sidebar.import" accelerator="Shortcut+O" onAction="#importServer"/>
+                            <MenuItem id="createServer" text="%sidebar.create" accelerator="Shortcut+N" onAction="#createServer"/>
+                            <MenuItem id="importServer" text="%sidebar.import" accelerator="Shortcut+O" onAction="#importServer"/>
                             <SeparatorMenuItem/>
-                            <MenuItem fx:id="saveItem" text="%action.save" accelerator="Shortcut+S" onAction="#save"/>
+                            <MenuItem fx:id="saveItem" id="save" text="%action.save" accelerator="Shortcut+S" onAction="#save"/>
                             <SeparatorMenuItem/>
-                            <MenuItem text="%menu.exit" accelerator="Shortcut+Q" onAction="#exit"/>
+                            <MenuItem id="exit" text="%menu.exit" accelerator="Shortcut+Q" onAction="#exit"/>
                         </Menu>
                         <Menu fx:id="editMenu" text="%menu.edit">
-                            <MenuItem fx:id="undoItem" text="%edit.undo" accelerator="Shortcut+Z" onAction="#undo"/>
-                            <MenuItem fx:id="redoItem" text="%edit.redo" accelerator="Shortcut+Y" onAction="#redo"/>
+                            <MenuItem fx:id="undoItem" id="undo" text="%edit.undo" accelerator="Shortcut+Z" onAction="#undo"/>
+                            <MenuItem fx:id="redoItem" id="redo" text="%edit.redo" accelerator="Shortcut+Y" onAction="#redo"/>
                             <SeparatorMenuItem/>
-                            <MenuItem fx:id="cutItem" text="%edit.cut" accelerator="Shortcut+X" onAction="#cut"/>
-                            <MenuItem fx:id="copyItem" text="%console.copy" accelerator="Shortcut+C" onAction="#copy"/>
-                            <MenuItem fx:id="pasteItem" text="%edit.paste" accelerator="Shortcut+V" onAction="#paste"/>
+                            <MenuItem fx:id="cutItem" id="cut" text="%edit.cut" accelerator="Shortcut+X" onAction="#cut"/>
+                            <MenuItem fx:id="copyItem" id="copy" text="%console.copy" accelerator="Shortcut+C" onAction="#copy"/>
+                            <MenuItem fx:id="pasteItem" id="paste" text="%edit.paste" accelerator="Shortcut+V" onAction="#paste"/>
                             <SeparatorMenuItem/>
-                            <MenuItem fx:id="selectAllItem" text="%edit.select-all" accelerator="Shortcut+A" onAction="#selectAll"/>
+                            <MenuItem fx:id="selectAllItem" id="selectAll" text="%edit.select-all" accelerator="Shortcut+A" onAction="#selectAll"/>
                         </Menu>
                         <Menu fx:id="viewMenu" text="%menu.view">
                             <SeparatorMenuItem/>
-                            <MenuItem text="%window.full-screen" accelerator="F11" onAction="#toggleFullScreen"/>
+                            <MenuItem id="toggleFullScreen" text="%window.full-screen" accelerator="F11" onAction="#toggleFullScreen"/>
                         </Menu>
                         <Menu fx:id="serverMenu" text="%menu.server">
-                            <MenuItem fx:id="startItem" text="%action.start" onAction="#start"/>
-                            <MenuItem fx:id="stopItem" text="%action.stop" onAction="#stop"/>
-                            <MenuItem fx:id="restartItem" text="%action.restart" onAction="#restart"/>
-                            <MenuItem fx:id="killItem" text="%action.kill" onAction="#kill"/>
+                            <MenuItem fx:id="startItem" id="start" text="%action.start" onAction="#start"/>
+                            <MenuItem fx:id="stopItem" id="stop" text="%action.stop" onAction="#stop"/>
+                            <MenuItem fx:id="restartItem" id="restart" text="%action.restart" onAction="#restart"/>
+                            <MenuItem fx:id="killItem" id="kill" text="%action.kill" onAction="#kill"/>
                             <SeparatorMenuItem/>
-                            <MenuItem fx:id="backupItem" text="%backups.create" onAction="#backUp"/>
-                            <MenuItem text="%settings.script" onAction="#createScript"/>
-                            <MenuItem text="%action.folder" onAction="#openFolder"/>
+                            <MenuItem fx:id="backupItem" id="backUp" text="%backups.create" onAction="#backUp"/>
+                            <MenuItem id="createScript" text="%settings.script" onAction="#createScript"/>
+                            <MenuItem id="openFolder" text="%action.folder" onAction="#openFolder"/>
                             <SeparatorMenuItem/>
-                            <MenuItem fx:id="removeItem" text="%settings.remove" onAction="#removeServer"/>
+                            <MenuItem fx:id="removeItem" id="removeServer" text="%settings.remove" onAction="#removeServer"/>
                         </Menu>
                         <Menu text="%menu.window">
-                            <MenuItem text="%window.minimize" onAction="#minimize"/>
-                            <MenuItem text="%window.maximize" onAction="#maximize"/>
+                            <MenuItem id="minimize" text="%window.minimize" onAction="#minimize"/>
+                            <MenuItem id="maximize" text="%window.maximize" onAction="#maximize"/>
                         </Menu>
                         <SeparatorMenuItem/>
                         <Menu fx:id="languageMenu" text="%menu.language"/>
                         <Menu text="%menu.help">
-                            <MenuItem text="%help.guide" onAction="#openGuide"/>
-                            <MenuItem text="%help.releases" onAction="#openReleases"/>
-                            <MenuItem text="%help.report" onAction="#reportProblem"/>
+                            <MenuItem id="openGuide" text="%help.guide" onAction="#openGuide"/>
+                            <MenuItem id="showShortcuts" text="%help.shortcuts" accelerator="F1" onAction="#showShortcuts"/>
+                            <MenuItem id="openReleases" text="%help.releases" onAction="#openReleases"/>
+                            <MenuItem id="reportProblem" text="%help.report" onAction="#reportProblem"/>
                             <SeparatorMenuItem/>
-                            <MenuItem text="%help.about" onAction="#about"/>
+                            <MenuItem id="showThirdParty" text="%help.third-party" onAction="#showThirdParty"/>
+                            <MenuItem id="about" text="%help.about" onAction="#about"/>
                         </Menu>
                     </items>
                 </MenuButton>

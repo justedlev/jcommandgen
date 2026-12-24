@@ -44,6 +44,7 @@
 .caption { -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
 .stat-value { -fx-font-size: 16px; -fx-font-weight: bold; }
 .property-key { -fx-font-family: "Monospaced"; -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
+.dialog-pane .hyperlink { -fx-padding: 2 0 2 0; }
 .hyperlink { -fx-text-fill: -sk-grass; }
 .notice { -fx-background-color: #3a3218; -fx-text-fill: #f5dc9f; -fx-padding: 12 16 12 16; -fx-background-radius: 12; }
 

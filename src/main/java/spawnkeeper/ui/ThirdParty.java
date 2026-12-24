@@ -1,0 +1,85 @@
+package spawnkeeper.ui;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Third-party software in the application. Maven writes the libraries and their versions to a file during the build;
+ * the licenses are listed here and in {@code NOTICE}.
+ */
+final class ThirdParty {
+
+    private static final String LIST = "/third-party.txt";
+    /** For example: {@code org.openjfx:javafx-base:jar:linux:21.0.13.1:compile}. The operating system is optional. */
+    private static final Pattern LIBRARY =
+            Pattern.compile("\\s*([\\w.-]+):([\\w.-]+):jar:(?:[\\w.-]+:)?([\\w.-]+):(?:compile|runtime)\\b.*");
+
+    private static final String APACHE = "Apache License 2.0";
+    private static final String GPL = "GNU GPL 2.0 with the Classpath Exception";
+
+    /** Libraries by the group ID of their developer. */
+    private static final Map<String, Component> LIBRARIES = Map.of(
+            "org.openjfx", new Component("JavaFX", GPL, "https://openjfx.io/", null, List.of()),
+            "io.github.palexdev", new Component("MaterialFX", "GNU LGPL 3.0",
+                    "https://github.com/palexdev/MaterialFX", null, List.of()),
+            "com.fasterxml.jackson.core", new Component("Jackson", APACHE,
+                    "https://github.com/FasterXML/jackson", null, List.of()));
+
+    private static final List<Component> OTHER = List.of(
+            new Component("Font Awesome Free", "CC BY 4.0", "https://fontawesome.com/",
+                    "third-party.icons", List.of()),
+            new Component("Open Sans", APACHE, "https://fonts.google.com/specimen/Open+Sans",
+                    "third-party.font", List.of()),
+            new Component("Eclipse Temurin", GPL, "https://adoptium.net/", "third-party.java", List.of()));
+
+    /**
+     * @param license   an empty string if nobody has added the license here yet
+     * @param noteKey   key of a text that explains what this is for, or null
+     * @param libraries names and versions
+     */
+    record Component(String name, String license, String url, String noteKey, List<String> libraries) {
+    }
+
+    private ThirdParty() {
+    }
+
+    static List<Component> components() {
+        List<Component> components = new ArrayList<>();
+        try (InputStream input = ThirdParty.class.getResourceAsStream(LIST)) {
+            // An IDE can start the application without the files that Maven generates.
+            if (input != null) {
+                components.addAll(parse(new String(input.readAllBytes(), StandardCharsets.UTF_8)));
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        components.addAll(OTHER);
+        return components;
+    }
+
+    static List<Component> parse(String list) {
+        Map<String, List<String>> groups = new TreeMap<>();
+        list.lines().map(LIBRARY::matcher).filter(Matcher::matches).forEach(line -> {
+            List<String> libraries = groups.computeIfAbsent(line.group(1), group -> new ArrayList<>());
+            String library = line.group(2) + " " + line.group(3);
+            // JavaFX has a second file for the operating system.
+            if (!libraries.contains(library)) {
+                libraries.add(library);
+            }
+        });
+        List<Component> components = new ArrayList<>();
+        groups.forEach((group, libraries) -> {
+            Component known = LIBRARIES.getOrDefault(group, new Component(group, "", "", null, List.of()));
+            components.add(new Component(known.name(), known.license(), known.url(), known.noteKey(), libraries));
+        });
+        return components;
+    }
+
+}

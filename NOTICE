@@ -26,6 +26,9 @@
 * The interface icons are Font Awesome Free icons, available under the CC BY 4.0 license.
   https://fontawesome.com/
 
+* The interface font is Open Sans, available under the Apache 2.0 license.
+  https://fonts.google.com/specimen/Open+Sans
+
 * The installers contain a Java runtime built from Eclipse Temurin, available under the GNU GPL 2.0 license
   with the Classpath Exception.
   https://adoptium.net/

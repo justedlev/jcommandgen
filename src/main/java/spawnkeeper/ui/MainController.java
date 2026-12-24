@@ -51,6 +51,7 @@ public class MainController {
     private String maxPlayers = "";
     private boolean exiting;
     private TextEditing editing;
+    private Shortcuts shortcuts;
 
     @FXML private ListView<Server> serverList;
     @FXML private MenuButton appMenu;
@@ -107,6 +108,7 @@ public class MainController {
         for (int i = 0; i < tabs.getTabs().size(); i++) {
             Tab tab = tabs.getTabs().get(i);
             MenuItem item = new MenuItem(tab.getText());
+            item.setId(tab.getId());
             item.setAccelerator(KeyCombination.valueOf("Shortcut+" + (i + 1)));
             item.setOnAction(event -> tabs.getSelectionModel().select(tab));
             item.disableProperty().bind(serverPane.visibleProperty().not());
@@ -114,8 +116,8 @@ public class MainController {
         }
         serverMenu.disableProperty().bind(serverPane.visibleProperty().not());
         ToggleGroup languages = new ToggleGroup();
-        addLanguage("en", "English", languages);
-        addLanguage("ru", "Русский", languages);
+        Texts.languages().forEach((code, name) -> addLanguage(code, name, languages));
+        shortcuts = new Shortcuts(appMenu.getItems(), context.shortcuts());
 
         serverList.setCellFactory(list -> new ServerCell());
         serverList.getSelectionModel().selectedItemProperty().addListener((property, old, server) -> show(server));
@@ -315,10 +317,18 @@ public class MainController {
     }
 
     @FXML
+    void showShortcuts() {
+        context.dialogs().show(texts.get("help.shortcuts"), new ShortcutsPane(context, appMenu.getItems(), shortcuts));
+    }
+
+    @FXML
+    void showThirdParty() {
+        context.dialogs().show(texts.get("help.third-party"), InfoPanes.thirdParty(context));
+    }
+
+    @FXML
     void about() {
-        String version = MainController.class.getPackage().getImplementationVersion();
-        // Only the packaged jar file knows its version.
-        context.dialogs().info(version == null ? texts.get("about.development") : texts.get("about.version", version));
+        context.dialogs().show(texts.get("help.about"), InfoPanes.about(context, PROJECT, this::showThirdParty));
     }
 
     /** Exits, after finishing backup work and stopping the running servers if the user agrees. */

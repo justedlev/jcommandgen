@@ -103,8 +103,8 @@ The button in the upper-left corner of the window opens the application menu.
 | View | Switch between the tabs, and full screen |
 | Server | Start, stop, back up, or remove the selected server, and more |
 | Window | Minimize and maximize |
-| Language | English or Russian |
-| Help | This guide, releases, problem reports, and the version of Spawnkeeper |
+| Language | The available languages |
+| Help | This guide, keyboard shortcuts, releases, problem reports, third-party software, and a description of Spawnkeeper with its version |
 
 | Shortcut | Action |
 |---|---|
@@ -112,8 +112,12 @@ The button in the upper-left corner of the window opens the application menu.
 | Ctrl+O | Add an existing server |
 | Ctrl+S | Save the changes in the open tab |
 | Ctrl+1 to Ctrl+4 | Open a tab |
+| F1 | Show and change the shortcuts |
 | F11 | Full screen |
 | Ctrl+Q | Exit |
+
+To change a shortcut, choose **Help** > **Keyboard shortcuts**, click the shortcut, and press the new keys. You can also
+give one to actions that have none, such as **Start**. The shortcuts in the **Edit** menu cannot be changed.
 
 Changing the language does not affect running servers, but save your changes first: unsaved ones are lost.
 
@@ -121,7 +125,7 @@ Changing the language does not affect running servers, but save your changes fir
 
 | Data | Installed version | Portable version |
 |---|---|---|
-| List of servers and language | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
+| List of servers, language, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |
 
