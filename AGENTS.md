@@ -22,7 +22,7 @@ To run the application, use a separate home folder. Otherwise it reads and chang
 `~/.spawnkeeper`:
 
 ```bash
-./mvnw package && java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-*.jar
+./mvnw clean package && java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-*.jar
 ```
 
 The entry point is `SpawnkeeperLauncher`. JavaFX refuses to start `SpawnkeeperApplication` from the class path.
@@ -46,6 +46,7 @@ The entry point is `SpawnkeeperLauncher`. JavaFX refuses to start `SpawnkeeperAp
 Mistakes here can destroy a player's world or server list:
 
 - Save application data and configuration files through `SafeFiles`, so an interrupted write does not damage them.
+- Get data locations from `AppStorage`, not from `user.home`. The portable version keeps its data in its own folder.
 - Back up and restore through `WorldBackup`, not `Backups` directly. It reserves the server and coordinates saving.
 - If saved data cannot be read, stop with an error. Continuing with an empty list would overwrite it.
 - Patterns in `LogEvents` must not match chat messages, or players could fake server events.
