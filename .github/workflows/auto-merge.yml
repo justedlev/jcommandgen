@@ -36,7 +36,11 @@ jobs:
       # GitHub still waits for the ruleset's required reviews and status checks,
       # or merges right away when the PR already meets them
       - name: Enable auto-merge
-        run: gh pr merge "$PR_URL" --auto --merge
+        # A squash gives each pull request one line in the changelog, taken from its title;
+        # with a merge commit, release-please lists both the commit and the merge
+        run: gh pr merge "$PR_URL" --auto --squash --subject "$PR_TITLE (#$PR_NUMBER)"
         env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}

@@ -5,19 +5,31 @@
 Releases are prepared by [release-please](https://github.com/googleapis/release-please), which runs as the
 `justedlev[bot]` GitHub App.
 
-1. Merge changes into `main` with [Conventional Commits](https://www.conventionalcommits.org) messages:
+1. Give each pull request a title in the [Conventional Commits](https://www.conventionalcommits.org) format. The title
+   becomes the line in the changelog:
 
-   | Message | Next version |
+   | Title | Next version |
    |---|---|
    | `fix: ...` | 1.0.0 → 1.0.1 |
    | `feat: ...` | 1.0.0 → 1.1.0 |
    | `feat!: ...` | 1.0.0 → 2.0.0 |
-   | `docs: ...`, `test: ...`, `ci: ...`, `chore: ...` | No release |
+   | `docs: ...`, `test: ...`, `ci: ...`, `build: ...`, `chore: ...` | No release |
 
-2. The bot opens a pull request named `chore: release v...` and keeps it up to date. It contains the new version and
+2. Approve the pull request, and it is merged with a squash. If you merge by hand, also choose **Squash and merge**:
+   with a merge commit, the changelog lists the change twice.
+3. The bot opens a pull request named `chore: release v...` and keeps it up to date. It contains the new version and
    the changelog.
-3. Approve that pull request. It merges automatically and creates the release.
-4. The workflow builds the `.exe`, `.deb`, and `.rpm` files and adds them to the release after a few minutes.
+4. Approve that pull request. It merges automatically and creates the release.
+5. The workflow builds the `.exe`, `.deb`, and `.rpm` files and adds them to the release after a few minutes.
+
+To correct a changelog line after merging, add this to the description of the merged pull request, and run the
+**Release** workflow again:
+
+```text
+BEGIN_COMMIT_OVERRIDE
+feat: the corrected line
+END_COMMIT_OVERRIDE
+```
 
 If an installer fails to build, open the failed run in **Actions** and click **Re-run failed jobs**.
 
