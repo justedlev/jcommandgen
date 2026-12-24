@@ -8,7 +8,7 @@ Releases are prepared by [release-please](https://github.com/googleapis/release-
 1. Give each pull request a title in the [Conventional Commits](https://www.conventionalcommits.org) format. The title
    becomes the line in the changelog:
 
-   | Title | Next version |
+   | Title | Next version after 1.0.0 |
    |---|---|
    | `fix: ...`, `build: ...` | 1.0.0 → 1.0.1 |
    | `feat: ...` | 1.0.0 → 1.1.0 |
@@ -30,6 +30,22 @@ BEGIN_COMMIT_OVERRIDE
 feat: the corrected line
 END_COMMIT_OVERRIDE
 ```
+
+### Beta versions
+
+Versions below 1.0.0 are betas, and GitHub shows them as **Pre-release**. Until 1.0.0, `feat!: ...` changes only the
+second number, for example 0.9.0 → 0.10.0.
+
+To publish 1.0.0, merge a pull request whose commit message ends with this line, and remove the beta note from
+`README.md`:
+
+```text
+Release-As: 1.0.0
+```
+
+Do not add a suffix such as `-beta` to a version, because the Windows installer accepts only numbers.
+
+### Problems
 
 If an installer fails to build, open the failed run in **Actions** and click **Re-run failed jobs**.
 

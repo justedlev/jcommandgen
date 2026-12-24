@@ -29,7 +29,7 @@ body:
     attributes:
       label: 🏷️ Spawnkeeper version
       description: The version in the name of the installer you downloaded, or the commit if you built it yourself.
-      placeholder: e.g. 1.0.0
+      placeholder: e.g. 0.9.0
     validations:
       required: true
 
