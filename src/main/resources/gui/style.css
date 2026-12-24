@@ -91,6 +91,8 @@
 .mfx-button.primary:focused { -fx-border-color: -sk-text; }
 .mfx-button.danger { -fx-text-fill: -sk-danger; }
 .mfx-button.danger .mfx-font-icon { -mfx-color: -sk-danger; }
+.mfx-button.icon-button { -fx-background-color: transparent; -fx-padding: 7; }
+.mfx-button.icon-button:hover { -fx-background-color: -sk-raised; }
 .mfx-button:disabled { -fx-opacity: 0.4; }
 
 .mfx-text-field, .combo-box {
@@ -135,6 +137,12 @@
 .list-cell:filled:hover { -fx-background-color: -sk-surface; }
 .list-cell:filled:selected { -fx-background-color: -sk-raised; }
 .page > .list-view { -fx-background-color: -sk-surface; -fx-background-radius: 14; -fx-padding: 8; }
+
+.context-menu { -fx-background-color: -sk-raised; -fx-background-insets: 0; -fx-background-radius: 10; -fx-border-color: -sk-hover; -fx-border-radius: 10; -fx-padding: 5; }
+.menu-item { -fx-background-radius: 7; -fx-padding: 6 12 6 8; }
+.menu-item:focused { -fx-background-color: -sk-hover; }
+.menu-item .label { -fx-text-fill: -sk-text; }
+.radio-menu-item:checked > .left-container > .radio { -fx-background-color: -sk-grass; }
 
 .scroll-bar, .scroll-bar .track, .scroll-bar .track-background { -fx-background-color: transparent; }
 .scroll-bar .thumb { -fx-background-color: #465040; -fx-background-insets: 2; -fx-background-radius: 6; }

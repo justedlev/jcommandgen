@@ -7,6 +7,7 @@
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
 - [Backups](#backups)
+- [Application settings](#application-settings)
 - [Where your data is](#where-your-data-is)
 - [Portable version](#portable-version)
 - [Solve problems](#solve-problems)
@@ -90,6 +91,11 @@ moves to a `before-restore-...` folder inside `backups`.
 
 Spawnkeeper does not make backups on a schedule and does not delete old ones. Remove the ones you don't need to free
 up space, and copy important ones to another disk.
+
+## Application settings
+
+Click the gear at the top left to open the settings menu. Choose **Language** to switch between English and Russian.
+Running servers are not affected, but save your changes first: unsaved ones are lost.
 
 ## Where your data is
 

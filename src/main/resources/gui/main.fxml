@@ -2,7 +2,6 @@
 
 <?import io.github.palexdev.materialfx.controls.MFXButton?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
-<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.Tab?>
@@ -16,18 +15,18 @@
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="spawnkeeper.ui.MainController" stylesheets="@style.css">
     <left>
-        <VBox styleClass="sidebar" prefWidth="250" minWidth="250">
-            <HBox styleClass="brand" alignment="CENTER_LEFT" spacing="10">
+        <VBox styleClass="sidebar" prefWidth="264" minWidth="264">
+            <HBox styleClass="brand" alignment="CENTER_LEFT" spacing="8">
                 <StackPane styleClass="logo"><MFXFontIcon description="fas-cube" size="18"/></StackPane>
-                <VBox>
+                <VBox minWidth="0" HBox.hgrow="ALWAYS">
                     <Label text="Spawnkeeper" styleClass="brand-name"/>
                     <Label text="%app.tagline" styleClass="caption"/>
                 </VBox>
+                <MFXButton fx:id="menuButton" text="" accessibleText="%menu.title" onAction="#toggleMenu" minWidth="-Infinity" styleClass="button, mfx-button, icon-button"><tooltip><Tooltip text="%menu.title"/></tooltip><graphic><MFXFontIcon description="fas-gear" size="16"/></graphic></MFXButton>
             </HBox>
             <ListView fx:id="serverList" VBox.vgrow="ALWAYS"/>
             <MFXButton text="%sidebar.create" onAction="#createServer" maxWidth="Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-plus" size="14"/></graphic></MFXButton>
             <MFXButton text="%sidebar.import" onAction="#importServer" maxWidth="Infinity"><graphic><MFXFontIcon description="fas-file-import" size="14"/></graphic></MFXButton>
-            <ComboBox maxWidth="Infinity" fx:id="language"/>
         </VBox>
     </left>
     <center>

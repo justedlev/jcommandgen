@@ -16,7 +16,7 @@ A desktop manager for Minecraft servers, for Windows and Linux.
 - **Start scripts.** Create a `.cmd` or `.sh` file that runs a server without Spawnkeeper.
 - **English and Russian.**
 
-Чтобы изменить язык на русский, выберите его в списке в левом нижнем углу окна.
+Чтобы изменить язык на русский, нажмите на шестерёнку вверху слева и откройте меню Language.
 
 ## Install
 
