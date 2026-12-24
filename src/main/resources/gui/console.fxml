@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.palexdev.materialfx.controls.MFXButton?>
+<?import io.github.palexdev.materialfx.controls.MFXTextField?>
+<?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="spawnkeeper.ui.ConsoleController" styleClass="page" spacing="12">
+    <Label fx:id="javaHint" text="%console.java" styleClass="notice" wrapText="true" maxWidth="Infinity" minHeight="-Infinity"/>
+    <HBox spacing="12" VBox.vgrow="ALWAYS">
+        <ListView fx:id="lines" styleClass="list-view, console" HBox.hgrow="ALWAYS"/>
+        <VBox styleClass="card" spacing="8" prefWidth="200" minWidth="200">
+            <Label fx:id="playersTitle" styleClass="section"/>
+            <ListView fx:id="players" VBox.vgrow="ALWAYS"/>
+        </VBox>
+    </HBox>
+    <HBox spacing="8">
+        <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="command" promptText="%console.prompt" onAction="#send" HBox.hgrow="ALWAYS"/>
+        <MFXButton fx:id="sendButton" text="%console.send" onAction="#send" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-paper-plane" size="14"/></graphic></MFXButton>
+    </HBox>
+</VBox>

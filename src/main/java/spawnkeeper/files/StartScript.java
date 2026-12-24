@@ -1,0 +1,63 @@
+package spawnkeeper.files;
+
+import spawnkeeper.model.ServerProfile;
+import spawnkeeper.server.LaunchCommand;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+
+/** Creates a script that starts a server without this application. */
+public final class StartScript {
+
+    private StartScript() {
+    }
+
+    public static void write(ServerProfile profile, Path file) throws IOException {
+        boolean batch = file.getFileName().toString().toLowerCase(Locale.ROOT).matches(".*\\.(cmd|bat)");
+        String content = batch ? batch(profile) : shell(profile);
+        SafeFiles.write(file, content.getBytes(StandardCharsets.UTF_8));
+        if (!batch) {
+            // Ignored on file systems without executable permissions.
+            file.toFile().setExecutable(true);
+        }
+    }
+
+    static String batch(ServerProfile profile) {
+        return lines(List.of(
+                "@echo off",
+                "chcp 65001 >nul",
+                "cd /d " + batchQuote(profile.directory()),
+                join(profile, StartScript::batchQuote),
+                "pause"), "\r\n");
+    }
+
+    static String shell(ServerProfile profile) {
+        return lines(List.of(
+                "#!/bin/sh",
+                "cd " + shellQuote(profile.directory()) + " || exit 1",
+                "exec " + join(profile, StartScript::shellQuote)), "\n");
+    }
+
+    private static String join(ServerProfile profile, UnaryOperator<String> quote) {
+        return LaunchCommand.of(profile).stream().map(quote).collect(Collectors.joining(" "));
+    }
+
+    private static String lines(List<String> lines, String separator) {
+        return String.join(separator, lines) + separator;
+    }
+
+    private static String batchQuote(String value) {
+        // Windows paths cannot contain quotes. A percent sign must be doubled inside a batch file.
+        return '"' + value.replace("%", "%%") + '"';
+    }
+
+    private static String shellQuote(String value) {
+        return "'" + value.replace("'", "'\\''") + "'";
+    }
+
+}
