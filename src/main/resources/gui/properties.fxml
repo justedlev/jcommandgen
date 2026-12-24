@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.palexdev.materialfx.controls.MFXButton?>
+<?import io.github.palexdev.materialfx.controls.MFXScrollPane?>
+<?import io.github.palexdev.materialfx.controls.MFXTextField?>
+<?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="spawnkeeper.ui.PropertiesController" styleClass="page" spacing="12">
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="filter" promptText="%properties.filter" HBox.hgrow="ALWAYS"/>
+        <Label fx:id="status" styleClass="muted" minWidth="-Infinity"/>
+        <MFXButton text="%action.reload" onAction="#reload" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-arrows-rotate" size="14"/></graphic></MFXButton>
+        <MFXButton fx:id="saveButton" text="%action.save" onAction="#save" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-floppy-disk" size="14"/></graphic></MFXButton>
+    </HBox>
+    <Label fx:id="newFileHint" text="%properties.new" styleClass="notice" wrapText="true" maxWidth="Infinity" minHeight="-Infinity"/>
+    <MFXScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+        <VBox fx:id="rows" styleClass="rows"/>
+    </MFXScrollPane>
+</VBox>

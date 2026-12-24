@@ -1,0 +1,82 @@
+package spawnkeeper.server;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import spawnkeeper.UserException;
+import spawnkeeper.files.AppStorage;
+import spawnkeeper.model.ServerProfile;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ServerCoreTest {
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "[12:00:00] [Server thread/INFO]: Steve joined the game",
+            "[12:00:00 INFO]: Steve joined the game",
+            "[24Dec2026 12:00:00.000] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Steve joined the game"})
+    void recognizesJoins(String line) {
+        assertEquals("Steve", LogEvents.playerChange(line).orElseThrow().name());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "[12:00:00] [Server thread/INFO]: <Steve> Bob joined the game",
+            "[12:00:00] [Server thread/INFO]: <Steve> ]: Bob joined the game",
+            "[12:00:00] [Server thread/INFO]: [Steve] Bob joined the game",
+            "[12:00:00] [Server thread/INFO]: * Steve joined the game"})
+    void ignoresImitatedJoins(String line) {
+        assertTrue(LogEvents.playerChange(line).isEmpty());
+    }
+
+    @Test
+    void removesTerminalColors() {
+        assertEquals("[12:00:00 INFO]: Hi", LogEvents.clean("\u001B[38;5;2m[12:00:00 INFO]: Hi\u001B[m"));
+    }
+
+    @Test
+    void consoleKeepsNewestLines() {
+        ConsoleLog log = new ConsoleLog();
+        for (int i = 0; i < ConsoleLog.CAPACITY + 10; i++) {
+            log.add("line " + i);
+        }
+        ConsoleLog.Chunk all = log.readSince(0);
+        assertEquals(ConsoleLog.CAPACITY, all.lines().size());
+        assertEquals("line 10", all.lines().get(0));
+        log.add("last");
+        assertEquals(List.of("last"), log.readSince(all.position()).lines());
+    }
+
+    @Test
+    void savesServersAndRejectsSharedDirectory(@TempDir Path directory) throws Exception {
+        AppStorage storage = new AppStorage(directory.resolve("data"));
+        ServerManager manager = new ServerManager(storage);
+        Server first = manager.add(ServerProfile.create("Выживание", directory.resolve("a/server.jar")));
+        manager.add(ServerProfile.create("Second", directory.resolve("b/server.jar")));
+        assertThrows(UserException.class,
+                () -> manager.add(ServerProfile.create("Copy", directory.resolve("a/other.jar"))));
+
+        assertEquals(manager.servers().stream().map(Server::profile).toList(), storage.loadServers());
+        manager.remove(first);
+        assertEquals(1, new ServerManager(storage).servers().size());
+    }
+
+    @Test
+    void validatesProfile() {
+        assertInvalid("error.name.empty", " ", 1024, 2048, "");
+        assertInvalid("error.ram.low", "A", 100, 2048, "");
+        assertInvalid("error.ram.order", "A", 4096, 2048, "");
+        assertInvalid("error.java.missing", "A", 1024, 2048, "/no/such/java");
+    }
+
+    private static void assertInvalid(String key, String name, int min, int max, String java) {
+        ServerProfile profile = new ServerProfile("id", name, "dir", "a.jar", min, max, java, false, false, false);
+        assertEquals(key, assertThrows(UserException.class, profile::validate).key());
+    }
+
+}

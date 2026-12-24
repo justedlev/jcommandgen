@@ -17,11 +17,15 @@
 * The "jackson-databind" library is available under the Apache 2.0 license.
   https://github.com/FasterXML/jackson-databind
 
-* The "lombok" library is available under the Apache 2.0 license.
-  https://projectlombok.org/
+* The "MaterialFX" library is available under the GNU LGPL 3.0 license.
+  https://github.com/palexdev/MaterialFX
 
-* The 3D_Gress_25701.png icon was taken from icon-icons.com on 2021/06/05. It was created by ChrisL21 (Chris) and distributed under the CC Attribution-NonCommercial-NoDerivs license.
-  https://icon-icons.com/ru/значок/3d-трава/25701
+* The "JavaFX" libraries are available under the GNU GPL 2.0 license with the Classpath Exception.
+  https://openjfx.io/
 
-* The 3D_Tree_25679.png icon was taken from icon-icons.com on 2021/06/05. It was created by ChrisL21 (Chris) and distributed under the CC Attribution-NonCommercial-NoDerivs license.
-  https://icon-icons.com/ru/значок/3d-дерево/25697
+* The interface icons are Font Awesome Free icons, available under the CC BY 4.0 license.
+  https://fontawesome.com/
+
+* The installers contain a Java runtime built from Eclipse Temurin, available under the GNU GPL 2.0 license
+  with the Classpath Exception.
+  https://adoptium.net/

@@ -1,0 +1,214 @@
+package spawnkeeper.server;
+
+import spawnkeeper.UserException;
+import spawnkeeper.files.Eula;
+import spawnkeeper.model.ServerProfile;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.TreeSet;
+
+/** Runs a server and tracks its state from the process and its log. All methods are thread-safe. */
+public final class ServerProcess {
+
+    static final int MAX_AUTOMATIC_RESTARTS = 3;
+    private static final Duration STABLE_UPTIME = Duration.ofMinutes(10);
+
+    private final ConsoleLog log = new ConsoleLog();
+    private final TreeSet<String> players = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    private ServerState state = ServerState.STOPPED;
+    private ServerProfile profile;
+    private Process process;
+    private Instant startedAt;
+    private boolean restartRequested;
+    private boolean saved;
+    private boolean unsupportedJava;
+    private int automaticRestarts;
+
+    public ConsoleLog log() {
+        return log;
+    }
+
+    public synchronized ServerState state() {
+        return state;
+    }
+
+    public synchronized List<String> players() {
+        return List.copyOf(players);
+    }
+
+    public synchronized Duration uptime() {
+        return state.isActive() ? Duration.between(startedAt, Instant.now()) : Duration.ZERO;
+    }
+
+    /** Whether the last launch failed because the server needs a newer Java version. */
+    public synchronized boolean needsNewerJava() {
+        return unsupportedJava;
+    }
+
+    public synchronized void start(ServerProfile newProfile) throws UserException, IOException {
+        if (state.isActive()) {
+            throw new UserException("error.server.running");
+        }
+        automaticRestarts = 0;
+        launch(newProfile);
+    }
+
+    public synchronized void stop() {
+        restartRequested = false;
+        requestStop();
+    }
+
+    /** Stops the server and starts it again with the given profile. */
+    public synchronized void restart(ServerProfile newProfile) {
+        if (state.isActive()) {
+            profile = newProfile;
+            restartRequested = true;
+            requestStop();
+        }
+    }
+
+    public synchronized void kill() {
+        if (state.isActive()) {
+            restartRequested = false;
+            state = ServerState.STOPPING;
+            process.destroyForcibly();
+        }
+    }
+
+    public synchronized void send(String command) {
+        String line = command.replaceAll("[\\r\\n]+", " ").trim();
+        if (state.isActive() && !line.isEmpty()) {
+            log.add("> " + line);
+            write(line);
+        }
+    }
+
+    /** Asks the server to write the world to disk and waits until it confirms. */
+    public synchronized boolean save(Duration timeout) throws InterruptedException {
+        saved = false;
+        send("save-all flush");
+        long deadline = System.nanoTime() + timeout.toNanos();
+        while (!saved && state.isActive()) {
+            long remaining = (deadline - System.nanoTime()) / 1_000_000;
+            if (remaining <= 0) {
+                break;
+            }
+            wait(remaining);
+        }
+        return saved;
+    }
+
+    private void requestStop() {
+        if (state == ServerState.STARTING || state == ServerState.RUNNING) {
+            state = ServerState.STOPPING;
+            log.add("> stop");
+            write("stop");
+        }
+    }
+
+    private void write(String line) {
+        try {
+            OutputStream input = process.getOutputStream();
+            input.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+            input.flush();
+        } catch (IOException e) {
+            // The process is exiting; its end is reported by the reader thread.
+            log.add("[Spawnkeeper] " + e.getMessage());
+        }
+    }
+
+    private void launch(ServerProfile newProfile) throws UserException, IOException {
+        newProfile.validate();
+        if (!Files.isRegularFile(newProfile.jarPath())) {
+            throw new UserException("error.jar.missing", newProfile.jarPath());
+        }
+        if (!Eula.isAccepted(newProfile.directoryPath())) {
+            throw new UserException("error.eula");
+        }
+        Process started = new ProcessBuilder(LaunchCommand.of(newProfile))
+                .directory(newProfile.directoryPath().toFile())
+                .redirectErrorStream(true)
+                .start();
+        profile = newProfile;
+        process = started;
+        startedAt = Instant.now();
+        restartRequested = false;
+        unsupportedJava = false;
+        players.clear();
+        state = ServerState.STARTING;
+        log.add("[Spawnkeeper] " + String.join(" ", LaunchCommand.of(newProfile)));
+        Thread reader = new Thread(() -> read(started), "server-output-" + newProfile.name());
+        reader.setDaemon(true);
+        reader.start();
+    }
+
+    private void read(Process source) {
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(source.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                handle(LogEvents.clean(line));
+            }
+        } catch (IOException e) {
+            log.add("[Spawnkeeper] " + e.getMessage());
+        }
+        try {
+            exited(source.waitFor());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private synchronized void handle(String line) {
+        log.add(line);
+        if (state == ServerState.STARTING && LogEvents.isReady(line)) {
+            state = ServerState.RUNNING;
+        }
+        if (line.contains("UnsupportedClassVersionError")) {
+            unsupportedJava = true;
+        }
+        if (LogEvents.isSaved(line)) {
+            saved = true;
+            notifyAll();
+        }
+        LogEvents.playerChange(line).ifPresent(change -> {
+            if (change.joined()) {
+                players.add(change.name());
+            } else {
+                players.remove(change.name());
+            }
+        });
+    }
+
+    private synchronized void exited(int code) {
+        boolean crashed = state != ServerState.STOPPING && code != 0;
+        boolean stable = uptime().compareTo(STABLE_UPTIME) > 0;
+        state = crashed ? ServerState.CRASHED : ServerState.STOPPED;
+        players.clear();
+        log.add("[Spawnkeeper] Exit code: " + code);
+        notifyAll();
+
+        if (crashed && profile.autoRestart() && !unsupportedJava) {
+            automaticRestarts = stable ? 1 : automaticRestarts + 1;
+            restartRequested = automaticRestarts <= MAX_AUTOMATIC_RESTARTS;
+        }
+        if (restartRequested) {
+            restartRequested = false;
+            try {
+                launch(profile);
+            } catch (UserException | IOException e) {
+                state = ServerState.CRASHED;
+                log.add("[Spawnkeeper] Restart failed: " + e.getMessage());
+            }
+        }
+    }
+
+}

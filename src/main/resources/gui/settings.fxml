@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.palexdev.materialfx.controls.MFXButton?>
+<?import io.github.palexdev.materialfx.controls.MFXScrollPane?>
+<?import io.github.palexdev.materialfx.controls.MFXTextField?>
+<?import io.github.palexdev.materialfx.controls.MFXToggleButton?>
+<?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<MFXScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="spawnkeeper.ui.SettingsController" fitToWidth="true">
+    <VBox styleClass="page" spacing="16">
+        <VBox styleClass="card" maxWidth="820">
+            <GridPane hgap="16" vgap="12">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="190"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                    <ColumnConstraints minWidth="-Infinity"/>
+                </columnConstraints>
+                <Label text="%settings.name"/>
+                <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="name" GridPane.columnIndex="1"/>
+                <Label text="%settings.ram.min" GridPane.rowIndex="1"/>
+                <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="minRam" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                <Label text="%settings.ram.max" GridPane.rowIndex="2"/>
+                <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="maxRam" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                <Label fx:id="ramHint" styleClass="muted" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                <Label text="%settings.jar" GridPane.rowIndex="4"/>
+                <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="jar" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                <MFXButton text="%action.browse" onAction="#chooseJar" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
+                <Label text="%settings.java" GridPane.rowIndex="5"/>
+                <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="java" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+                <MFXButton text="%action.browse" onAction="#chooseJava" GridPane.columnIndex="2" GridPane.rowIndex="5"/>
+            </GridPane>
+        </VBox>
+        <VBox styleClass="card" spacing="6" maxWidth="820">
+            <MFXToggleButton fx:id="autoRestart" text="%settings.restart"/>
+            <MFXToggleButton fx:id="skipOutdated" text="%settings.outdated"/>
+            <MFXToggleButton fx:id="serverWindow" text="%settings.window"/>
+        </VBox>
+        <Label text="%settings.note" styleClass="muted"/>
+        <HBox spacing="8" alignment="CENTER_LEFT" maxWidth="820">
+            <MFXButton fx:id="saveButton" text="%action.save" onAction="#save" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-floppy-disk" size="14"/></graphic></MFXButton>
+            <MFXButton text="%settings.script" onAction="#createScript"><graphic><MFXFontIcon description="fas-file-code" size="14"/></graphic></MFXButton>
+            <Label fx:id="status" styleClass="muted" minWidth="0"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <MFXButton fx:id="removeButton" text="%settings.remove" onAction="#remove" minWidth="-Infinity" styleClass="button, mfx-button, danger"><graphic><MFXFontIcon description="fas-trash-can" size="14"/></graphic></MFXButton>
+        </HBox>
+    </VBox>
+</MFXScrollPane>

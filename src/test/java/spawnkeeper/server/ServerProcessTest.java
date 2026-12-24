@@ -1,0 +1,162 @@
+package spawnkeeper.server;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+import spawnkeeper.UserException;
+import spawnkeeper.files.Backups;
+import spawnkeeper.files.Eula;
+import spawnkeeper.model.ServerProfile;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@Timeout(30)
+class ServerProcessTest {
+
+    @TempDir
+    Path directory;
+
+    private Server server;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        server = new Server(profile(false));
+        Eula.setAccepted(directory, true);
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        server.process().kill();
+        await(() -> !server.process().state().isActive());
+    }
+
+    private ServerProfile profile(boolean autoRestart) throws Exception {
+        ServerProfile created = ServerProfile.create("Test", FakeServer.createJar(directory));
+        return new ServerProfile(created.id(), created.name(), created.directory(), created.jarName(),
+                512, 512, "", false, false, autoRestart);
+    }
+
+    private static void await(BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+        while (!condition.getAsBoolean()) {
+            assertTrue(System.nanoTime() < deadline, "Timed out");
+            Thread.sleep(20);
+        }
+    }
+
+    private void awaitState(ServerState state) throws InterruptedException {
+        await(() -> server.process().state() == state);
+    }
+
+    private List<String> log() {
+        return server.process().log().readSince(0).lines();
+    }
+
+    private long launches() {
+        return log().stream().filter(line -> line.contains("Done (")).count();
+    }
+
+    @Test
+    void startsTracksPlayersAndStops() throws Exception {
+        server.start();
+        awaitState(ServerState.RUNNING);
+        assertTrue(log().contains("[12:00:00] [main/INFO]: Starting минкрафт"));
+
+        server.process().send("Steve joined the game");
+        server.process().send("Alex joined the game");
+        server.process().send("Steve left the game");
+        await(() -> server.process().players().equals(List.of("Alex")));
+
+        assertThrows(UserException.class, server::start);
+        server.process().stop();
+        awaitState(ServerState.STOPPED);
+        assertTrue(server.process().players().isEmpty());
+    }
+
+    @Test
+    void refusesToStartWithoutEulaOrJar() throws Exception {
+        Eula.setAccepted(directory, false);
+        assertEquals("error.eula", assertThrows(UserException.class, server::start).key());
+        Files.delete(server.profile().jarPath());
+        assertEquals("error.jar.missing", assertThrows(UserException.class, server::start).key());
+        assertEquals(ServerState.STOPPED, server.process().state());
+    }
+
+    @Test
+    void restarts() throws Exception {
+        server.start();
+        awaitState(ServerState.RUNNING);
+        server.restart();
+        await(() -> launches() == 2 && server.process().state() == ServerState.RUNNING);
+    }
+
+    @Test
+    void stopCancelsRestart() throws Exception {
+        server.start();
+        awaitState(ServerState.RUNNING);
+        synchronized (server.process()) {
+            server.restart();
+            server.process().stop();
+        }
+        awaitState(ServerState.STOPPED);
+        assertEquals(1, launches());
+    }
+
+    @Test
+    void reportsCrash() throws Exception {
+        server.start();
+        awaitState(ServerState.RUNNING);
+        server.process().send("crash");
+        awaitState(ServerState.CRASHED);
+        assertEquals(1, launches());
+    }
+
+    @Test
+    void limitsAutomaticRestarts() throws Exception {
+        server = new Server(profile(true));
+        server.start();
+        for (int launch = 1; launch <= ServerProcess.MAX_AUTOMATIC_RESTARTS + 1; launch++) {
+            int expected = launch;
+            await(() -> launches() == expected && server.process().state() == ServerState.RUNNING);
+            server.process().send("crash");
+        }
+        awaitState(ServerState.CRASHED);
+        assertEquals(ServerProcess.MAX_AUTOMATIC_RESTARTS + 1, launches());
+    }
+
+    @Test
+    void cannotStartWhileWorldIsReserved() throws Exception {
+        server.reserve(true);
+        assertEquals("error.server.busy", assertThrows(UserException.class, server::start).key());
+        server.release();
+        server.start();
+        assertEquals("error.backup.running", assertThrows(UserException.class, () -> server.reserve(true)).key());
+    }
+
+    @Test
+    void backsUpRunningServerAndRestoresOnlyWhenStopped() throws Exception {
+        Path level = Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "old");
+        server.start();
+        awaitState(ServerState.RUNNING);
+        Path backup = WorldBackup.create(server);
+        assertTrue(log().indexOf("> save-off") < log().indexOf("> save-all flush"));
+        assertTrue(log().contains("> save-on"));
+        assertThrows(UserException.class, () -> WorldBackup.restore(server, backup));
+
+        server.process().stop();
+        awaitState(ServerState.STOPPED);
+        Files.writeString(level, "new");
+        WorldBackup.restore(server, backup);
+        assertEquals("old", Files.readString(level));
+        assertEquals(1, Backups.list(directory).size());
+    }
+
+}

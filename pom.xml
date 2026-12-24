@@ -2,19 +2,19 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>justedlev</groupId>
-    <artifactId>jcommandgen</artifactId>
-    <version>1.0</version>
+    <artifactId>spawnkeeper</artifactId>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
 
     <properties>
-        <main.class>jcommandgen.JcgLauncher</main.class>
+        <main.class>spawnkeeper.SpawnkeeperLauncher</main.class>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
-        <compiler.plugin.version>3.8.0</compiler.plugin.version>
-        <javafx.version>11</javafx.version>
-        <java.version>11</java.version>
-        <org.apache.maven.plugins.version>3.2.0</org.apache.maven.plugins.version>
+        <maven.compiler.release>17</maven.compiler.release>
+        <compiler.plugin.version>3.16.0</compiler.plugin.version>
+        <surefire.plugin.version>3.7.0</surefire.plugin.version>
+        <javafx.version>21.0.13</javafx.version>
+        <materialfx.version>11.17.0</materialfx.version>
+        <junit.version>5.14.5</junit.version>
         <timestamp>${maven.build.timestamp}</timestamp>
         <maven.build.timestamp.format>yyyy-MM-dd HH:mm</maven.build.timestamp.format>
     </properties>
@@ -34,15 +34,22 @@
         </dependency>
 
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <version>2.12.3</version>
+            <groupId>io.github.palexdev</groupId>
+            <artifactId>materialfx</artifactId>
+            <version>${materialfx.version}</version>
         </dependency>
 
         <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>1.18.18</version>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.23.1</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
         </dependency>
 
     </dependencies>
@@ -55,11 +62,12 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>${compiler.plugin.version}</version>
-                <configuration>
-                    <source>${maven.compiler.source}</source>
-                    <target>${maven.compiler.target}</target>
-                    <encoding>${project.build.sourceEncoding}</encoding>
-                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${surefire.plugin.version}</version>
             </plugin>
 
             <plugin>
@@ -74,6 +82,7 @@
                         </goals>
                         <configuration>
                             <outputDirectory>${project.build.directory}/lib</outputDirectory>
+                            <includeScope>runtime</includeScope>
                         </configuration>
                     </execution>
                 </executions>
@@ -128,10 +137,9 @@
     </build>
 
     <scm>
-        <connection>scm:svn:http://127.0.0.1/justedlev</connection>
-        <developerConnection>scm:svn:https://127.0.0.1/justedlev</developerConnection>
-        <tag>HEAD</tag>
-        <url>http://127.0.0.1/justedlev</url>
+        <connection>scm:git:https://github.com/justedlev/spawnkeeper.git</connection>
+        <developerConnection>scm:git:git@github.com:justedlev/spawnkeeper.git</developerConnection>
+        <url>https://github.com/justedlev/spawnkeeper</url>
     </scm>
 
     <developers>
