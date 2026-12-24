@@ -101,6 +101,20 @@ class FilesTest {
     }
 
     @Test
+    void deletesOnlyItsOwnLeftovers() throws Exception {
+        write("world/level.dat", "current");
+        write("backups/world-2026-01-02_03-04-05.zip.tmp", "partial");
+        write("backups/.spawnkeeper-restore-1/world/level.dat", "partial");
+        write("backups/restore-notes/keep.txt", "mine");
+        write("backups/other.zip.tmp", "mine");
+        Backups.create(directory);
+        assertFalse(Files.exists(directory.resolve("backups/world-2026-01-02_03-04-05.zip.tmp")));
+        assertFalse(Files.exists(directory.resolve("backups/.spawnkeeper-restore-1")));
+        assertTrue(Files.exists(directory.resolve("backups/restore-notes/keep.txt")));
+        assertTrue(Files.exists(directory.resolve("backups/other.zip.tmp")));
+    }
+
+    @Test
     void refusesWorldOutsideServer() throws IOException {
         Files.writeString(directory.resolve("server.properties"), "level-name=../other\n");
         assertEquals("error.backup.level-name",

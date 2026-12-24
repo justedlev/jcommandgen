@@ -14,6 +14,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Random;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -134,11 +136,11 @@ class ServerProcessTest {
 
     @Test
     void cannotStartWhileWorldIsReserved() throws Exception {
-        server.reserve(true);
+        server.process().reserve(true);
         assertEquals("error.server.busy", assertThrows(UserException.class, server::start).key());
-        server.release();
+        server.process().release();
         server.start();
-        assertEquals("error.backup.running", assertThrows(UserException.class, () -> server.reserve(true)).key());
+        assertEquals("error.backup.running", assertThrows(UserException.class, () -> server.process().reserve(true)).key());
     }
 
     @Test
@@ -157,6 +159,52 @@ class ServerProcessTest {
         WorldBackup.restore(server, backup);
         assertEquals("old", Files.readString(level));
         assertEquals(1, Backups.list(directory).size());
+    }
+
+    @Test
+    void automaticRestartWaitsForReservedWorld() throws Exception {
+        server = new Server(profile(true));
+        server.start();
+        awaitState(ServerState.RUNNING);
+        server.process().reserve(false);
+        server.process().send("crash");
+        awaitState(ServerState.CRASHED);
+        assertEquals(1, launches());
+
+        server.process().release();
+        await(() -> launches() == 2 && server.process().state() == ServerState.RUNNING);
+    }
+
+    @Test
+    void requestedRestartWaitsForReservedWorldAndCanBeCanceled() throws Exception {
+        server.start();
+        awaitState(ServerState.RUNNING);
+        server.process().reserve(false);
+        server.restart();
+        awaitState(ServerState.STOPPED);
+        server.process().stop();
+        server.process().release();
+        assertEquals(ServerState.STOPPED, server.process().state());
+        assertEquals(1, launches());
+    }
+
+    @Test
+    void discardsBackupWhenServerStopsMeanwhile() throws Exception {
+        byte[] content = new byte[48 * 1024 * 1024];
+        new Random(1).nextBytes(content);
+        Files.write(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), content);
+        server.start();
+        awaitState(ServerState.RUNNING);
+        var backup = CompletableFuture.supplyAsync(() -> assertThrows(UserException.class,
+                () -> WorldBackup.create(server)));
+        await(() -> {
+            String[] files = directory.resolve("backups").toFile().list();
+            return files != null && files.length > 0;
+        });
+        server.process().stop();
+        assertEquals("error.backup.interrupted", backup.get().key());
+        assertEquals(List.of(), Backups.list(directory));
+        assertFalse(server.isBusy());
     }
 
 }

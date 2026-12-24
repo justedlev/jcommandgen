@@ -89,7 +89,7 @@ public class SettingsController {
     }
 
     void refresh() {
-        removeButton.setDisable(server.process().state().isActive());
+        removeButton.setDisable(server.process().state().isActive() || server.isBusy());
     }
 
     @FXML

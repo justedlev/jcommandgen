@@ -4,6 +4,7 @@ import spawnkeeper.UserException;
 import spawnkeeper.files.Backups;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 
@@ -17,11 +18,11 @@ public final class WorldBackup {
 
     /** Backs up the world. A running server is told to pause automatic saving meanwhile. */
     public static Path create(Server server) throws IOException, UserException, InterruptedException {
-        server.reserve(false);
+        server.process().reserve(false);
         try {
             return createReserved(server);
         } finally {
-            server.release();
+            server.process().release();
         }
     }
 
@@ -40,18 +41,24 @@ public final class WorldBackup {
             if (!process.save(SAVE_TIMEOUT)) {
                 throw new UserException("error.backup.save");
             }
-            return Backups.create(directory);
+            Path backup = Backups.create(directory);
+            // A server that stops writes to the world, so the copied files may not belong together.
+            if (process.state() != ServerState.RUNNING) {
+                Files.delete(backup);
+                throw new UserException("error.backup.interrupted");
+            }
+            return backup;
         } finally {
             process.send("save-on");
         }
     }
 
     public static void restore(Server server, Path backup) throws IOException, UserException {
-        server.reserve(true);
+        server.process().reserve(true);
         try {
             Backups.restore(server.profile().directoryPath(), backup);
         } finally {
-            server.release();
+            server.process().release();
         }
     }
 
