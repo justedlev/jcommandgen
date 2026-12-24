@@ -1,52 +1,51 @@
 # Spawnkeeper
 
-A desktop manager for Minecraft servers, in English and Russian.
+A desktop manager for Minecraft servers, for Windows and Linux.
 
-- Keep several servers in one list. Download an official server from Mojang, or add one you already have.
-- Start, stop, and restart servers, with a live console and automatic restart after a crash.
-- See who is online, and kick, ban, or promote players.
-- Edit `server.properties`, memory limits, and the Java version of each server.
-- Back up and restore worlds, even while the server is running.
-- Create a start script (`.cmd` or `.sh`) that runs a server without Spawnkeeper.
+![Spawnkeeper with a running server, its console, and the players online](docs/images/console.png)
 
-Servers that start from a single `.jar` file are supported, such as Vanilla, Paper, and Fabric. Forge and NeoForge
-servers that start from a `run` script are not supported yet.
+- **Several servers in one list.** Download an official server from Mojang, or add one you already have.
+- **Live console.** Start, stop, and restart servers, send commands, and restart automatically after a crash.
+- **Players.** See who is online, and kick, ban, or promote them.
+- **Settings without text files.** Edit `server.properties`, memory limits, and the Java version of each server.
+- **World backups.** Back up while the server is running, and restore a world when you need it.
+- **Start scripts.** Create a `.cmd` or `.sh` file that runs a server without Spawnkeeper.
+- **English and Russian.**
 
 Чтобы изменить язык на русский, выберите его в списке в левом нижнем углу окна.
 
 ## Install
 
-Download the installer for your system from the
-[releases page](https://github.com/justedlev/spawnkeeper/releases): `.exe` for Windows, `.deb` for Ubuntu and
-Debian, or `.rpm` for Fedora and similar systems. Java is included.
+Download the file for your system from the [releases page](https://github.com/justedlev/spawnkeeper/releases):
 
-The Windows installer is not signed, so Windows may show a warning before it starts.
+| System | File |
+|---|---|
+| Windows | `.exe` |
+| Ubuntu, Debian | `.deb` |
+| Fedora and similar | `.rpm` |
 
-## Build and run
+Java is included. The Windows installer is not signed, so Windows may show a warning before it starts.
 
-Requires JDK 17 or later and Maven.
+If there is no release for your system yet, run Spawnkeeper from source.
+
+## Run from source
+
+You need JDK 17 or later and Maven.
 
 ```bash
 mvn package
 java -jar target/spawnkeeper-1.0.0.jar
 ```
 
-To move the application elsewhere, keep `target/lib` next to the jar file as `lib`.
+## Documentation
 
-Servers run with the same Java as Spawnkeeper by default. The installers include Java 25, which Minecraft 26.4
-needs. If a server needs another version, choose the Java program in its launch settings.
+- [User guide](docs/user-guide.md): create a server, change its settings, back up worlds, and solve common problems.
+- [Development guide](docs/development.md): project structure, tests, and how to add texts or languages.
+- [Release guide](docs/releasing.md): build installers and publish a version.
 
-## Release
+## License
 
-1. Set the new version in `pom.xml`, for example `1.1.0`, and commit it.
-2. Push a tag with the same version: `git tag v1.1.0 && git push origin v1.1.0`.
-3. The `Release` workflow builds the installers and adds them to a draft release. Check it, then publish it.
+Spawnkeeper is available under the [Apache License 2.0](LICENSE). Third-party components are listed in
+[NOTICE](NOTICE).
 
-To build an installer for your own system, use JDK 25 and run `packaging/build-installer.sh deb` (or `rpm`, or `exe`
-in Git Bash on Windows). The result is saved in `target/installer`. Building needs `fakeroot` for `deb`,
-`rpm-build` for `rpm`, and WiX Toolset 3 for `exe`.
-
-## Data
-
-The server list and settings are saved in the `.spawnkeeper` folder in your home folder. Backups are saved in the
-`backups` folder of each server.
+Spawnkeeper is not an official Minecraft product, and is not approved by or associated with Mojang or Microsoft.
