@@ -1,0 +1,42 @@
+name: ✅ Auto Merge
+
+on:
+  pull_request_review:
+    types: [ submitted ]
+
+# The merge uses the GitHub App token below, so GITHUB_TOKEN needs no permissions
+permissions: { }
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+
+jobs:
+  auto-merge:
+    name: Enable auto-merge on approval
+    # Fork PRs get no secrets on `pull_request_review`; skip them and drafts instead of failing
+    if: >-
+      github.event.review.state == 'approved'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      # Merges made with GITHUB_TOKEN do not trigger other workflows, so the `push` to main would not
+      # run release-please; a GitHub App installation token does
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          # Required to merge PRs that change files under .github/workflows
+          permission-workflows: write
+
+      # GitHub still waits for the ruleset's required reviews and status checks,
+      # or merges right away when the PR already meets them
+      - name: Enable auto-merge
+        run: gh pr merge "$PR_URL" --auto --merge
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}

@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    assignees:
+      - "justedlev"
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    ignore:
+      # JavaFX 22 and later do not support Java 17
+      - dependency-name: "org.openjfx:*"
+        update-types: [ "version-update:semver-major" ]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    assignees:
+      - "justedlev"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
