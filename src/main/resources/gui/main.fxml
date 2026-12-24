@@ -2,9 +2,10 @@
 
 <?import io.github.palexdev.materialfx.controls.MFXButton?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
-<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuButton?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.Tooltip?>
@@ -16,8 +17,13 @@
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="spawnkeeper.ui.MainController" stylesheets="@style.css">
     <left>
-        <VBox styleClass="sidebar" prefWidth="250" minWidth="250">
+        <VBox styleClass="sidebar" prefWidth="270" minWidth="270">
             <HBox styleClass="brand" alignment="CENTER_LEFT" spacing="10">
+                <MenuButton styleClass="menu-button, app-menu" accessibleText="%menu.title" minWidth="-Infinity">
+                    <tooltip><Tooltip text="%menu.title"/></tooltip>
+                    <graphic><MFXFontIcon description="fas-bars" size="16"/></graphic>
+                    <items><Menu fx:id="languageMenu" text="%menu.language"/></items>
+                </MenuButton>
                 <StackPane styleClass="logo"><MFXFontIcon description="fas-cube" size="18"/></StackPane>
                 <VBox>
                     <Label text="Spawnkeeper" styleClass="brand-name"/>
@@ -27,7 +33,6 @@
             <ListView fx:id="serverList" VBox.vgrow="ALWAYS"/>
             <MFXButton text="%sidebar.create" onAction="#createServer" maxWidth="Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-plus" size="14"/></graphic></MFXButton>
             <MFXButton text="%sidebar.import" onAction="#importServer" maxWidth="Infinity"><graphic><MFXFontIcon description="fas-file-import" size="14"/></graphic></MFXButton>
-            <ComboBox maxWidth="Infinity" fx:id="language"/>
         </VBox>
     </left>
     <center>

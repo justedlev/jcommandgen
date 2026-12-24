@@ -100,6 +100,6 @@ To add a language:
 
 1. Copy `messages.properties` to `messages_<code>.properties` and translate it.
 2. Accept the code in `Texts`, which currently knows only `en` and `ru`.
-3. Add the language and its name to the list in `MainController.initialize`.
+3. Add the language and its name to the menu in `MainController.initialize`.
 4. Add it to `TextsTest`.
 5. To select it automatically on the first start, extend `AppStorage.loadSettings`.

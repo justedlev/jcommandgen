@@ -7,18 +7,19 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Menu;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
-import javafx.util.StringConverter;
 import spawnkeeper.UserException;
 import spawnkeeper.files.Eula;
 import spawnkeeper.model.ServerProfile;
@@ -43,7 +44,7 @@ public class MainController {
     private boolean exiting;
 
     @FXML private ListView<Server> serverList;
-    @FXML private ComboBox<String> language;
+    @FXML private Menu languageMenu;
     @FXML private VBox emptyPane;
     @FXML private VBox serverPane;
     @FXML private Label serverName;
@@ -71,25 +72,9 @@ public class MainController {
 
     @FXML
     void initialize() {
-        language.getItems().setAll("en", "ru");
-        language.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(String code) {
-                return "ru".equals(code) ? "Русский" : "English";
-            }
-
-            @Override
-            public String fromString(String name) {
-                throw new UnsupportedOperationException();
-            }
-        });
-        language.setValue(texts.language());
-        language.valueProperty().addListener((property, old, code) -> {
-            if (code != null && !code.equals(texts.language())) {
-                // The combo box is still handling the click, so replace the window afterwards.
-                Platform.runLater(() -> context.changeLanguage().accept(code));
-            }
-        });
+        ToggleGroup languages = new ToggleGroup();
+        addLanguage("en", "English", languages);
+        addLanguage("ru", "Русский", languages);
 
         serverList.setCellFactory(list -> new ServerCell());
         serverList.getSelectionModel().selectedItemProperty().addListener((property, old, server) -> show(server));
@@ -105,8 +90,23 @@ public class MainController {
         settingsController.onRemoved(() -> reloadServers(null));
         emptyPane.managedProperty().bind(emptyPane.visibleProperty());
         reloadServers(null);
+        // Otherwise the menu button, as the first control, would be highlighted when the window opens.
+        Platform.runLater(serverList::requestFocus);
         refresh.setCycleCount(Timeline.INDEFINITE);
         refresh.play();
+    }
+
+    private void addLanguage(String code, String name, ToggleGroup group) {
+        RadioMenuItem item = new RadioMenuItem(name);
+        item.setToggleGroup(group);
+        item.setSelected(code.equals(texts.language()));
+        item.setOnAction(event -> {
+            if (!code.equals(texts.language())) {
+                // The menu is still handling the click, so replace the window afterwards.
+                Platform.runLater(() -> context.changeLanguage().accept(code));
+            }
+        });
+        languageMenu.getItems().add(item);
     }
 
     /** Stops updating this window. Called before it is replaced by one in another language. */
