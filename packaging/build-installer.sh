@@ -17,6 +17,7 @@ version="$(sed -n 's:^    <version>\(.*\)</version>.*:\1:p' pom.xml | head -n 1 
 input=target/installer-input
 mkdir -p "$input"
 cp "target/spawnkeeper-$version.jar" LICENSE NOTICE "$input"
+cp -r licenses "$input/licenses"
 cp -r target/lib "$input/lib"
 
 # The runtime also starts the Minecraft servers. It therefore contains more modules than Spawnkeeper needs, and

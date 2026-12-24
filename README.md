@@ -45,7 +45,7 @@ You need JDK 17 or later. The first build downloads Maven. On Windows, use `mvnw
 <!-- x-release-please-start-version -->
 ```bash
 ./mvnw package
-java -jar target/spawnkeeper-0.10.0.jar
+java -jar target/spawnkeeper-0.10.1.jar
 ```
 <!-- x-release-please-end -->
 
@@ -58,6 +58,6 @@ java -jar target/spawnkeeper-0.10.0.jar
 ## License
 
 Spawnkeeper is available under the [Apache License 2.0](LICENSE). Third-party components are listed in
-[NOTICE](NOTICE).
+[NOTICE](NOTICE), with their license texts in [licenses](licenses).
 
 Spawnkeeper is not an official Minecraft product, and is not approved by or associated with Mojang or Microsoft.

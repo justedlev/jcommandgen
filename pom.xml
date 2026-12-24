@@ -2,7 +2,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>justedlev</groupId>
     <artifactId>spawnkeeper</artifactId>
-    <version>0.10.0</version>
+    <version>0.10.1</version>
     <packaging>jar</packaging>
 
     <properties>
