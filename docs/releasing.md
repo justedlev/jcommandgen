@@ -10,10 +10,10 @@ Releases are prepared by [release-please](https://github.com/googleapis/release-
 
    | Title | Next version |
    |---|---|
-   | `fix: ...` | 1.0.0 → 1.0.1 |
+   | `fix: ...`, `build: ...` | 1.0.0 → 1.0.1 |
    | `feat: ...` | 1.0.0 → 1.1.0 |
    | `feat!: ...` | 1.0.0 → 2.0.0 |
-   | `docs: ...`, `test: ...`, `ci: ...`, `build: ...`, `chore: ...` | No release |
+   | `docs: ...`, `test: ...`, `ci: ...`, `chore: ...` | No release |
 
 2. Approve the pull request, and it is merged with a squash. If you merge by hand, also choose **Squash and merge**:
    with a merge commit, the changelog lists the change twice.

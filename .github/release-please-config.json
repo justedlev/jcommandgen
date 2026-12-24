@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "release-type": "maven",
   "initial-version": "1.0.0",
+  "bootstrap-sha": "d02296d64672850a23814996920c1b8d8f3e5ffd",
   "include-v-in-tag": true,
   "include-component-in-tag": false,
   "skip-snapshot": true,
@@ -12,10 +13,6 @@
   "extra-files": [
     "README.md",
     "docs/development.md"
-  ],
-  "exclude-paths": [
-    ".github",
-    "docs"
   ],
   "changelog-sections": [
     {
@@ -57,8 +54,7 @@
     },
     {
       "type": "build",
-      "section": "⚙️ Build",
-      "hidden": true
+      "section": "⚙️ Build"
     }
   ],
   "packages": {
