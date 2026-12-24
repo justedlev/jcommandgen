@@ -30,6 +30,8 @@ If an installer fails to build, open the failed run in **Actions** and click **R
 | Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers, then installs and starts the `.deb` |
 | Release | `main` | Maintains the release pull request, and publishes the release with its installers |
 | Auto Merge | An approving review | Merges the pull request once all requirements are met |
+| Auto Assign Assignee | A new pull request | Assigns it to the repository owner |
+| PR Auto Labeler | Pull requests | Adds labels based on the changed files, using the rules in `.github/labeler.yml` |
 
 Dependabot opens pull requests for new versions of libraries and actions every week.
 

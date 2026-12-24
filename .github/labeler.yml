@@ -1,0 +1,35 @@
+# Names match the shared sets in justedlev/github-labels, except "type: build"
+"status: review":
+  - changed-files:
+      - any-glob-to-any-file: '**'
+
+"lang: java":
+  - changed-files:
+      - any-glob-to-any-file: '**/*.java'
+
+"type: build":
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'pom.xml'
+          - 'packaging/**'
+
+"type: test":
+  - changed-files:
+      - any-glob-to-any-file: 'src/test/**'
+
+"type: docs":
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.md'
+          - 'docs/**'
+
+"area: ui":
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/main/java/spawnkeeper/ui/**'
+          - 'src/main/resources/gui/**'
+          - 'src/main/resources/i18n/**'
+
+"area: ci/cd":
+  - changed-files:
+      - any-glob-to-any-file: '.github/**'
