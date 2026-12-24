@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 
 /**
@@ -28,8 +29,18 @@ public final class AppStorage {
     private static final String SERVERS = "servers.json";
     private static final String SETTINGS = "settings.json";
 
+    /**
+     * @param language  language tag, for example {@code en}
+     * @param shortcuts changed keyboard shortcuts by menu item
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Settings(String language) {
+    public record Settings(String language, Map<String, String> shortcuts) {
+
+        public Settings {
+            // Files from versions without shortcuts do not contain them.
+            shortcuts = shortcuts == null ? Map.of() : Map.copyOf(shortcuts);
+        }
+
     }
 
     private final Path directory;
@@ -114,7 +125,7 @@ public final class AppStorage {
         Path file = directory.resolve(SETTINGS);
         return Files.exists(file)
                 ? MAPPER.readValue(file.toFile(), Settings.class)
-                : new Settings(Locale.getDefault().getLanguage().equals("ru") ? "ru" : "en");
+                : new Settings(Locale.getDefault().toLanguageTag(), Map.of());
     }
 
     public void saveSettings(Settings settings) throws IOException {

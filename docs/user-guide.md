@@ -7,6 +7,7 @@
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
 - [Backups](#backups)
+- [Application menu](#application-menu)
 - [Where your data is](#where-your-data-is)
 - [Portable version](#portable-version)
 - [Solve problems](#solve-problems)
@@ -91,11 +92,40 @@ moves to a `before-restore-...` folder inside `backups`.
 Spawnkeeper does not make backups on a schedule and does not delete old ones. Remove the ones you don't need to free
 up space, and copy important ones to another disk.
 
+## Application menu
+
+The button in the upper-left corner of the window opens the application menu.
+
+| Menu | What it contains |
+|---|---|
+| File | Create or add a server, save the changes in the open tab, and exit |
+| Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console |
+| View | Switch between the tabs, and full screen |
+| Server | Start, stop, back up, or remove the selected server, and more |
+| Window | Minimize and maximize |
+| Language | The available languages |
+| Help | This guide, keyboard shortcuts, releases, problem reports, third-party software, and a description of Spawnkeeper with its version |
+
+| Shortcut | Action |
+|---|---|
+| Ctrl+N | Create a server |
+| Ctrl+O | Add an existing server |
+| Ctrl+S | Save the changes in the open tab |
+| Ctrl+1 to Ctrl+4 | Open a tab |
+| F1 | Show and change the shortcuts |
+| F11 | Full screen |
+| Ctrl+Q | Exit |
+
+To change a shortcut, choose **Help** > **Keyboard shortcuts**, click the shortcut, and press the new keys. You can also
+give one to actions that have none, such as **Start**. The shortcuts in the **Edit** menu cannot be changed.
+
+Changing the language does not affect running servers, but save your changes first: unsaved ones are lost.
+
 ## Where your data is
 
 | Data | Installed version | Portable version |
 |---|---|---|
-| List of servers and language | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
+| List of servers, language, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |
 

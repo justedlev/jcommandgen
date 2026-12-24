@@ -2,9 +2,12 @@
 
 <?import io.github.palexdev.materialfx.controls.MFXButton?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
-<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.Tooltip?>
@@ -16,8 +19,63 @@
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="spawnkeeper.ui.MainController" stylesheets="@style.css">
     <left>
-        <VBox styleClass="sidebar" prefWidth="250" minWidth="250">
+        <VBox styleClass="sidebar" prefWidth="270" minWidth="270">
             <HBox styleClass="brand" alignment="CENTER_LEFT" spacing="10">
+                <MenuButton fx:id="appMenu" styleClass="menu-button, app-menu" accessibleText="%menu.title" minWidth="-Infinity">
+                    <tooltip><Tooltip text="%menu.title"/></tooltip>
+                    <graphic><MFXFontIcon description="fas-bars" size="16"/></graphic>
+                    <items>
+                        <Menu text="%menu.file">
+                            <MenuItem id="createServer" text="%sidebar.create" accelerator="Shortcut+N" onAction="#createServer"/>
+                            <MenuItem id="importServer" text="%sidebar.import" accelerator="Shortcut+O" onAction="#importServer"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem fx:id="saveItem" id="save" text="%action.save" accelerator="Shortcut+S" onAction="#save"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem id="exit" text="%menu.exit" accelerator="Shortcut+Q" onAction="#exit"/>
+                        </Menu>
+                        <Menu fx:id="editMenu" text="%menu.edit">
+                            <MenuItem fx:id="undoItem" id="undo" text="%edit.undo" accelerator="Shortcut+Z" onAction="#undo"/>
+                            <MenuItem fx:id="redoItem" id="redo" text="%edit.redo" accelerator="Shortcut+Y" onAction="#redo"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem fx:id="cutItem" id="cut" text="%edit.cut" accelerator="Shortcut+X" onAction="#cut"/>
+                            <MenuItem fx:id="copyItem" id="copy" text="%console.copy" accelerator="Shortcut+C" onAction="#copy"/>
+                            <MenuItem fx:id="pasteItem" id="paste" text="%edit.paste" accelerator="Shortcut+V" onAction="#paste"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem fx:id="selectAllItem" id="selectAll" text="%edit.select-all" accelerator="Shortcut+A" onAction="#selectAll"/>
+                        </Menu>
+                        <Menu fx:id="viewMenu" text="%menu.view">
+                            <SeparatorMenuItem/>
+                            <MenuItem id="toggleFullScreen" text="%window.full-screen" accelerator="F11" onAction="#toggleFullScreen"/>
+                        </Menu>
+                        <Menu fx:id="serverMenu" text="%menu.server">
+                            <MenuItem fx:id="startItem" id="start" text="%action.start" onAction="#start"/>
+                            <MenuItem fx:id="stopItem" id="stop" text="%action.stop" onAction="#stop"/>
+                            <MenuItem fx:id="restartItem" id="restart" text="%action.restart" onAction="#restart"/>
+                            <MenuItem fx:id="killItem" id="kill" text="%action.kill" onAction="#kill"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem fx:id="backupItem" id="backUp" text="%backups.create" onAction="#backUp"/>
+                            <MenuItem id="createScript" text="%settings.script" onAction="#createScript"/>
+                            <MenuItem id="openFolder" text="%action.folder" onAction="#openFolder"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem fx:id="removeItem" id="removeServer" text="%settings.remove" onAction="#removeServer"/>
+                        </Menu>
+                        <Menu text="%menu.window">
+                            <MenuItem id="minimize" text="%window.minimize" onAction="#minimize"/>
+                            <MenuItem id="maximize" text="%window.maximize" onAction="#maximize"/>
+                        </Menu>
+                        <SeparatorMenuItem/>
+                        <Menu fx:id="languageMenu" text="%menu.language"/>
+                        <Menu text="%menu.help">
+                            <MenuItem id="openGuide" text="%help.guide" onAction="#openGuide"/>
+                            <MenuItem id="showShortcuts" text="%help.shortcuts" accelerator="F1" onAction="#showShortcuts"/>
+                            <MenuItem id="openReleases" text="%help.releases" onAction="#openReleases"/>
+                            <MenuItem id="reportProblem" text="%help.report" onAction="#reportProblem"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem id="showThirdParty" text="%help.third-party" onAction="#showThirdParty"/>
+                            <MenuItem id="about" text="%help.about" onAction="#about"/>
+                        </Menu>
+                    </items>
+                </MenuButton>
                 <StackPane styleClass="logo"><MFXFontIcon description="fas-cube" size="18"/></StackPane>
                 <VBox>
                     <Label text="Spawnkeeper" styleClass="brand-name"/>
@@ -27,7 +85,6 @@
             <ListView fx:id="serverList" VBox.vgrow="ALWAYS"/>
             <MFXButton text="%sidebar.create" onAction="#createServer" maxWidth="Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-plus" size="14"/></graphic></MFXButton>
             <MFXButton text="%sidebar.import" onAction="#importServer" maxWidth="Infinity"><graphic><MFXFontIcon description="fas-file-import" size="14"/></graphic></MFXButton>
-            <ComboBox maxWidth="Infinity" fx:id="language"/>
         </VBox>
     </left>
     <center>
@@ -72,9 +129,9 @@
                     </HBox>
                 </HBox>
                 <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
-                    <Tab text="%tab.console"><graphic><MFXFontIcon description="fas-terminal" size="14"/></graphic><fx:include fx:id="console" source="console.fxml"/></Tab>
+                    <Tab fx:id="consoleTab" text="%tab.console"><graphic><MFXFontIcon description="fas-terminal" size="14"/></graphic><fx:include fx:id="console" source="console.fxml"/></Tab>
                     <Tab fx:id="propertiesTab" text="%tab.properties"><graphic><MFXFontIcon description="fas-earth-americas" size="14"/></graphic><fx:include fx:id="properties" source="properties.fxml"/></Tab>
-                    <Tab text="%tab.settings"><graphic><MFXFontIcon description="fas-sliders" size="14"/></graphic><fx:include fx:id="settings" source="settings.fxml"/></Tab>
+                    <Tab fx:id="settingsTab" text="%tab.settings"><graphic><MFXFontIcon description="fas-sliders" size="14"/></graphic><fx:include fx:id="settings" source="settings.fxml"/></Tab>
                     <Tab fx:id="backupsTab" text="%tab.backups"><graphic><MFXFontIcon description="fas-box-archive" size="14"/></graphic><fx:include fx:id="backups" source="backups.fxml"/></Tab>
                 </TabPane>
             </VBox>

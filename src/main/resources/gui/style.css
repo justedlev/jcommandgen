@@ -44,6 +44,7 @@
 .caption { -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
 .stat-value { -fx-font-size: 16px; -fx-font-weight: bold; }
 .property-key { -fx-font-family: "Monospaced"; -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
+.dialog-pane .hyperlink { -fx-padding: 2 0 2 0; }
 .hyperlink { -fx-text-fill: -sk-grass; }
 .notice { -fx-background-color: #3a3218; -fx-text-fill: #f5dc9f; -fx-padding: 12 16 12 16; -fx-background-radius: 12; }
 
@@ -130,6 +131,21 @@
 }
 
 /* Standard JavaFX controls */
+.app-menu { -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 10; -fx-border-color: transparent; -fx-border-radius: 10; -fx-padding: 0; }
+.app-menu:hover, .app-menu:showing { -fx-background-color: -sk-raised; }
+.app-menu:focused { -fx-border-color: -sk-grass; }
+.app-menu > .label { -fx-padding: 8 9 8 9; }
+.app-menu > .arrow-button, .app-menu > .arrow-button > .arrow { -fx-padding: 0; -fx-shape: null; }
+.context-menu { -fx-background-color: -sk-line, -sk-surface; -fx-background-insets: 0, 1; -fx-background-radius: 10, 9; -fx-padding: 5; }
+.menu-item { -fx-background-color: transparent; -fx-background-radius: 7; -fx-padding: 6 10 6 10; }
+.menu-item:focused { -fx-background-color: -sk-hover; }
+.menu-item > .label, .menu-item:focused > .label { -fx-text-fill: -sk-text; }
+.menu-item:disabled { -fx-opacity: 0.4; }
+.menu-item .accelerator-text { -fx-padding: 0 0 0 24; -fx-text-fill: -sk-muted; }
+.context-menu .separator { -fx-padding: 4 8 4 8; }
+.context-menu .separator .line { -fx-border-color: -sk-hover transparent transparent transparent; -fx-border-width: 1 0 0 0; }
+.menu-item > .right-container > .arrow { -fx-background-color: -sk-muted; -fx-background-insets: 0; -fx-padding: 4 2.5 4 2.5; -fx-shape: "M1 0 L5 4 L1 8 L0 7 L3 4 L0 1 Z"; }
+
 .list-view { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
 .list-cell { -fx-background-color: transparent; -fx-background-radius: 10; -fx-padding: 8 10 8 10; -fx-text-fill: -sk-text; }
 .list-cell:filled:hover { -fx-background-color: -sk-surface; }
