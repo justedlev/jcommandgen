@@ -106,4 +106,6 @@ The result is saved in `target/installer`.
   on the library versions of the build system. A package built on a new system may not install on an older one.
 - **Windows upgrades.** Never change `--win-upgrade-uuid` in `packaging/build-installer.sh`. Windows uses it to replace
   the previous version.
+- **Third-party licenses.** The packages include `NOTICE` and the `licenses` folder. When you add, remove, or replace a
+  dependency, update both. Include the libraries, fonts, and icons that the dependency brings with it.
 - **Signing.** The Windows installer and portable version are not signed. Signing needs a code signing certificate.
