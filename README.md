@@ -27,8 +27,13 @@ Download the file for your system from the [releases page](https://github.com/ju
 | Windows | `.exe` |
 | Ubuntu, Debian | `.deb` |
 | Fedora and similar | `.rpm` |
+| Windows, without installation | `-portable-windows.zip` |
+| Linux, without installation | `-portable-linux.tar.gz` |
 
-Java is included. The Windows installer is not signed, so Windows may show a warning before it starts.
+Java is included. The Windows files are not signed, so Windows may show a warning before they start.
+
+The [portable version](docs/user-guide.md#portable-version) keeps its settings and new servers in its own folder, so you
+can carry it on a USB drive.
 
 If there is no release for your system yet, run Spawnkeeper from source.
 

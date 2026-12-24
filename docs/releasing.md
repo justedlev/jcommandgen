@@ -20,7 +20,7 @@ Releases are prepared by [release-please](https://github.com/googleapis/release-
 3. The bot opens a pull request named `chore: release v...` and keeps it up to date. It contains the new version and
    the changelog.
 4. Approve that pull request. It merges automatically and creates the release.
-5. The workflow builds the `.exe`, `.deb`, and `.rpm` files and adds them to the release after a few minutes.
+5. The workflow builds the installers and the portable archives and adds them to the release after a few minutes.
 
 To correct a changelog line after merging, add this to the description of the merged pull request, and run the
 **Release** workflow again:
@@ -55,7 +55,7 @@ If an installer fails to build, open the failed run in **Actions** and click **R
 |---|---|---|
 | Build | Pull requests and `main` | Builds and tests on Linux with JDK 17, 21, and 25, and on Windows with JDK 25 |
 | CodeQL | Pull requests, `main`, and every week | Looks for security problems in the code |
-| Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers, then installs and starts the `.deb` |
+| Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers and portable archives, then starts the `.deb` and portable versions |
 | Release | `main` | Maintains the release pull request, and publishes the release with its installers |
 | Auto Merge | An approving review | Merges the pull request once all requirements are met |
 | Auto Assign Assignee | A new pull request | Assigns it to the repository owner |
@@ -80,7 +80,7 @@ finished run.
 
 ## Build an installer on your computer
 
-An installer can only be built on the system it is for. You need JDK 25, with `JAVA_HOME` pointing to it, and the
+An installer or portable archive can only be built on the system it is for. You need JDK 25, with `JAVA_HOME` pointing to it, and the
 tools for the package type:
 
 | Type | System | Tools |
@@ -88,6 +88,8 @@ tools for the package type:
 | `deb` | Ubuntu, Debian | `fakeroot` |
 | `rpm` | Fedora and similar | `rpm-build` |
 | `exe` | Windows, in Git Bash | WiX Toolset 3 |
+| `tar.gz` (portable) | Linux | None |
+| `zip` (portable) | Windows, in Git Bash | None |
 
 ```bash
 packaging/build-installer.sh deb
@@ -104,4 +106,4 @@ The result is saved in `target/installer`.
   on the library versions of the build system. A package built on a new system may not install on an older one.
 - **Windows upgrades.** Never change `--win-upgrade-uuid` in `packaging/build-installer.sh`. Windows uses it to replace
   the previous version.
-- **Signing.** The Windows installer is not signed. Signing needs a code signing certificate.
+- **Signing.** The Windows installer and portable version are not signed. Signing needs a code signing certificate.

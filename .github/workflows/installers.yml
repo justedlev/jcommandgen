@@ -32,6 +32,11 @@ jobs:
             type: deb
           - os: ubuntu-22.04
             type: rpm
+          # Portable versions
+          - os: windows-latest
+            type: zip
+          - os: ubuntu-22.04
+            type: tar.gz
     defaults:
       run:
         shell: bash
@@ -63,6 +68,40 @@ jobs:
           code=0
           timeout 20 xvfb-run -a /opt/spawnkeeper/bin/Spawnkeeper || code=$?
           test "$code" -eq 124
+
+      - name: Start the portable application
+        if: matrix.type == 'tar.gz'
+        run: |
+          sudo apt-get install -y libgtk-3-0
+          mkdir "$RUNNER_TEMP/portable folder"
+          tar -xzf target/installer/*.tar.gz -C "$RUNNER_TEMP/portable folder"
+          cd "$RUNNER_TEMP/portable folder/Spawnkeeper"
+          code=0
+          timeout 20 xvfb-run -a bin/Spawnkeeper || code=$?
+          test "$code" -eq 124
+          # Everything must stay in the folder of the application
+          test -d data
+          test -d cache
+          test ! -e ~/.spawnkeeper
+          test ! -e ~/.openjfx
+
+      - name: Start the portable application
+        if: matrix.type == 'zip'
+        shell: pwsh
+        run: |
+          $folder = "$env:RUNNER_TEMP\portable folder"
+          Expand-Archive (Get-Item target/installer/*.zip) $folder
+          $app = Start-Process "$folder\Spawnkeeper\Spawnkeeper.exe" -PassThru
+          Start-Sleep 20
+          if ($app.HasExited) { throw "The application exited with code $($app.ExitCode)" }
+          taskkill /PID $app.Id /T /F
+          # Everything must stay in the folder of the application
+          foreach ($name in 'data', 'cache') {
+            if (-not (Test-Path "$folder\Spawnkeeper\$name")) { throw "The folder $name was not created" }
+          }
+          foreach ($name in '.spawnkeeper', '.openjfx') {
+            if (Test-Path "$HOME\$name") { throw "The application created $name in the home folder" }
+          }
 
       - name: Upload installer
         uses: actions/upload-artifact@v7

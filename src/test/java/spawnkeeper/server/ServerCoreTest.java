@@ -8,6 +8,7 @@ import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.model.ServerProfile;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -54,7 +55,7 @@ class ServerCoreTest {
 
     @Test
     void savesServersAndRejectsSharedDirectory(@TempDir Path directory) throws Exception {
-        AppStorage storage = new AppStorage(directory.resolve("data"));
+        AppStorage storage = AppStorage.inHome(directory);
         ServerManager manager = new ServerManager(storage);
         Server first = manager.add(ServerProfile.create("Выживание", directory.resolve("a/server.jar")));
         manager.add(ServerProfile.create("Second", directory.resolve("b/server.jar")));
@@ -64,6 +65,35 @@ class ServerCoreTest {
         assertEquals(manager.servers().stream().map(Server::profile).toList(), storage.loadServers());
         manager.remove(first);
         assertEquals(1, new ServerManager(storage).servers().size());
+    }
+
+    @Test
+    void portableServersMoveWithTheFolder(@TempDir Path directory) throws Exception {
+        Path root = directory.resolve("old");
+        Path java = Files.createFile(Files.createDirectories(root.resolve("jdk/bin")).resolve("java"));
+        Path outside = directory.resolve("outside/server.jar");
+        AppStorage storage = AppStorage.portable(root);
+        storage.checkWritable();
+        ServerManager manager = new ServerManager(storage);
+        ServerProfile inside = ServerProfile.create("Inside", storage.serversDirectory().resolve("a/server.jar"));
+        manager.add(inside.withPaths(inside.directory(), java.toString()));
+        manager.add(ServerProfile.create("Outside", outside));
+        assertEquals(manager.servers().stream().map(Server::profile).toList(), storage.loadServers());
+
+        Path moved = Files.move(root, directory.resolve("new"));
+        List<ServerProfile> servers = AppStorage.portable(moved).loadServers();
+        assertEquals(moved.resolve("servers/a"), servers.get(0).directoryPath());
+        assertEquals(moved.resolve("jdk/bin/java").toString(), servers.get(0).javaPath());
+        assertEquals(outside.getParent(), servers.get(1).directoryPath());
+        assertEquals("", servers.get(1).javaPath());
+    }
+
+    @Test
+    void portableVersionReportsFolderWithoutAccess(@TempDir Path directory) throws Exception {
+        // A file in place of the folder fails on every system, also for administrators.
+        AppStorage storage = AppStorage.portable(Files.createFile(directory.resolve("file")));
+        assertEquals("error.portable.read-only",
+                assertThrows(UserException.class, storage::checkWritable).key());
     }
 
     @Test
