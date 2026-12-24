@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.10.0](https://github.com/justedlev/spawnkeeper/compare/v0.9.0...v0.10.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* add a new application icon ([dd67de9](https://github.com/justedlev/spawnkeeper/commit/dd67de9634d7c59d042fbae69284b794c1df3e57))
+* add a new application icon ([06b7369](https://github.com/justedlev/spawnkeeper/commit/06b7369493287b5b48fe3093e7a5bbb469fc6833))
+* add a portable version for Windows and Linux ([551008e](https://github.com/justedlev/spawnkeeper/commit/551008e071d508119fc09a22061d00fbea4fa35a))
+* add a portable version for Windows and Linux ([7b9930b](https://github.com/justedlev/spawnkeeper/commit/7b9930b5ad56d64791e3655c7773ef01a91ad984))
+
+
+### 🐛 Bug Fixes
+
+* protect worlds while they are backed up or restored ([5e7219d](https://github.com/justedlev/spawnkeeper/commit/5e7219dc63779b6f18022bf46727052b4ef1063e))
+* protect worlds while they are backed up or restored ([36d3aa6](https://github.com/justedlev/spawnkeeper/commit/36d3aa6fafe5dbdf08bc57c1423e00a5e139264f)), refs [#18](https://github.com/justedlev/spawnkeeper/issues/18) [#19](https://github.com/justedlev/spawnkeeper/issues/19) [#20](https://github.com/justedlev/spawnkeeper/issues/20)
+
 ## 0.9.0 (2026-12-24)
 
 
