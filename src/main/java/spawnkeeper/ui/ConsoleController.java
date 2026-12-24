@@ -15,7 +15,6 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import spawnkeeper.server.ConsoleLog;
 import spawnkeeper.server.Server;
@@ -50,7 +49,6 @@ public class ConsoleController {
         lines.setCellFactory(list -> new LineCell());
         lines.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         MenuItem copy = new MenuItem(texts.get("console.copy"));
-        copy.setAccelerator(KeyCombination.valueOf("Shortcut+C"));
         copy.setOnAction(event -> copySelection());
         lines.setContextMenu(new ContextMenu(copy));
         players.setPlaceholder(new Label(texts.get("console.players.none")));
@@ -115,7 +113,18 @@ public class ConsoleController {
                 .allMatch(bar -> bar.getValue() >= bar.getMax() - 0.001);
     }
 
-    private void copySelection() {
+    boolean hasSelection() {
+        return !lines.getSelectionModel().isEmpty();
+    }
+
+    void selectAll() {
+        lines.getSelectionModel().selectAll();
+    }
+
+    void copySelection() {
+        if (!hasSelection()) {
+            return;
+        }
         ClipboardContent content = new ClipboardContent();
         content.putString(String.join("\n", lines.getSelectionModel().getSelectedItems()));
         Clipboard.getSystemClipboard().setContent(content);

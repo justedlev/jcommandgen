@@ -11,14 +11,20 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.Eula;
@@ -35,6 +41,8 @@ import java.util.Map;
 
 public class MainController {
 
+    private static final String PROJECT = "https://github.com/justedlev/spawnkeeper";
+
     private final UiContext context;
     private final Texts texts;
     // Server threads update their own state; the window reads it at a fixed rate, however much a server logs.
@@ -42,8 +50,26 @@ public class MainController {
     private List<ServerState> shownStates = List.of();
     private String maxPlayers = "";
     private boolean exiting;
+    private TextEditing editing;
 
     @FXML private ListView<Server> serverList;
+    @FXML private MenuButton appMenu;
+    @FXML private MenuItem saveItem;
+    @FXML private Menu editMenu;
+    @FXML private MenuItem undoItem;
+    @FXML private MenuItem redoItem;
+    @FXML private MenuItem cutItem;
+    @FXML private MenuItem copyItem;
+    @FXML private MenuItem pasteItem;
+    @FXML private MenuItem selectAllItem;
+    @FXML private Menu viewMenu;
+    @FXML private Menu serverMenu;
+    @FXML private MenuItem startItem;
+    @FXML private MenuItem stopItem;
+    @FXML private MenuItem restartItem;
+    @FXML private MenuItem killItem;
+    @FXML private MenuItem backupItem;
+    @FXML private MenuItem removeItem;
     @FXML private Menu languageMenu;
     @FXML private VBox emptyPane;
     @FXML private VBox serverPane;
@@ -58,7 +84,9 @@ public class MainController {
     @FXML private MFXButton restartButton;
     @FXML private MFXButton killButton;
     @FXML private TabPane tabs;
+    @FXML private Tab consoleTab;
     @FXML private Tab propertiesTab;
+    @FXML private Tab settingsTab;
     @FXML private Tab backupsTab;
     @FXML private ConsoleController consoleController;
     @FXML private PropertiesController propertiesController;
@@ -72,6 +100,19 @@ public class MainController {
 
     @FXML
     void initialize() {
+        editing = new TextEditing(appMenu);
+        appMenu.setOnShowing(event -> updateEditMenu());
+        // A disabled item also ignores its shortcut, and the state is only known while the menu is open.
+        appMenu.setOnHidden(event -> editMenu.getItems().forEach(item -> item.setDisable(false)));
+        for (int i = 0; i < tabs.getTabs().size(); i++) {
+            Tab tab = tabs.getTabs().get(i);
+            MenuItem item = new MenuItem(tab.getText());
+            item.setAccelerator(KeyCombination.valueOf("Shortcut+" + (i + 1)));
+            item.setOnAction(event -> tabs.getSelectionModel().select(tab));
+            item.disableProperty().bind(serverPane.visibleProperty().not());
+            viewMenu.getItems().add(i, item);
+        }
+        serverMenu.disableProperty().bind(serverPane.visibleProperty().not());
         ToggleGroup languages = new ToggleGroup();
         addLanguage("en", "English", languages);
         addLanguage("ru", "Русский", languages);
@@ -177,6 +218,109 @@ public class MainController {
         context.openDocument().accept(selected().profile().directoryPath().toUri().toString());
     }
 
+    @FXML
+    void save() {
+        Tab tab = tabs.getSelectionModel().getSelectedItem();
+        if (tab == propertiesTab && propertiesController.canSave()) {
+            propertiesController.save();
+        } else if (tab == settingsTab && settingsController.canSave()) {
+            settingsController.save();
+        }
+    }
+
+    @FXML
+    void undo() {
+        editing.edit(TextInputControl::undo);
+    }
+
+    @FXML
+    void redo() {
+        editing.edit(TextInputControl::redo);
+    }
+
+    @FXML
+    void cut() {
+        editing.edit(TextInputControl::cut);
+    }
+
+    @FXML
+    void copy() {
+        if (editing.hasSelection()) {
+            editing.edit(TextInputControl::copy);
+        } else if (consoleTab.isSelected()) {
+            consoleController.copySelection();
+        }
+    }
+
+    @FXML
+    void paste() {
+        editing.edit(TextInputControl::paste);
+    }
+
+    @FXML
+    void selectAll() {
+        if (editing.field() != null) {
+            editing.edit(TextInputControl::selectAll);
+        } else if (consoleTab.isSelected()) {
+            consoleController.selectAll();
+        }
+    }
+
+    @FXML
+    void backUp() {
+        tabs.getSelectionModel().select(backupsTab);
+        backupsController.create();
+    }
+
+    @FXML
+    void createScript() {
+        tabs.getSelectionModel().select(settingsTab);
+        settingsController.createScript();
+    }
+
+    @FXML
+    void removeServer() {
+        settingsController.remove();
+    }
+
+    @FXML
+    void minimize() {
+        stage().setIconified(true);
+    }
+
+    @FXML
+    void maximize() {
+        stage().setMaximized(!stage().isMaximized());
+    }
+
+    @FXML
+    void toggleFullScreen() {
+        stage().setFullScreenExitHint(texts.get("window.full-screen.hint"));
+        stage().setFullScreen(!stage().isFullScreen());
+    }
+
+    @FXML
+    void openGuide() {
+        context.openDocument().accept(PROJECT + "/blob/main/docs/user-guide.md");
+    }
+
+    @FXML
+    void openReleases() {
+        context.openDocument().accept(PROJECT + "/releases");
+    }
+
+    @FXML
+    void reportProblem() {
+        context.openDocument().accept(PROJECT + "/issues/new/choose");
+    }
+
+    @FXML
+    void about() {
+        String version = MainController.class.getPackage().getImplementationVersion();
+        // Only the packaged jar file knows its version.
+        context.dialogs().info(version == null ? texts.get("about.development") : texts.get("about.version", version));
+    }
+
     /** Exits, after finishing backup work and stopping the running servers if the user agrees. */
     public void exit() {
         boolean active = context.manager().hasActiveServers();
@@ -203,6 +347,37 @@ public class MainController {
         } catch (UserException | IOException e) {
             context.dialogs().error(e);
         }
+    }
+
+    private Stage stage() {
+        return (Stage) context.dialogs().owner();
+    }
+
+    private void updateEditMenu() {
+        TextInputControl field = editing.field();
+        boolean editable = field != null && field.isEditable();
+        boolean console = serverPane.isVisible() && consoleTab.isSelected();
+        undoItem.setDisable(!editable || !field.isUndoable());
+        redoItem.setDisable(!editable || !field.isRedoable());
+        cutItem.setDisable(!editable || !editing.hasSelection());
+        copyItem.setDisable(!editing.hasSelection() && !(console && consoleController.hasSelection()));
+        pasteItem.setDisable(!editable || !Clipboard.getSystemClipboard().hasString());
+        selectAllItem.setDisable(field == null && !console);
+    }
+
+    private void updateMenu(Server server) {
+        ServerState state = server == null ? ServerState.STOPPED : server.process().state();
+        boolean busy = server == null || server.isBusy();
+        boolean canStop = state == ServerState.STARTING || state == ServerState.RUNNING;
+        Tab tab = tabs.getSelectionModel().getSelectedItem();
+        saveItem.setDisable(server == null || !(tab == propertiesTab && propertiesController.canSave()
+                || tab == settingsTab && settingsController.canSave()));
+        startItem.setDisable(state.isActive() || exiting || busy);
+        stopItem.setDisable(!canStop);
+        restartItem.setDisable(!canStop);
+        killItem.setDisable(state != ServerState.STOPPING);
+        backupItem.setDisable(busy);
+        removeItem.setDisable(state.isActive() || busy);
     }
 
     private Server selected() {
@@ -259,6 +434,7 @@ public class MainController {
             serverList.refresh();
         }
         Server server = selected();
+        updateMenu(server);
         if (server == null) {
             return;
         }

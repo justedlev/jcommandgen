@@ -92,6 +92,10 @@ public class SettingsController {
         removeButton.setDisable(server.process().state().isActive() || server.isBusy());
     }
 
+    boolean canSave() {
+        return !saveButton.isDisabled();
+    }
+
     @FXML
     void save() {
         try {

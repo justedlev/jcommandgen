@@ -120,6 +120,10 @@ public class PropertiesController {
         applyFilter();
     }
 
+    boolean canSave() {
+        return !saveButton.isDisabled();
+    }
+
     @FXML
     void save() {
         try {

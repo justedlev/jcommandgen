@@ -7,7 +7,7 @@
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
 - [Backups](#backups)
-- [Change the language](#change-the-language)
+- [Application menu](#application-menu)
 - [Where your data is](#where-your-data-is)
 - [Portable version](#portable-version)
 - [Solve problems](#solve-problems)
@@ -92,10 +92,30 @@ moves to a `before-restore-...` folder inside `backups`.
 Spawnkeeper does not make backups on a schedule and does not delete old ones. Remove the ones you don't need to free
 up space, and copy important ones to another disk.
 
-## Change the language
+## Application menu
 
-Open the menu in the upper-left corner of the window and choose **Language**. Running servers are not affected, but
-save your changes first: unsaved ones are lost.
+The button in the upper-left corner of the window opens the application menu.
+
+| Menu | What it contains |
+|---|---|
+| File | Create or add a server, save the changes in the open tab, and exit |
+| Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console |
+| View | Switch between the tabs, and full screen |
+| Server | Start, stop, back up, or remove the selected server, and more |
+| Window | Minimize and maximize |
+| Language | English or Russian |
+| Help | This guide, releases, problem reports, and the version of Spawnkeeper |
+
+| Shortcut | Action |
+|---|---|
+| Ctrl+N | Create a server |
+| Ctrl+O | Add an existing server |
+| Ctrl+S | Save the changes in the open tab |
+| Ctrl+1 to Ctrl+4 | Open a tab |
+| F11 | Full screen |
+| Ctrl+Q | Exit |
+
+Changing the language does not affect running servers, but save your changes first: unsaved ones are lost.
 
 ## Where your data is
 
