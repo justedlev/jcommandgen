@@ -6,8 +6,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
+import spawnkeeper.files.Eula;
 import spawnkeeper.model.ServerProfile;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -54,7 +56,7 @@ class ServerCoreTest {
 
     @Test
     void savesServersAndRejectsSharedDirectory(@TempDir Path directory) throws Exception {
-        AppStorage storage = new AppStorage(directory.resolve("data"));
+        AppStorage storage = AppStorage.inHome(directory);
         ServerManager manager = new ServerManager(storage);
         Server first = manager.add(ServerProfile.create("Выживание", directory.resolve("a/server.jar")));
         manager.add(ServerProfile.create("Second", directory.resolve("b/server.jar")));
@@ -64,6 +66,73 @@ class ServerCoreTest {
         assertEquals(manager.servers().stream().map(Server::profile).toList(), storage.loadServers());
         manager.remove(first);
         assertEquals(1, new ServerManager(storage).servers().size());
+    }
+
+    @Test
+    void portableServersMoveWithTheFolder(@TempDir Path directory) throws Exception {
+        Path root = directory.resolve("old");
+        Path java = Files.createFile(Files.createDirectories(root.resolve("jdk/bin")).resolve("java"));
+        Path outside = directory.resolve("outside/server.jar");
+        AppStorage storage = AppStorage.portable(root);
+        storage.checkWritable();
+        ServerManager manager = new ServerManager(storage);
+        ServerProfile inside = ServerProfile.create("Inside", storage.serversDirectory().resolve("a/server.jar"));
+        manager.add(inside.withPaths(inside.directory(), java.toString()));
+        manager.add(ServerProfile.create("Outside", outside));
+        assertEquals(manager.servers().stream().map(Server::profile).toList(), storage.loadServers());
+
+        Path moved = Files.move(root, directory.resolve("new"));
+        List<ServerProfile> servers = AppStorage.portable(moved).loadServers();
+        assertEquals(moved.resolve("servers/a"), servers.get(0).directoryPath());
+        assertEquals(moved.resolve("jdk/bin/java").toString(), servers.get(0).javaPath());
+        assertEquals(outside.getParent(), servers.get(1).directoryPath());
+        assertEquals("", servers.get(1).javaPath());
+    }
+
+    @Test
+    void portableVersionReportsFolderWithoutAccess(@TempDir Path directory) throws Exception {
+        // A file in place of the folder fails on every system, also for administrators.
+        AppStorage storage = AppStorage.portable(Files.createFile(directory.resolve("file")));
+        assertEquals("error.portable.read-only",
+                assertThrows(UserException.class, storage::checkWritable).key());
+    }
+
+    @Test
+    void keepsServerWhoseWorldIsInUse(@TempDir Path directory) throws Exception {
+        ServerManager manager = new ServerManager(AppStorage.inHome(directory.resolve("home")));
+        Server server = manager.add(ServerProfile.create("A", directory.resolve("a/server.jar")));
+        assertFalse(manager.hasUnfinishedWork());
+        server.process().reserve(true);
+        assertTrue(manager.hasUnfinishedWork());
+        assertEquals("error.server.busy", assertThrows(UserException.class, () -> manager.remove(server)).key());
+        assertEquals(List.of(server), manager.servers());
+
+        server.process().release();
+        manager.remove(server);
+        // A backup that was requested just before the removal must not begin afterwards.
+        assertThrows(UserException.class, () -> WorldBackup.create(server));
+        assertFalse(manager.hasUnfinishedWork());
+    }
+
+    @Test
+    void stopsServerOnlyAfterItsBackup(@TempDir Path directory) throws Exception {
+        ServerManager manager = new ServerManager(AppStorage.inHome(directory.resolve("home")));
+        Eula.setAccepted(directory, true);
+        Server server = manager.add(ServerProfile.create("A", FakeServer.createJar(directory)));
+        server.start();
+        try {
+            server.process().reserve(false);
+            manager.stopIdle();
+            assertNotEquals(ServerState.STOPPING, server.process().state());
+            server.process().release();
+            manager.stopIdle();
+            assertEquals(ServerState.STOPPING, server.process().state());
+        } finally {
+            server.process().kill();
+            while (server.process().state().isActive()) {
+                Thread.sleep(20);
+            }
+        }
     }
 
     @Test

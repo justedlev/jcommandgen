@@ -8,6 +8,7 @@
 - [Launch settings](#launch-settings)
 - [Backups](#backups)
 - [Where your data is](#where-your-data-is)
+- [Portable version](#portable-version)
 - [Solve problems](#solve-problems)
 
 ## Create a server
@@ -37,7 +38,7 @@ that start from a `run` script are not supported yet.
   save are lost.
 
 If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
-it.
+it. If a world is being backed up or restored, Spawnkeeper finishes that before it closes.
 
 ## Console and players
 
@@ -81,7 +82,8 @@ the current settings and folder, so create it again if you change them.
 ![The Backups tab with one backup](images/backups.png)
 
 **Back up now** saves the world as a `.zip` file in the server's `backups` folder. It also works while the server is
-running. A backup contains the Overworld, the Nether, and the End, but not plugins, mods, or settings.
+running, but if the server stops or crashes meanwhile, no backup is made. A backup contains the Overworld, the Nether,
+and the End, but not plugins, mods, or settings.
 
 To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
 moves to a `before-restore-...` folder inside `backups`.
@@ -91,11 +93,30 @@ up space, and copy important ones to another disk.
 
 ## Where your data is
 
-| Data | Location |
-|---|---|
-| List of servers and language | `.spawnkeeper` in your home folder |
-| New servers | `Spawnkeeper` in your home folder, unless you choose another place |
-| Backups | `backups` in the folder of each server |
+| Data | Installed version | Portable version |
+|---|---|---|
+| List of servers and language | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
+| New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
+| Backups | `backups` in the folder of each server | `backups` in the folder of each server |
+
+## Portable version
+
+The portable version runs without installation and keeps its data in its own folder.
+
+1. Download the file with `portable` in its name and extract it to a place where you can create files. Do not start it
+   from inside the archive.
+2. In the `Spawnkeeper` folder, start `Spawnkeeper.exe` on Windows, or `bin/Spawnkeeper` on Linux. Linux also needs
+   GTK 3, which most desktop systems include.
+
+**Move it.** Close Spawnkeeper and move the whole `Spawnkeeper` folder. Servers and Java programs inside that folder keep
+working, also when the drive letter changes. Those in other places stay where they are. Start scripts contain the full
+path, so create them again. The folder works only on the operating system it was made for.
+
+**Update it.** Close Spawnkeeper, extract the new version to another place, and move the `data` and `servers` folders from
+the old version to the new one, along with anything else you added.
+
+The portable version does not see the servers of an installed version. Click **Add existing** to add them, but do not run
+the same server from both at once.
 
 ## Solve problems
 
@@ -114,6 +135,9 @@ firewall must allow it. Spawnkeeper does not set this up.
 **"The server did not confirm that the world was saved."** The server took longer than 60 seconds to save. Try again
 later, or stop the server and back it up then.
 
-**Spawnkeeper could not read its saved data.** One of the files in the `.spawnkeeper` folder is damaged. Move
-`servers.json` and `settings.json` out of that folder, start Spawnkeeper, and add your servers again. Your worlds are
-not affected.
+**Spawnkeeper could not read its saved data.** One of the files in the `.spawnkeeper` folder, or in `data` for the
+portable version, is damaged. Move `servers.json` and `settings.json` out of that folder, start Spawnkeeper, and add
+your servers again. Your worlds are not affected.
+
+**Spawnkeeper cannot save its data in this folder.** The portable version is in a protected place, such as
+`Program Files` or a read-only drive. Move its folder to a place where you can create files.

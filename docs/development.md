@@ -10,7 +10,7 @@ The project includes the Maven Wrapper, which downloads the right Maven version 
 <!-- x-release-please-start-version -->
 ```bash
 ./mvnw package
-java -jar target/spawnkeeper-1.0.0.jar
+java -jar target/spawnkeeper-0.10.0.jar
 ```
 <!-- x-release-please-end -->
 
@@ -24,7 +24,7 @@ To keep test data away from your own servers, use another home folder:
 
 <!-- x-release-please-start-version -->
 ```bash
-java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-1.0.0.jar
+java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.10.0.jar
 ```
 <!-- x-release-please-end -->
 
@@ -53,14 +53,23 @@ times a second, so a server that logs a lot cannot slow the window down.
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
-confirmation before it copies files. It turns saving on again even if the backup fails. While a backup or restore is
-running, the server cannot be started.
+confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
+are copied, the backup is discarded.
+
+**Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
+from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
+leave the server without its world.
 
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.
 
 **Files.** `SafeFiles` writes to a temporary file and then replaces the original, so an interrupted write does not
 damage it.
+
+**Portable version.** The launcher of the portable version sets `spawnkeeper.portable` to the application folder.
+`AppStorage` then saves data there instead of the home folder, and saves paths inside that folder as relative paths. The
+rest of the application only sees absolute paths. To try it from source, add
+`-Dspawnkeeper.portable=/tmp/spawnkeeper-portable` to the `java` command.
 
 ## MaterialFX
 

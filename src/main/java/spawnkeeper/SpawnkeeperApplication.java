@@ -24,7 +24,7 @@ import java.util.Objects;
 
 public class SpawnkeeperApplication extends Application {
 
-    private final AppStorage storage = AppStorage.inUserHome();
+    private final AppStorage storage = AppStorage.create();
     private final VersionCatalog catalog = new VersionCatalog();
     private final Background background = new Background();
     private ServerManager manager;
@@ -34,14 +34,19 @@ public class SpawnkeeperApplication extends Application {
     @Override
     public void start(Stage primaryStage) throws IOException {
         stage = primaryStage;
-        String language;
+        String language = "en";
         try {
             language = storage.loadSettings().language();
+            storage.checkWritable();
             manager = new ServerManager(storage);
         } catch (IOException e) {
             // Continuing with an empty list would overwrite the saved servers.
             Texts texts = new Texts("en");
             new Dialogs(null, texts).error(texts.get("error.startup", e.getMessage()));
+            Platform.exit();
+            return;
+        } catch (UserException e) {
+            new Dialogs(null, new Texts(language)).error(e);
             Platform.exit();
             return;
         }
@@ -69,8 +74,8 @@ public class SpawnkeeperApplication extends Application {
             controller.dispose();
         }
         Texts texts = new Texts(language);
-        UiContext context = new UiContext(manager, catalog, background, texts, new Dialogs(stage, texts),
-                uri -> getHostServices().showDocument(uri), this::changeLanguage);
+        UiContext context = new UiContext(manager, storage.serversDirectory(), catalog, background, texts,
+                new Dialogs(stage, texts), uri -> getHostServices().showDocument(uri), this::changeLanguage);
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/main.fxml"), texts.bundle());
         loader.setControllerFactory(type -> create(type, context));
         Parent root = loader.load();

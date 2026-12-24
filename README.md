@@ -2,6 +2,10 @@
 
 A desktop manager for Minecraft servers, for Windows and Linux.
 
+> [!NOTE]
+> Spawnkeeper is in beta. Keep your own copy of important worlds, and please
+> [report problems](https://github.com/justedlev/spawnkeeper/issues/new/choose).
+
 ![Spawnkeeper with a running server, its console, and the players online](docs/images/console.png)
 
 - **Several servers in one list.** Download an official server from Mojang, or add one you already have.
@@ -23,8 +27,13 @@ Download the file for your system from the [releases page](https://github.com/ju
 | Windows | `.exe` |
 | Ubuntu, Debian | `.deb` |
 | Fedora and similar | `.rpm` |
+| Windows, without installation | `-portable-windows.zip` |
+| Linux, without installation | `-portable-linux.tar.gz` |
 
-Java is included. The Windows installer is not signed, so Windows may show a warning before it starts.
+Java is included. The Windows files are not signed, so Windows may show a warning before they start.
+
+The [portable version](docs/user-guide.md#portable-version) keeps its settings and new servers in its own folder, so you
+can carry it on a USB drive.
 
 If there is no release for your system yet, run Spawnkeeper from source.
 
@@ -35,7 +44,7 @@ You need JDK 17 or later. The first build downloads Maven. On Windows, use `mvnw
 <!-- x-release-please-start-version -->
 ```bash
 ./mvnw package
-java -jar target/spawnkeeper-1.0.0.jar
+java -jar target/spawnkeeper-0.10.0.jar
 ```
 <!-- x-release-please-end -->
 

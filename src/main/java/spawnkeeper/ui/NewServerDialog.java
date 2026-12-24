@@ -40,8 +40,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
     private final MFXTextField name = new MFXTextField("Survival");
     private final ComboBox<Version> version = new ComboBox<>();
     private final MFXToggleButton snapshots = new MFXToggleButton();
-    private final MFXTextField location = new MFXTextField(
-            Path.of(System.getProperty("user.home"), "Spawnkeeper").toString());
+    private final MFXTextField location = new MFXTextField();
     private final MFXButton browse = new MFXButton();
     private final MFXProgressBar progress = new MFXProgressBar();
     private final Label status = new Label();
@@ -53,6 +52,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
     NewServerDialog(UiContext context) {
         this.context = context;
         this.texts = context.texts();
+        location.setText(context.serversDirectory().toString());
         createType = new ButtonType(texts.get("create.button"), ButtonBar.ButtonData.OK_DONE);
         setTitle(texts.get("create.title"));
         setHeaderText(null);

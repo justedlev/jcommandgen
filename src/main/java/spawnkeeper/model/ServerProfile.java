@@ -30,6 +30,11 @@ public record ServerProfile(String id, String name, String directory, String jar
                 absolute.getFileName().toString(), 1024, 2048, "", false, false, false);
     }
 
+    public ServerProfile withPaths(String newDirectory, String newJavaPath) {
+        return new ServerProfile(id, name, newDirectory, jarName, minRamMb, maxRamMb, newJavaPath,
+                serverWindow, skipOutdatedWarning, autoRestart);
+    }
+
     public Path directoryPath() {
         return Path.of(directory);
     }

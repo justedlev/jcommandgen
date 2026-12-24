@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Builds an installer for the current operating system with the Java runtime included.
-# Usage: packaging/build-installer.sh deb|rpm|exe
+# Builds an installer or a portable archive for the current operating system with the Java runtime included.
+# Usage: packaging/build-installer.sh deb|rpm|exe|zip|tar.gz
+# The portable archives are zip for Windows and tar.gz for Linux.
 set -euo pipefail
 
-type="${1:?Usage: $0 deb|rpm|exe}"
+type="${1:?Usage: $0 deb|rpm|exe|zip|tar.gz}"
+case "$type" in
+    deb | rpm | exe | zip | tar.gz) ;;
+    *) echo "Unknown type: $type" >&2; exit 1 ;;
+esac
 cd "$(dirname "$0")/.."
 
 ./mvnw -B clean package
@@ -21,24 +26,38 @@ modules+=,jdk.incubator.vector,jdk.jfr,jdk.localedata,jdk.management,jdk.managem
 modules+=,jdk.nio.mapmode,jdk.security.auth,jdk.unsupported,jdk.unsupported.desktop,jdk.xml.dom,jdk.zipfs
 
 options=(
-    --type "$type"
     --name Spawnkeeper
     --app-version "$version"
     --description "Minecraft server manager"
     --vendor justedlev
-    --license-file LICENSE
     --input "$input"
     --main-jar "spawnkeeper-$version.jar"
     --main-class spawnkeeper.SpawnkeeperLauncher
     --java-options --enable-native-access=ALL-UNNAMED
     --add-modules "$modules"
     --jlink-options "--strip-java-debug-attributes --no-man-pages --no-header-files"
-    --dest target/installer
 )
-if [ "$type" = exe ]; then
+case "$type" in
+    exe | zip) options+=(--icon packaging/icon.ico) ;;
+    *) options+=(--icon src/main/resources/gui/assets/icon.png) ;;
+esac
+
+if [ "$type" = zip ] || [ "$type" = tar.gz ]; then
+    # The launcher replaces $ROOTDIR with the folder it is in. Without the second option, JavaFX unpacks its native
+    # libraries to the home folder.
+    # shellcheck disable=SC2016
+    options+=(
+        --type app-image
+        --dest target/portable
+        --java-options '-Dspawnkeeper.portable=$ROOTDIR'
+        --java-options '-Djavafx.cachedir=$ROOTDIR/cache'
+    )
+elif [ "$type" = exe ]; then
     # The upgrade UUID must never change: Windows uses it to replace the previous version.
     options+=(
-        --icon packaging/icon.ico
+        --type exe
+        --dest target/installer
+        --license-file LICENSE
         --win-per-user-install
         --win-dir-chooser
         --win-menu
@@ -49,7 +68,9 @@ else
     # JavaFX loads GTK at run time from inside its jar files, where jpackage does not look for dependencies.
     [ "$type" = rpm ] && gtk=gtk3 || gtk=libgtk-3-0
     options+=(
-        --icon src/main/resources/gui/assets/icon.png
+        --type "$type"
+        --dest target/installer
+        --license-file LICENSE
         --linux-package-name spawnkeeper
         --linux-package-deps "$gtk"
         --linux-menu-group Game
@@ -58,4 +79,14 @@ else
 fi
 
 "${JAVA_HOME:?Set JAVA_HOME to a JDK 25}/bin/jpackage" "${options[@]}"
+
+mkdir -p target/installer
+case "$type" in
+    # The jar program creates zip files, and Git Bash has no zip program.
+    zip) "$JAVA_HOME/bin/jar" --create --no-manifest \
+        --file "target/installer/Spawnkeeper-$version-portable-windows.zip" -C target/portable Spawnkeeper ;;
+    # USB drives often have a file system without links, so tar replaces the links in the runtime with copies.
+    tar.gz) tar -czhf "target/installer/Spawnkeeper-$version-portable-linux.tar.gz" --owner=0 --group=0 \
+        -C target/portable Spawnkeeper ;;
+esac
 ls -l target/installer
