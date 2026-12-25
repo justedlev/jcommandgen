@@ -197,9 +197,10 @@ the current settings and folder, so create it again if you change them.
 
 **Remove from list** in **Launch settings** only removes the server from Spawnkeeper. Its files stay on your computer.
 
-To delete a server completely, stop it, open the application menu, and choose **Server** > **Delete with files**.
-Spawnkeeper shows the full path of the folder and asks first. This deletes the worlds and the backups in the folder
-permanently: they do not go to the recycle bin or trash. Copy the backups you need to another place before.
+To delete a server completely, stop it and click **Delete with files**, the red trash can at the end of the buttons next
+to the server name. You can also open the application menu and choose **Server** > **Delete with files**. Spawnkeeper
+shows the full path of the folder and asks first. This deletes the worlds and the backups in the folder permanently:
+they do not go to the recycle bin or trash. Copy the backups you need to another place before.
 
 - **Other files stay.** Spawnkeeper deletes only what it recognizes as server files, such as worlds, plugins, mods, and
   logs. If the folder contains anything else, the confirmation lists what will be deleted and what will stay. If it
