@@ -107,6 +107,19 @@ class InterfaceTest {
         }
     }
 
+    /** Closing the window fails if the canceled dialog left an exception behind. */
+    @Test
+    void cancelsNewServerDialog() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en")) {
+            window.fireMenuItem("createServer");
+            window.answer(texts.get("create.title"), texts.get("action.cancel"));
+            window.awaitNoDialog(texts.get("create.title"));
+            assertTrue(window.isShown("emptyPane"));
+            assertEquals(List.of(), AppStorage.inHome(home).loadServers());
+        }
+    }
+
     @Test
     void changesLanguageWithoutServers() throws Exception {
         try (TestWindow window = open("en")) {

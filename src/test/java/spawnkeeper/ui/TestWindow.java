@@ -193,6 +193,11 @@ final class TestWindow implements AutoCloseable {
         });
     }
 
+    void awaitNoDialog(String title) throws Exception {
+        awaitTrue("The dialog \"" + title + "\" is still open", () -> List.copyOf(Window.getWindows()).stream()
+                .noneMatch(window -> window instanceof Stage dialog && title.equals(dialog.getTitle())));
+    }
+
     private static Stream<Button> dialogButton(String title, String text) {
         return List.copyOf(Window.getWindows()).stream()
                 .filter(window -> window instanceof Stage dialog && title.equals(dialog.getTitle()))
