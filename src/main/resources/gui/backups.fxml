@@ -2,18 +2,29 @@
 
 <?import io.github.palexdev.materialfx.controls.MFXButton?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="spawnkeeper.ui.BackupsController" styleClass="page" spacing="12">
     <HBox spacing="8" alignment="CENTER_LEFT">
         <MFXButton fx:id="createButton" text="%backups.create" onAction="#create" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-box-archive" size="14"/></graphic></MFXButton>
         <MFXButton fx:id="restoreButton" text="%backups.restore" onAction="#restore" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-clock-rotate-left" size="14"/></graphic></MFXButton>
+        <MFXButton fx:id="deleteButton" text="%backups.delete" onAction="#delete" minWidth="-Infinity" styleClass="button, mfx-button, danger"><graphic><MFXFontIcon description="fas-trash" size="14"/></graphic></MFXButton>
         <Label fx:id="status" styleClass="muted"/>
     </HBox>
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Label text="%backups.auto.interval" minWidth="-Infinity"/>
+        <ComboBox fx:id="interval" minWidth="-Infinity"/>
+        <Label text="%backups.auto.keep" minWidth="-Infinity"/>
+        <ComboBox fx:id="keep" minWidth="-Infinity"/>
+        <Label fx:id="progress" styleClass="muted"/>
+    </HBox>
+    <Label fx:id="problem" styleClass="notice" wrapText="true" minHeight="-Infinity" maxWidth="Infinity"/>
     <ListView fx:id="backups" VBox.vgrow="ALWAYS"/>
-    <Label text="%backups.hint" styleClass="muted" wrapText="true"/>
+    <Label fx:id="total"/>
+    <Label text="%backups.hint" styleClass="muted" wrapText="true" minHeight="-Infinity"/>
 </VBox>

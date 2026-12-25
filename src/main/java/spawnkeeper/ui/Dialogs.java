@@ -1,7 +1,9 @@
 package spawnkeeper.ui;
 
+import javafx.beans.value.ObservableValue;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -10,21 +12,16 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public final class Dialogs {
 
+    @Getter
     private final Window owner;
     private final Texts texts;
     private boolean showingError;
-
-    public Dialogs(Window owner, Texts texts) {
-        this.owner = owner;
-        this.texts = texts;
-    }
-
-    public Window owner() {
-        return owner;
-    }
 
     public void error(String message) {
         showingError = true;
@@ -45,6 +42,19 @@ public final class Dialogs {
 
     public void info(String message) {
         alert(Alert.AlertType.INFORMATION, "Spawnkeeper", message, close()).showAndWait();
+    }
+
+    /** Asks what to do with unsaved changes. Closing the dialog keeps them. */
+    UnsavedChanges.Choice askToSave(String message) {
+        ButtonType save = new ButtonType(texts.get("action.save"), ButtonBar.ButtonData.OK_DONE);
+        ButtonType discard = new ButtonType(texts.get("unsaved.discard"), ButtonBar.ButtonData.NO);
+        ButtonType stay = new ButtonType(texts.get("unsaved.stay"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType answer = alert(Alert.AlertType.CONFIRMATION, "Spawnkeeper", message, save, discard, stay)
+                .showAndWait().orElse(stay);
+        if (answer == save) {
+            return UnsavedChanges.Choice.SAVE;
+        }
+        return answer == discard ? UnsavedChanges.Choice.DISCARD : UnsavedChanges.Choice.STAY;
     }
 
     /** Shows a dialog with a button to close it. */
@@ -71,6 +81,16 @@ public final class Dialogs {
                 .showAndWait().filter(accept::equals).isPresent();
     }
 
+    /** Asks before an action that cannot be undone. Pressing Enter cancels it. */
+    public boolean confirmIrreversible(String message, String action) {
+        ButtonType accept = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
+        ButtonType reject = new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = alert(Alert.AlertType.WARNING, "Spawnkeeper", message, accept, reject);
+        ((Button) alert.getDialogPane().lookupButton(accept)).setDefaultButton(false);
+        ((Button) alert.getDialogPane().lookupButton(reject)).setDefaultButton(true);
+        return alert.showAndWait().filter(accept::equals).isPresent();
+    }
+
     public boolean acceptEula(Runnable openAgreement) {
         ButtonType accept = new ButtonType(texts.get("eula.accept"), ButtonBar.ButtonData.OK_DONE);
         ButtonType reject = new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -84,8 +104,30 @@ public final class Dialogs {
         return alert.showAndWait().filter(accept::equals).isPresent();
     }
 
+    /**
+     * Shows details before an action. Closing the dialog cancels it.
+     *
+     * @param disabled when the action is not possible
+     */
+    boolean confirm(String title, Node content, String action, ObservableValue<Boolean> disabled) {
+        ButtonType accept = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle(title);
+        dialog.setHeaderText(null);
+        dialog.setResizable(true);
+        dialog.getDialogPane().setContent(content);
+        dialog.getDialogPane().getButtonTypes().setAll(accept,
+                new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE));
+        style(dialog);
+        Node button = dialog.getDialogPane().lookupButton(accept);
+        button.getStyleClass().add("primary");
+        button.disableProperty().bind(disabled);
+        return dialog.showAndWait().filter(accept::equals).isPresent();
+    }
+
     void style(Dialog<?> dialog) {
         dialog.initOwner(owner);
+        TitleBars.extend(dialog);
         dialog.getDialogPane().getStylesheets().add(
                 Dialogs.class.getResource("/gui/style.css").toExternalForm());
         dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);

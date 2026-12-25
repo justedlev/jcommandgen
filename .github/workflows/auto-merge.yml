@@ -3,12 +3,12 @@ name: ✅ Auto Merge
 on:
   pull_request_review:
     types: [ submitted ]
+  pull_request:
+    types: [ edited ]
+    branches: [ main, develop ]
 
 # The merge uses the GitHub App token below, so GITHUB_TOKEN needs no permissions
 permissions: { }
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
 
 jobs:
   auto-merge:
@@ -19,6 +19,10 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
       && !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    # Separate groups for the two jobs, because a waiting run is canceled when a newer one joins its group:
+    # an edited title must not cancel an approval
+    concurrency:
+      group: auto-merge-approval-${{ github.event.pull_request.number }}
     steps:
       # Merges made with GITHUB_TOKEN do not trigger other workflows, so the `push` to main would not
       # run release-please; a GitHub App installation token does
@@ -36,9 +40,120 @@ jobs:
       # GitHub still waits for the ruleset's required reviews and status checks,
       # or merges right away when the PR already meets them
       - name: Enable auto-merge
-        # A squash gives each pull request one line in the changelog, taken from its title;
-        # with a merge commit, release-please lists both the commit and the merge
-        run: gh pr merge "$PR_URL" --auto --squash --subject "$PR_TITLE (#$PR_NUMBER)"
+        # A squash gives each pull request one line in the changelog, taken from its title. Between develop and
+        # main it would split their histories, so that later merges conflict. The merge commit for these does not
+        # repeat the title, because release-please would list it in addition to the merged changes
+        run: |
+          case "$HEAD_BRANCH:$BASE_BRANCH" in
+            develop:main | main:develop)
+              gh pr merge "$PR_URL" --auto --merge --subject "Merge $HEAD_BRANCH into $BASE_BRANCH (#$PR_NUMBER)" --body "" ;;
+            *)
+              gh pr merge "$PR_URL" --auto --squash --subject "$PR_TITLE (#$PR_NUMBER)" ;;
+          esac
+        env:
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+
+  update-title:
+    name: Use an edited title for auto-merge
+    # GitHub keeps the title from the moment auto-merge was enabled. Merge commits between develop and main do not
+    # contain the title. Fork PRs and events caused by Dependabot get no secrets
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.changes.title
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && !github.event.pull_request.draft
+      && github.actor != 'dependabot[bot]'
+      && !(github.head_ref == 'develop' && github.base_ref == 'main')
+      && !(github.head_ref == 'main' && github.base_ref == 'develop')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: auto-merge-title-${{ github.event.pull_request.number }}
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          # Required to merge PRs that change files under .github/workflows
+          permission-workflows: write
+
+      - name: Update the title of the squash commit
+        run: |
+          subject="$PR_TITLE (#$PR_NUMBER)"
+
+          # Prints MERGED or CLOSED, "off" without auto-merge, or the method and the subject of the future commit
+          status() {
+            gh pr view "$PR_URL" --json state,autoMergeRequest --jq \
+              'if .state != "OPEN" then .state
+               elif .autoMergeRequest then "\(.autoMergeRequest.mergeMethod) \(.autoMergeRequest.commitHeadline)"
+               else "off" end'
+          }
+
+          finish_if_done() {
+            # A failed request must not end the script while auto-merge is disabled
+            now=$(status) || now=unknown
+            case "$now" in
+              "SQUASH $subject")
+                echo "Auto-merge uses the current title."
+                exit 0 ;;
+              MERGED)
+                echo "::warning::The pull request was merged during the update. If its commit has the old title, correct the changelog as described in docs/releasing.md."
+                exit 0 ;;
+              CLOSED)
+                echo "The pull request is closed."
+                exit 0 ;;
+            esac
+          }
+
+          enable() {
+            gh pr merge "$PR_URL" --auto --squash --subject "$subject"
+          }
+
+          # A newer edit has its own run; this also keeps a manual re-run from restoring an old title
+          if [ "$(gh pr view "$PR_URL" --json title --jq .title)" != "$PR_TITLE" ]; then
+            echo "The title has changed again."
+            exit 0
+          fi
+
+          # Only an approval may enable auto-merge, so stop unless it is already enabled
+          before=$(status)
+          case "$before" in
+            "SQUASH "*) ;;
+            *)
+              echo "Auto-merge with a squash is not enabled; nothing to update."
+              exit 0 ;;
+          esac
+          finish_if_done
+
+          # GitHub does not document whether this replaces the subject, so check the result
+          enable || true
+          finish_if_done
+          if [ "$now" = off ]; then
+            echo "Auto-merge was disabled during the update."
+            exit 0
+          fi
+
+          # While auto-merge is disabled, the pull request cannot merge with the old title
+          if ! gh pr merge "$PR_URL" --disable-auto; then
+            finish_if_done
+            echo "::error::Could not update the title for auto-merge, which still uses the old one."
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            enable || true
+            finish_if_done
+            sleep "$attempt"
+          done
+          echo "::error::Auto-merge could not be enabled again with the new title. Approve the pull request again."
+          exit 1
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

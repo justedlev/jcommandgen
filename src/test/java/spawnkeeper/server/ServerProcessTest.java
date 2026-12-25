@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.Backups;
 import spawnkeeper.files.Eula;
@@ -15,8 +16,10 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,7 +33,7 @@ class ServerProcessTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        server = new Server(profile(false));
+        server = new Server(profile(false), Configuration.defaults());
         Eula.setAccepted(directory, true);
     }
 
@@ -43,7 +46,7 @@ class ServerProcessTest {
     private ServerProfile profile(boolean autoRestart) throws Exception {
         ServerProfile created = ServerProfile.create("Test", FakeServer.createJar(directory));
         return new ServerProfile(created.id(), created.name(), created.directory(), created.jarName(),
-                512, 512, "", false, false, autoRestart);
+                512, 512, "", "", "", false, false, autoRestart);
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {
@@ -84,12 +87,53 @@ class ServerProcessTest {
     }
 
     @Test
+    void measuresRunningServerOnly() throws Exception {
+        try (UsageMonitor monitor = new UsageMonitor(Duration.ofSeconds(1))) {
+            monitor.watch(server.process());
+            assertEquals(ResourceUsage.UNKNOWN, monitor.latest());
+            server.start();
+            monitor.watch(server.process());
+            await(() -> monitor.latest().cpu().isPresent());
+            ResourceUsage usage = monitor.latest();
+            assertTrue(usage.cpu().getAsDouble() >= 0 && usage.cpu().getAsDouble() <= 1);
+            // A Java process needs at least some megabytes, and the whole computer has less than a petabyte.
+            assertTrue(usage.memory().orElseThrow() > 5L << 20 && usage.memory().orElseThrow() < 1L << 50);
+
+            server.process().kill();
+            await(() -> !server.process().state().isActive());
+            monitor.watch(server.process());
+            assertEquals(ResourceUsage.UNKNOWN, monitor.latest());
+        }
+    }
+
+    @Test
     void refusesToStartWithoutEulaOrJar() throws Exception {
         Eula.setAccepted(directory, false);
         assertEquals("error.eula", assertThrows(UserException.class, server::start).key());
         Files.delete(server.profile().jarPath());
         assertEquals("error.jar.missing", assertThrows(UserException.class, server::start).key());
         assertEquals(ServerState.STOPPED, server.process().state());
+    }
+
+    /** The first process must be the server itself, not a script that would survive its end. */
+    @Test
+    void startsAndKillsForgeWithoutItsScript() throws Exception {
+        String version = "libraries/net/neoforged/neoforge/21.1.268";
+        Files.createDirectories(directory.resolve(version));
+        for (String file : List.of("unix_args.txt", "win_args.txt")) {
+            Files.writeString(directory.resolve(version).resolve(file),
+                    "-classpath\n\"my server.jar\"\n" + FakeServer.class.getName() + "\n");
+        }
+        Files.writeString(directory.resolve("run.sh"), "java @" + version + "/unix_args.txt \"$@\"\n");
+        ServerProfile created = ServerProfile.create("Forge", directory.resolve("run.sh"));
+        server = new Server(new ServerProfile(created.id(), created.name(), created.directory(), created.jarName(),
+                512, 512, "", "", "", false, false, false), Configuration.defaults());
+        server.start();
+        awaitState(ServerState.RUNNING);
+        assertEquals(1, ProcessHandle.current().children()
+                .filter(child -> child.info().command().orElse("").contains("java")).count());
+        server.process().kill();
+        awaitState(ServerState.STOPPED);
     }
 
     @Test
@@ -123,15 +167,36 @@ class ServerProcessTest {
 
     @Test
     void limitsAutomaticRestarts() throws Exception {
-        server = new Server(profile(true));
+        server = new Server(profile(true), Configuration.defaults());
         server.start();
-        for (int launch = 1; launch <= ServerProcess.MAX_AUTOMATIC_RESTARTS + 1; launch++) {
+        for (int launch = 1; launch <= Configuration.defaults().automaticRestarts() + 1; launch++) {
             int expected = launch;
             await(() -> launches() == expected && server.process().state() == ServerState.RUNNING);
             server.process().send("crash");
         }
         awaitState(ServerState.CRASHED);
-        assertEquals(ServerProcess.MAX_AUTOMATIC_RESTARTS + 1, launches());
+        assertEquals(Configuration.defaults().automaticRestarts() + 1, launches());
+    }
+
+    @Test
+    void usesConfiguredLimits() throws Exception {
+        Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "world");
+        server = new Server(profile(true), configuration("backup.save-timeout-seconds=1\nserver.automatic-restarts=0"));
+        server.start();
+        awaitState(ServerState.RUNNING);
+        server.process().send("ignore saves");
+        assertEquals("error.backup.save",
+                assertThrows(UserException.class, () -> WorldBackup.create(server)).key());
+        server.process().send("crash");
+        awaitState(ServerState.CRASHED);
+        assertEquals(1, launches());
+    }
+
+    private Configuration configuration(String content) throws Exception {
+        Configuration.Loaded loaded = Configuration.load(
+                Files.writeString(directory.resolve("spawnkeeper.properties"), content));
+        assertEquals(List.of(), loaded.problems());
+        return loaded.configuration();
     }
 
     @Test
@@ -158,12 +223,34 @@ class ServerProcessTest {
         Files.writeString(level, "new");
         WorldBackup.restore(server, backup);
         assertEquals("old", Files.readString(level));
-        assertEquals(1, Backups.list(directory).size());
+        assertEquals(Set.of(Backups.Kind.ARCHIVE, Backups.Kind.REPLACED_WORLD),
+                Backups.list(directory).stream().map(Backups.Backup::kind).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void deletesBackupsOfRunningServerButNotDuringOtherWork() throws Exception {
+        Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "world");
+        Path backup = WorldBackup.create(server);
+        server.process().reserve(false);
+        assertEquals("error.server.busy",
+                assertThrows(UserException.class, () -> WorldBackup.delete(server, backup)).key());
+        assertTrue(Files.exists(backup));
+        assertTrue(server.isBusy());
+        server.process().release();
+
+        server.start();
+        awaitState(ServerState.RUNNING);
+        WorldBackup.delete(server, backup);
+        assertFalse(Files.exists(backup));
+        assertFalse(server.isBusy());
+
+        assertThrows(UserException.class, () -> WorldBackup.delete(server, directory.resolve("world")));
+        assertFalse(server.isBusy());
     }
 
     @Test
     void automaticRestartWaitsForReservedWorld() throws Exception {
-        server = new Server(profile(true));
+        server = new Server(profile(true), Configuration.defaults());
         server.start();
         awaitState(ServerState.RUNNING);
         server.process().reserve(false);

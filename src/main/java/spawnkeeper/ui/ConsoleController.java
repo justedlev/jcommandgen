@@ -72,7 +72,7 @@ public class ConsoleController {
             boolean follow = isScrolledToEnd();
             position = chunk.position();
             lines.getItems().addAll(chunk.lines());
-            int excess = lines.getItems().size() - ConsoleLog.CAPACITY;
+            int excess = lines.getItems().size() - context.configuration().consoleLines();
             if (excess > 0) {
                 lines.getItems().remove(0, excess);
             }

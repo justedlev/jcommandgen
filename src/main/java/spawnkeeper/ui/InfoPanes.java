@@ -9,19 +9,18 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 /** Contents of the dialogs that describe the application. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class InfoPanes {
 
     private static final double WIDTH = 520;
 
-    private InfoPanes() {
-    }
-
     static Node about(UiContext context, String website, Runnable showThirdParty) {
         Texts texts = context.texts();
-        // Only the packaged jar file knows its version.
-        String version = InfoPanes.class.getPackage().getImplementationVersion();
+        String version = ReleaseNotice.currentVersion();
         // Twice the shown size, so it stays sharp on high-resolution screens.
         ImageView logo = new ImageView(new Image(
                 InfoPanes.class.getResource("/gui/assets/icon.png").toExternalForm(), 96, 96, true, true));

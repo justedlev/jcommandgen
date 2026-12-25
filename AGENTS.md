@@ -29,7 +29,7 @@ The entry point is `SpawnkeeperLauncher`. JavaFX refuses to start `SpawnkeeperAp
 
 ## Code rules
 
-- **Java 17.** Do not use newer language features or APIs, even if your JDK is newer. CI builds with JDK 17, 21, and 25.
+- **Java 25.** Do not use newer language features or APIs, even if your JDK is newer. CI builds with JDK 25.
 - **Windows and Linux.** Code and tests must work on both, including paths, line endings, and file locking.
 - **JavaFX stays in the interface.** Only `spawnkeeper.ui` and `SpawnkeeperApplication` may use it.
 - **Threads.** Run slow work through `Background`. Server threads never touch the interface; `MainController` polls
@@ -39,6 +39,10 @@ The entry point is `SpawnkeeperLauncher`. JavaFX refuses to start `SpawnkeeperAp
 - **Texts.** Never hardcode text shown in the interface. Add each key to both `messages.properties` and
   `messages_ru.properties`, with the same placeholders.
 - **Controllers** receive their services through a constructor that takes `UiContext`.
+- **Functional style.** Return `Optional` for "nothing found", and use streams for loops that only filter, map, or
+  collect. Use Lombok for constructors and accessors without logic, and Vavr only for the `Try` pattern in the
+  [development guide](docs/development.md#code-style). Never hide an exception in a `Try`, `Optional`, or stream. Keep
+  loops and `try`/`catch` where work must stop at the first error or be undone.
 - **Comments** explain why, not what. Match the style of the surrounding code.
 
 ## Protect user data
@@ -48,6 +52,7 @@ Mistakes here can destroy a player's world or server list:
 - Save application data and configuration files through `SafeFiles`, so an interrupted write does not damage them.
 - Get data locations from `AppStorage`, not from `user.home`. The portable version keeps its data in its own folder.
 - Back up and restore through `WorldBackup`, not `Backups` directly. It reserves the server and coordinates saving.
+- Change other files of a stopped server, such as mods, inside `Server.whileStopped`.
 - If saved data cannot be read, stop with an error. Continuing with an empty list would overwrite it.
 - Patterns in `LogEvents` must not match chat messages, or players could fake server events.
 
@@ -55,7 +60,9 @@ Mistakes here can destroy a player's world or server list:
 
 - Add or update tests when behavior changes. They use JUnit and must not need the internet or a real Minecraft server.
 - Use `FakeServer` for server processes, a local web server for downloads, and `@TempDir` for files.
-- The interface has no automated tests. Check changes to it by hand in English and Russian, or say that you did not.
+- `InterfaceTest` covers the main paths of the interface in English and Russian. Extend it when you change them. It does
+  not check how the window looks or most dialogs, so check such changes by hand in both languages, or say that you did
+  not.
 
 ## Do not change
 
@@ -70,4 +77,5 @@ Mistakes here can destroy a player's world or server list:
 - Use [Conventional Commits](https://www.conventionalcommits.org) for commits and pull request titles. The title becomes
   the changelog line and decides the next version, so write it for users: `fix: keep the console open after a restart`.
 - Target `develop`, not the default branch `main`, and fill in the
-  [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Pull requests are merged with a squash.
+  [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Pull requests are merged with a squash,
+  except between `develop` and `main`, which need a merge commit.

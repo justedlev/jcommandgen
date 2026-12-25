@@ -1,6 +1,8 @@
 package spawnkeeper.ui;
 
+import lombok.Getter;
 import spawnkeeper.UserException;
+import spawnkeeper.files.AppLog;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -26,7 +28,9 @@ public final class Texts {
     private static final Pattern FILE = Pattern.compile("(?:.*/)?messages(?:_(\\w+))?\\.properties");
     private static final SortedMap<String, String> LANGUAGES = findLanguages();
 
+    @Getter
     private final String language;
+    @Getter
     private final ResourceBundle bundle;
 
     /** Uses the closest available language, or English if there is none. */
@@ -42,19 +46,13 @@ public final class Texts {
         return LANGUAGES;
     }
 
-    public String language() {
-        return language;
-    }
-
-    public ResourceBundle bundle() {
-        return bundle;
-    }
-
     public String get(String key, Object... arguments) {
         return arguments.length == 0 ? bundle.getString(key) : String.format(bundle.getString(key), arguments);
     }
 
+    /** Returns the message to show for an error, and logs the error because the message has no stack trace. */
     public String describe(Throwable error) {
+        AppLog.error(error);
         if (error instanceof UserException user) {
             return get(user.key(), user.arguments());
         }

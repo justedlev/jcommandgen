@@ -8,6 +8,7 @@ import io.github.palexdev.materialfx.enums.FloatMode;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
@@ -17,10 +18,12 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.stage.DirectoryChooser;
-import javafx.util.StringConverter;
 import spawnkeeper.UserException;
-import spawnkeeper.download.VersionCatalog.Download;
-import spawnkeeper.download.VersionCatalog.Version;
+import spawnkeeper.download.FabricCatalog;
+import spawnkeeper.download.PaperCatalog;
+import spawnkeeper.download.ServerSource;
+import spawnkeeper.download.ServerSource.Download;
+import spawnkeeper.download.ServerSource.Version;
 import spawnkeeper.model.ServerProfile;
 
 import java.io.File;
@@ -29,23 +32,29 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Future;
 import java.util.stream.Stream;
 
-/** Downloads an official server into a new directory. */
+/** Downloads a server into a new directory. */
 final class NewServerDialog extends Dialog<ServerProfile> {
+
+    /** The names are part of the text keys. */
+    private enum Type { VANILLA, PAPER, FABRIC }
 
     private final UiContext context;
     private final Texts texts;
     private final MFXTextField name = new MFXTextField("Survival");
+    private final ComboBox<Type> type = new ComboBox<>();
     private final ComboBox<Version> version = new ComboBox<>();
     private final MFXToggleButton snapshots = new MFXToggleButton();
+    private final Label note = new Label();
     private final MFXTextField location = new MFXTextField();
     private final MFXButton browse = new MFXButton();
     private final MFXProgressBar progress = new MFXProgressBar();
     private final Label status = new Label();
     private final ButtonType createType;
-    private final Node createButton;
+    private final Button createButton;
     private List<Version> versions = List.of();
     private Future<?> work;
 
@@ -60,13 +69,15 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         getDialogPane().getButtonTypes().setAll(createType,
                 new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE));
         context.dialogs().style(this);
-        createButton = getDialogPane().lookupButton(createType);
+        createButton = (Button) getDialogPane().lookupButton(createType);
         createButton.getStyleClass().add("primary");
         createButton.addEventFilter(ActionEvent.ACTION, event -> {
             // The dialog stays open until the download finishes.
             event.consume();
             create();
         });
+        // Only a finished download sets a result. Without a converter, canceling would return the button itself.
+        setResultConverter(button -> null);
         setOnHidden(event -> work.cancel(true));
         loadVersions();
     }
@@ -76,19 +87,20 @@ final class NewServerDialog extends Dialog<ServerProfile> {
             field.setFloatMode(FloatMode.DISABLED);
             field.setMaxWidth(Double.MAX_VALUE);
         }
-        version.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Version item) {
-                return item == null ? "" : item.id();
-            }
-
-            @Override
-            public Version fromString(String id) {
-                throw new UnsupportedOperationException();
-            }
+        type.getItems().setAll(Type.values());
+        type.getSelectionModel().selectFirst();
+        type.setConverter(new DisplayConverter<>(item -> text("create.type", item)));
+        type.setMaxWidth(Double.MAX_VALUE);
+        type.setOnAction(event -> {
+            snapshots.setSelected(false);
+            loadVersions();
+            // The notes have different lengths.
+            getDialogPane().getScene().getWindow().sizeToScene();
         });
+        version.setConverter(new DisplayConverter<>(Version::id));
         version.setMaxWidth(Double.MAX_VALUE);
-        snapshots.setText(texts.get("create.snapshots"));
+        note.setWrapText(true);
+        note.setMaxWidth(380);
         snapshots.setOnAction(event -> showVersions());
         browse.setText(texts.get("action.browse"));
         browse.setOnAction(event -> chooseLocation());
@@ -102,18 +114,38 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         grid.setPrefWidth(520);
         HBox.setHgrow(location, Priority.ALWAYS);
         grid.addRow(0, new Label(texts.get("create.name")), name);
-        grid.addRow(1, new Label(texts.get("create.version")), version);
-        grid.add(snapshots, 1, 2);
-        grid.addRow(3, new Label(texts.get("create.location")), new HBox(8, location, browse));
-        grid.add(progress, 0, 4, 2, 1);
-        grid.add(status, 0, 5, 2, 1);
+        grid.addRow(1, new Label(texts.get("create.type")), type);
+        grid.add(note, 1, 2);
+        grid.addRow(3, new Label(texts.get("create.version")), version);
+        grid.add(snapshots, 1, 4);
+        grid.addRow(5, new Label(texts.get("create.location")), new HBox(8, location, browse));
+        grid.add(progress, 0, 6, 2, 1);
+        grid.add(status, 0, 7, 2, 1);
         GridPane.setHgrow(name, Priority.ALWAYS);
         return grid;
     }
 
+
+    private String text(String key, Type item) {
+        return texts.get(key + "." + item.name().toLowerCase(Locale.ROOT));
+    }
+
+    private ServerSource source() {
+        return switch (type.getValue()) {
+            case VANILLA -> context.catalog();
+            case PAPER -> new PaperCatalog(context.configuration());
+            case FABRIC -> new FabricCatalog(context.configuration(), context.catalog());
+        };
+    }
+
     private void loadVersions() {
+        // Versions of another type must not stay selectable if loading fails.
+        versions = List.of();
+        showVersions();
+        note.setText(text("create.note", type.getValue()));
+        snapshots.setText(text("create.unstable", type.getValue()));
         setBusy(true, texts.get("create.loading"));
-        work = context.background().run(context.catalog()::versions, loaded -> {
+        work = context.background().run(source()::versions, loaded -> {
             versions = loaded;
             showVersions();
             setBusy(false, "");
@@ -122,7 +154,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
 
     private void showVersions() {
         version.getItems().setAll(versions.stream()
-                .filter(item -> snapshots.isSelected() || item.release()).toList());
+                .filter(item -> snapshots.isSelected() || item.stable()).toList());
         version.getSelectionModel().selectFirst();
     }
 
@@ -150,8 +182,9 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         }
         setBusy(true, texts.get("create.downloading"));
         progress.setProgress(0);
+        ServerSource source = source();
         work = context.background().run(
-                () -> context.catalog().download(selected, directory,
+                () -> source.download(selected, directory,
                         value -> Platform.runLater(() -> progress.setProgress(value))),
                 download -> finish(serverName, download),
                 this::fail);
@@ -200,20 +233,29 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         }
     }
 
-    private void fail(Exception error) {
+    private void fail(Throwable error) {
+        if (work.isCancelled()) {
+            // The dialog was closed, which interrupts the download. This is not an error to log.
+            return;
+        }
         setBusy(false, texts.describe(error));
+        // The button repeats the step that failed: loading the versions or downloading the server.
+        createButton.setText(texts.get("create.retry"));
+        if (isShowing()) {
+            // Make room for a message with several lines.
+            getDialogPane().getScene().getWindow().sizeToScene();
+        }
     }
 
     private void setBusy(boolean busy, String message) {
         progress.setProgress(MFXProgressBar.INDETERMINATE_PROGRESS);
         progress.setVisible(busy);
         status.setText(message);
-        for (Node node : List.of(name, version, snapshots, location, browse)) {
+        for (Node node : List.of(name, type, version, snapshots, location, browse)) {
             node.setDisable(busy);
         }
-        if (createButton != null) {
-            createButton.setDisable(busy);
-        }
+        createButton.setDisable(busy);
+        createButton.setText(createType.getText());
     }
 
 }

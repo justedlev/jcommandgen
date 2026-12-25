@@ -9,6 +9,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.stage.FileChooser;
 import spawnkeeper.UserException;
+import spawnkeeper.files.ServerFiles;
 import spawnkeeper.files.StartScript;
 import spawnkeeper.model.ServerProfile;
 import spawnkeeper.server.LaunchCommand;
@@ -17,7 +18,9 @@ import spawnkeeper.server.Server;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** Edits how a server is launched. */
 public class SettingsController {
@@ -25,12 +28,16 @@ public class SettingsController {
     private static final long SYSTEM_RAM_MB = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean.class)
             .getTotalMemorySize() / (1024 * 1024);
 
+    private static final int LISTED_FILES = 10;
+
     private final UiContext context;
     private final Texts texts;
     private Runnable onSaved;
+    private UnsavedChanges unsavedChanges;
     private Runnable onRemoved;
     private Server server;
     private boolean loading;
+    private boolean deleting;
 
     @FXML private MFXTextField name;
     @FXML private MFXTextField minRam;
@@ -38,6 +45,8 @@ public class SettingsController {
     @FXML private Label ramHint;
     @FXML private MFXTextField jar;
     @FXML private MFXTextField java;
+    @FXML private MFXTextField javaArguments;
+    @FXML private MFXTextField serverArguments;
     @FXML private MFXToggleButton autoRestart;
     @FXML private MFXToggleButton skipOutdated;
     @FXML private MFXToggleButton serverWindow;
@@ -55,8 +64,9 @@ public class SettingsController {
         ramHint.setText(texts.get("settings.ram.hint", SYSTEM_RAM_MB));
         java.setPromptText(texts.get("settings.java.prompt", LaunchCommand.defaultJava()));
         List<ObservableValue<?>> inputs = List.of(name.textProperty(), minRam.textProperty(), maxRam.textProperty(),
-                jar.textProperty(), java.textProperty(), autoRestart.selectedProperty(),
-                skipOutdated.selectedProperty(), serverWindow.selectedProperty());
+                jar.textProperty(), java.textProperty(), javaArguments.textProperty(),
+                serverArguments.textProperty(), autoRestart.selectedProperty(), skipOutdated.selectedProperty(),
+                serverWindow.selectedProperty());
         inputs.forEach(input -> input.addListener((observable, old, value) -> {
             if (!loading) {
                 setChanged(true);
@@ -66,6 +76,11 @@ public class SettingsController {
 
     void onSaved(Runnable action) {
         onSaved = action;
+    }
+
+    /** Sets the changes to ask about before the server is removed. */
+    void setUnsavedChanges(UnsavedChanges changes) {
+        unsavedChanges = changes;
     }
 
     void onRemoved(Runnable action) {
@@ -81,6 +96,8 @@ public class SettingsController {
         maxRam.setText(Integer.toString(profile.maxRamMb()));
         jar.setText(profile.jarName());
         java.setText(profile.javaPath());
+        javaArguments.setText(profile.javaArguments());
+        serverArguments.setText(profile.serverArguments());
         autoRestart.setSelected(profile.autoRestart());
         skipOutdated.setSelected(profile.skipOutdatedWarning());
         serverWindow.setSelected(profile.serverWindow());
@@ -112,16 +129,13 @@ public class SettingsController {
     void chooseJar() {
         FileChooser chooser = new FileChooser();
         chooser.setInitialDirectory(existingDirectory());
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(texts.get("filter.jar"), "*.jar"));
-        File file = chooser.showOpenDialog(context.dialogs().owner());
-        if (file == null) {
-            return;
-        }
-        if (file.toPath().toAbsolutePath().getParent().equals(server.profile().directoryPath())) {
-            jar.setText(file.getName());
-        } else {
-            context.dialogs().error(new UserException("error.jar.other-folder"));
-        }
+        ServerFileChooser.choose(context, chooser).ifPresent(file -> {
+            if (file.toPath().toAbsolutePath().getParent().equals(server.profile().directoryPath())) {
+                jar.setText(file.getName());
+            } else {
+                context.dialogs().error(new UserException("error.jar.other-folder"));
+            }
+        });
     }
 
     @FXML
@@ -157,7 +171,7 @@ public class SettingsController {
     @FXML
     void remove() {
         if (!context.dialogs().confirm(texts.get("settings.remove.confirm", server.profile().name()),
-                texts.get("settings.remove"))) {
+                texts.get("settings.remove")) || !unsavedChanges.canLeave()) {
             return;
         }
         try {
@@ -166,6 +180,57 @@ public class SettingsController {
         } catch (UserException | IOException e) {
             context.dialogs().error(e);
         }
+    }
+
+    /** Deletes the server with its files. {@link MainController} notices when it has left the list. */
+    void delete() {
+        if (deleting) {
+            return;
+        }
+        deleting = true;
+        Server target = server;
+        context.background().run(() -> context.manager().inspectFiles(target), contents -> {
+            if (context.dialogs().confirmIrreversible(describe(target, contents), texts.get("delete.action"))) {
+                delete(target, contents);
+            } else {
+                deleting = false;
+            }
+        }, error -> {
+            deleting = false;
+            context.dialogs().error(error);
+        });
+    }
+
+    private void delete(Server target, ServerFiles.Contents contents) {
+        if (server == target) {
+            status.setText(texts.get("delete.running"));
+        }
+        context.background().run(() -> {
+            context.manager().delete(target, contents);
+            return null;
+        }, result -> deleting = false, error -> {
+            deleting = false;
+            if (server == target) {
+                status.setText("");
+            }
+            context.dialogs().error(error);
+        });
+    }
+
+    private String describe(Server target, ServerFiles.Contents contents) {
+        String question = texts.get("delete.confirm", target.profile().name(), contents.folder());
+        if (contents.kept().isEmpty()) {
+            return question + "\n\n" + texts.get("delete.confirm.all");
+        }
+        return question + "\n\n" + texts.get("delete.confirm.deleted", names(contents.deleted()))
+                + "\n\n" + texts.get("delete.confirm.kept", names(contents.kept()));
+    }
+
+    private String names(List<Path> files) {
+        String names = files.stream().limit(LISTED_FILES).map(file -> file.getFileName().toString())
+                .collect(Collectors.joining(", "));
+        int more = files.size() - LISTED_FILES;
+        return more > 0 ? texts.get("delete.more", names, more) : names;
     }
 
     private ServerProfile read() throws UserException {
@@ -182,7 +247,8 @@ public class SettingsController {
         }
         ServerProfile current = server.profile();
         return new ServerProfile(current.id(), name.getText().trim(), current.directory(), jar.getText(), min, max,
-                java.getText(), serverWindow.isSelected(), skipOutdated.isSelected(), autoRestart.isSelected());
+                java.getText(), javaArguments.getText(), serverArguments.getText(),
+                serverWindow.isSelected(), skipOutdated.isSelected(), autoRestart.isSelected());
     }
 
     private File existingDirectory() {

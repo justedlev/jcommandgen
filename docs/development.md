@@ -2,7 +2,7 @@
 
 ## Set up
 
-You need JDK 17 or later. The build is tested on JDK 17, 21, and 25.
+You need JDK 25 or later, because JavaFX 27 does not support older versions.
 
 The project includes the Maven Wrapper, which downloads the right Maven version on the first build. On Windows, use
 `mvnw.cmd` instead of `./mvnw`.
@@ -32,51 +32,201 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 
 | Package | Responsibility |
 |---|---|
-| `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation |
+| `spawnkeeper` | The start of the application, `Configuration`, and `UserException` |
+| `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments |
 | `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
-| `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, and backups |
+| `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, backups, and deleting a server |
 | `spawnkeeper.download` | Mojang's version list and server downloads |
+| `spawnkeeper.mods.catalog` | Finding mods on Modrinth, installing them on a server, and copying them to a client |
+| `spawnkeeper.mods.local` | Reading mod files of clients and servers, and copying mods to a server |
 | `spawnkeeper.ui` | JavaFX controllers and dialogs |
 
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
 and the texts are in `src/main/resources/i18n`.
 
+## Technical settings
+
+`Configuration` contains the technical settings, such as time limits and the addresses of the services. The defaults and
+the explanation of each value are in `src/main/resources/spawnkeeper.properties`. A file with the same name in the data
+folder can change single values. It is only read, never written.
+
+Classes receive `Configuration`, or the values they need, through their constructor. A wrong value or an unknown name
+must not prevent the start: the default is used, and `AppLog` gets a warning. The warning does not contain the value,
+because an address can include a password and log files are shared.
+
+To add a setting, add it to the file, to `Configuration`, to the test of the defaults, and to the table in the
+[user guide](user-guide.md#technical-settings). Do not make a value configurable if changing it can lose data or
+weaken a check. For example, these stay in the code: the number of backups to keep if the saved number is damaged, the host that
+mod files may come from, checksums, limits for archives, and the `User-Agent`.
+
+## Code style
+
+The code uses a functional style where it makes the code clearer, not everywhere.
+
+**Optional.** A method returns `Optional` if it may find nothing. Fields, parameters, and record components do not use
+it: they can be null, and their comment says so.
+
+**Streams.** They replace loops that only filter, map, or collect. Keep a loop if its body throws a checked exception,
+stops early to report a problem, or tracks several values. Close streams over files, such as those of `Files.list`.
+`Collectors.toMap` fails if a key appears twice, for example when a server has two copies of the same mod.
+
+**Lombok.** `@NoArgsConstructor(access = AccessLevel.PRIVATE)` is for classes with only static methods, and
+`@RequiredArgsConstructor` for constructors that only assign fields. `@Getter` creates accessors with names like those
+of records, such as `title()`, because of `lombok.config`. That file also forbids `@SneakyThrows`. Do not use
+`@UtilityClass`: Lombok advises against it, because it breaks static imports. Data classes are records. Lombok is only
+needed to compile, so it is not part of the application. It prints a warning about `sun.misc.Unsafe`
+during the build. IntelliJ IDEA supports it without a plugin, and other editors may need one.
+
+**Vavr.** It has one purpose: a default value for one type of exception.
+
+```java
+return Try.of(() -> ForgeFiles.memory(directory))
+        .recover(IOException.class, e -> new ForgeFiles.Memory(null, null)).get();
+```
+
+`get` throws every other exception again, as `catch (IOException e)` would. Do not use `getOrElse` or `toJavaOptional`,
+which hide all of them. `Try.withResources` closes what it opens. The compiler does not check the exceptions inside a
+`Try`, so use `try`/`catch` for several types, for several steps, and if the caller has to handle an error.
+
+**Exceptions to this style.** Saving, copying, deleting, backing up, and restoring files must stop at the first error or
+undo their work, so this code has plain loops and `try`/`catch`. The same applies to classes that several threads use,
+such as `ServerProcess`.
+
+## Forge and NeoForge servers
+
+Since Minecraft 1.17, these servers start from argument files in `libraries`. The profile
+contains the name of the installer's `run` script as `jarName`. `ForgeFiles` reads the installed version from it at every
+start, because an update replaces the script but keeps the files of the old version. `LaunchCommand` then starts Java
+directly with `user_jvm_args.txt`, the settings of the application, and the argument file, in this order, because Java
+uses the last value of a repeated option. The script itself never runs: **Force stop** would end only the script.
+
 ## How it works
+
+**Ports.** `ServerProcess` remembers the `ServerAddress` it was started with, because `server.properties` may change
+while the server runs. `ServerPorts` compares it with the file of the server that is about to start. A conflict is
+only a warning: programs such as proxies do not use `server.properties`, so the port in it can be wrong. Automatic
+restarts are not checked.
 
 **Processes.** `ServerProcess` starts a server and reads its output on a separate thread. The state changes when known
 lines appear in the log, such as `Done (4.1s)! For help`. `LogEvents` contains these patterns. They must not match chat
 messages, or players could fake them.
 
+Minecraft 1.6 and earlier use a different format, `2013-10-01 12:00:00 [INFO] `, and partly different messages. They do
+not log players who are kicked or banned before 1.6, so these stay in the list until they join and leave again.
+
+Before Minecraft 1.5.2, a server confirms a save while it may still be writing. CraftBukkit for 1.6 and earlier logs the
+same message, and nothing shows that its writing has ended. `LogEvents` ignores these confirmations, so a backup of such
+a running server fails instead of being incomplete.
+
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
+**Resource usage.** `UsageMonitor` measures the selected server regularly, by default once a second, on its own thread,
+and the window only reads the last result. `UsageReader` gets the counters from [OSHI](https://github.com/oshi/oshi), and
+`UsageSample` calculates usage from two samples. Java can read the processor time of another process but not its memory,
+and on Windows that needs native code, so a library is simpler than code for each system. Neither system has a simple
+counter for the network traffic of one process, so the traffic is that of the whole computer and must be labeled that
+way. Only physical adapters count, because the traffic of virtual ones also passes a physical one.
+
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
+
+**Server sources.** Each service that provides servers has its own class, which implements `ServerSource`:
+
+- `VersionCatalog` uses Mojang's version manifest and checks the SHA-1 checksum.
+- `PaperCatalog` uses the [PaperMC downloads service](https://docs.papermc.io/misc/downloads-service/) and checks the
+  SHA-256 checksum. The service rejects requests whose `User-Agent` does not name the application and a contact address.
+- `FabricCatalog` uses [Fabric Meta](https://github.com/FabricMC/fabric-meta). The file is a launcher that starts with
+  `java -jar` like the other servers, and downloads Minecraft into `.fabric/server` on the first start. Fabric publishes
+  no checksum for it, so the class checks the archive and the Minecraft version inside. The needed Java version comes
+  from `VersionCatalog`.
+
+**Downloads.** All sources and `ModCatalog` share `Downloader`. It stops a download when no data arrives for 30
+seconds. It does not limit the total time, because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
 are copied, the backup is discarded.
 
+**Links in worlds.** `Backups` follows links when it creates a backup, so nothing is missing from the archive, and refuses
+broken links and loops. A restore moves links without following them, because their targets are outside the server's
+folder and may be used by something else. The restored world is therefore a normal folder.
+
+**Deleting backups.** `Backups.delete` accepts only what `Backups.list` shows: `.zip` files and `before-restore-...`
+folders directly in the server's `backups` folder. It never follows links, including Windows junctions, which Java
+reports as directories. It refuses a folder that contains the current world. `WorldBackup.delete` reserves the server
+meanwhile. Listing measures whole folders, so it also runs through `Background`.
+
+**Automatic backups.** Every 10 seconds, `SpawnkeeperApplication` lets `BackupScheduler` check in the background which
+running servers are due. The time of the last backup comes from the file names, so it survives a restart of the
+application. The name is also the mark: only names that match `auto-<date>_<time>.zip` exactly may be deleted
+automatically, so never give such a name to anything else. `AutomaticBackups` holds the settings and the last result of
+a server, which the window polls instead of opening dialogs. The settings are in `backups.json`, not in `servers.json`,
+because an older version would remove them there.
+
 **Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
 from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
 leave the server without its world.
 
+**Deleting a server.** `ServerFiles` deletes only names it knows, because an added server can be in a folder with other
+things. Add names there if servers begin to use new ones; anything unknown stays. Most names only count next to
+`server.properties`, which is therefore deleted last. `ServerManager` refuses folders that contain another server or
+that `AppStorage` protects, and checks everything again after the user has confirmed. The files do not go to the system
+trash: Java does not support it on Linux, and on Windows it silently deletes what does not fit there, so the application
+could not promise that a deletion can be undone. The deletion runs through `Background`, and the server is reserved
+meanwhile, as during a backup.
+
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.
 
+**Application log.** `AppLog` writes to `spawnkeeper.0.log` in the data folder and keeps one older file. It logs uncaught
+exceptions, and `Texts.describe` logs every error it describes, so do not log an error that you also show. An error that
+is not shown needs `AppLog.error`. A `UserException` is logged as its text key, without a stack trace. Users attach this
+file to public reports: never put passwords, console commands, or server output into the log or an exception message.
+
 **Files.** `SafeFiles` writes to a temporary file and then replaces the original, so an interrupted write does not
 damage it.
+
+**One copy per data folder.** `AppStorage.lock` locks `spawnkeeper.lock` in the data folder before any data is read, and
+holds it until the process ends. A second copy with the same folder shows a message and exits. The operating system
+releases the lock after a crash, so the file is never deleted. If the file system does not support locks, the
+application starts without this protection.
 
 **Portable version.** The launcher of the portable version sets `spawnkeeper.portable` to the application folder.
 `AppStorage` then saves data there instead of the home folder, and saves paths inside that folder as relative paths. The
 rest of the application only sees absolute paths. To try it from source, add
 `-Dspawnkeeper.portable=/tmp/spawnkeeper-portable` to the `java` command.
 
+**Opening folders.** `FolderOpener` starts the file manager: `explorer.exe` on Windows, and `xdg-open` or `gio` on
+Linux. Use `UiContext.openDocument` only for web links, because on Windows JavaFX opens every address in the browser.
+
 **Shortcuts.** Menu items in `main.fxml` have an `id` and, if needed, a default `accelerator`. `Shortcuts` applies the
 user's changes, which are saved in `settings.json` by item `id`, so do not rename one. Each `id` needs a description:
 `shortcut.<id>` in the text files.
 
+**Checked settings.** `PropertyRules` contains the allowed ranges for known numbers in `server.properties`. The ranges
+follow the Minecraft server's own code. `PropertiesController` checks only the settings that the user changed.
+
+**Unsaved changes.** Call `UnsavedChanges.canLeave` before an action that loads another server into the forms or closes
+them. The server in the forms is `selected()`, not the selection in the list, which changes before the user has answered.
+
 **Third-party software.** Maven writes the runtime dependencies and their versions to `third-party.txt`. If you add a
 library from a new group, add its license to `ThirdParty` and `NOTICE`. `ThirdPartyTest` fails until you do.
+
+**New versions.** `ReleaseCheck`, in `spawnkeeper.download`, reads the list of releases from GitHub's public API. It
+does not use the address of the latest release, because that one ignores prereleases, and beta versions are prereleases.
+Only tags such as `v1.2.3` count. The request must not contain anything about the user or the computer. `ReleaseNotice`
+checks once per start and ignores errors. A build that is not packaged has no version and does not check.
+
+## Title bar
+
+The main window and the dialogs draw their own title bar, so that it has the colors of the application. They use the
+JavaFX style `StageStyle.EXTENDED`: the system still provides the window buttons, the shadow, resizing, and the snap
+layouts of Windows 11. `TitleBars` sets this up.
+
+- The title bar of the main window is a `HeaderBar` in `main.fxml` and contains the application menu.
+- Dialogs get theirs from `Dialogs.style`, so every dialog must go through it. JavaFX shows no title text in this style,
+  so the title bar contains a label.
+- Where the system does not support the style, windows keep the title bar of the system.
 
 ## MaterialFX
 
@@ -85,6 +235,46 @@ Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), wi
 - `style.css` imports the MaterialFX stylesheet directly. `UserAgentBuilder` unpacks themes into a shared temporary
   folder, which crashed the application when two copies started together.
 - Dropdowns are the standard JavaFX `ComboBox`. `MFXComboBox` 11.17.0 opens almost empty on the first click.
+
+## Mods from the catalog
+
+**Mods.** `ModTarget` uses `ServerSetup` to find out the loader and the Minecraft version, and fails if they are not
+certain. `ModCatalog` is the only class that talks to Modrinth. It treats the answers as untrusted: it checks ids,
+accepts files only from Modrinth's own file server and with a SHA-512 checksum, and checks again that a version fits the
+server. `InstallPlanner` adds dependencies without changing anything, so the interface can show the plan first.
+`ServerMods` downloads to a temporary folder and reserves the server only for the final change. `ModFolder` makes that
+change, checks the file names, and restores the previous files if a step fails.
+
+There is no list of installed mods. They are recognized by their checksums, so files that the user adds or removes by
+hand cannot get out of step. Modrinth requires a `User-Agent` that identifies the application, so ours is `Spawnkeeper`.
+It contains nothing about the user. In tests, `FakeModrinth` imitates Modrinth on a local web server.
+
+**Client sync.** `ClientSync` compares the mods of a server with a client folder and makes a plan. The interface lets
+the user choose from it, and never selects a replacement by itself. Files that the server has are copied from there, so
+both sides get the same version. Mods needed only in the game come from Modrinth.
+
+## Mods from a client
+
+`ClientScan` reads the mods of a client and compares them with the server, `CopyPlan` adds
+required dependencies to the user's selection, and `ModCopy` copies the files. Everything works offline.
+
+- Mods are untrusted. `ModReader` only reads their descriptions, never loads their code, and limits how much it unpacks,
+  also for libraries packed inside a mod.
+- Forge and NeoForge have no field for the side of a mod. `ModMetadata` uses the few clear hints, and all other mods are
+  shown as unknown. Do not add guesses: a wrong one is worse than asking the user.
+- `ServerSetup` and `ClientFolder` detect the mod loader and the Minecraft version. If one is not certain, it stays
+  unknown and the user sees a warning.
+- For Forge and NeoForge, `ServerSetup` first asks `ForgeFiles` for the version in the `run` script, also if the
+  server's file is a `.jar` next to it. Without such a script, it uses the folders in `libraries`, but only if they
+  contain a single version. The Minecraft version of NeoForge follows from its
+  [version number](https://docs.neoforged.net/docs/gettingstarted/versioning), except for snapshots.
+- `ModCopy` runs inside `Server.whileStopped`, which reserves the server as during a restore. Use it for any other change
+  to the files of a stopped server.
+- `ModCopy` gives the files their final names only after all of them are copied, and removes them again if something
+  fails. It never replaces a file.
+
+`mods.toml` files are read with the TOML module of Jackson, which the application already uses for JSON. They contain
+nested tables and multi-line texts, which are easy to get wrong in a parser of our own.
 
 ## Tests
 
@@ -95,8 +285,31 @@ Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), wi
 To run one class, use `./mvnw test -Dtest=ServerProcessTest`.
 
 The tests need no internet connection and no Minecraft server. `FakeServer` imitates a server console and runs as a real
-process, and `VersionCatalogTest` uses a local web server. The interface has no automated tests, so check changes to it
-by hand in both languages.
+process, and `VersionCatalogTest` uses a local web server.
+
+### Interface tests
+
+`InterfaceTest` starts the real application with its data in a temporary home folder. It opens every tab in English and
+Russian, selects a server, saves settings, and starts and stops a server. It does not check how the window looks or most
+dialogs, so check changes to those by hand in both languages.
+
+The tests open windows for a few seconds. On Linux, they need a display:
+
+- To keep the windows off your screen, install Xvfb and run `xvfb-run -a ./mvnw test`.
+- If `DISPLAY` is not set, the tests are skipped, and the output says why. If the variable `CI` is `true`, they fail
+  instead, so that a workflow without a display is noticed.
+
+JavaFX writes a copy of the icon font for each icon, so the tests need about 700 MB in the temporary folder. They delete
+the copies at the end, but not if you stop them early. If icons fail to load, delete old `+JXF*` files there.
+
+`TestWindow` finds controls by their `fx:id` and only while they are shown. When you add tests:
+
+- Check behavior, not the layout or the text of buttons.
+- Wait for a condition with the `await` methods. Never use a fixed delay.
+- Open the window in a `try` block. Closing it stops the servers and fails the test if the interface threw an exception.
+
+The helper uses only JavaFX and JUnit. [TestFX](https://github.com/TestFX/TestFX) adds mouse and keyboard control, but
+these tests do not need it, and it would be another dependency to keep compatible with JavaFX and JUnit.
 
 ## Change texts
 

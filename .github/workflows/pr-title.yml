@@ -1,0 +1,57 @@
+name: 🏷️ PR Title
+
+on:
+  pull_request:
+    # `synchronize` is needed because a required check must run on the latest commit
+    types: [ opened, edited, reopened, synchronize ]
+    branches: [ main, develop ]
+
+permissions:
+  # Required to read the state of auto-merge
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    # The repository rules can refer to this name; renaming it would block every pull request
+    name: Check pull request title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the Conventional Commits format
+        # Keep the types in sync with docs/releasing.md and changelog-sections in release-please-config.json
+        run: |
+          types='feat|fix|build|refactor|docs|test|ci|chore|style'
+          pattern="^($types)(\([^()]+\))?!?: [^[:space:]]"
+          if [[ "$PR_TITLE" =~ $pattern ]]; then
+            echo "The title is valid."
+          else
+            echo "::error::The pull request title must look like 'fix: keep the console open after a restart'. Allowed types: ${types//|/, }. See docs/releasing.md."
+            exit 1
+          fi
+        env:
+          # The title is untrusted: never insert it into the script with an expression
+          PR_TITLE: ${{ github.event.pull_request.title }}
+
+      # Passing this check can start the merge, so it must not pass while auto-merge still has an old title.
+      # The Auto Merge workflow updates that title after an edit
+      - name: Check that auto-merge uses this title
+        run: |
+          for attempt in {1..30}; do
+            subject=$(gh pr view "$PR_URL" --json autoMergeRequest \
+              --jq '.autoMergeRequest | select(.mergeMethod == "SQUASH") | .commitHeadline // empty')
+            if [ -z "$subject" ] || [ "$subject" = "$PR_TITLE (#$PR_NUMBER)" ]; then
+              echo "Auto-merge is off or uses this title."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Auto-merge would use a different title. Disable auto-merge, approve the pull request again, and run this check again."
+          exit 1
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ github.token }}

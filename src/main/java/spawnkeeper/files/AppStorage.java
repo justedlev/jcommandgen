@@ -3,13 +3,20 @@ package spawnkeeper.files;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
+import spawnkeeper.model.BackupSchedule;
 import spawnkeeper.model.ServerProfile;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -21,38 +28,54 @@ import java.util.function.UnaryOperator;
  * <p>The portable version keeps everything in its own folder. Paths inside that folder are saved relative to it, so
  * they stay correct when the folder is moved.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AppStorage {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     /** Set by {@code packaging/build-installer.sh} to the application folder, only in the portable version. */
     private static final String PORTABLE_PROPERTY = "spawnkeeper.portable";
     private static final String SERVERS = "servers.json";
+    /** Separate from the servers, so that an older version, which does not know these settings, keeps them. */
+    private static final String BACKUPS = "backups.json";
     private static final String SETTINGS = "settings.json";
+    private static final String LOCK = "spawnkeeper.lock";
 
     /**
-     * @param language  language tag, for example {@code en}
-     * @param shortcuts changed keyboard shortcuts by menu item
+     * @param language      language tag, for example {@code en}
+     * @param shortcuts     changed keyboard shortcuts by menu item
+     * @param checkReleases whether to look for a newer version of the application at the start
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Settings(String language, Map<String, String> shortcuts) {
+    public record Settings(String language, Map<String, String> shortcuts, Boolean checkReleases) {
 
         public Settings {
-            // Files from versions without shortcuts do not contain them.
+            // Files from older versions do not contain all values.
             shortcuts = shortcuts == null ? Map.of() : Map.copyOf(shortcuts);
+            checkReleases = checkReleases == null || checkReleases;
+        }
+
+        public Settings withLanguage(String language) {
+            return new Settings(language, shortcuts, checkReleases);
+        }
+
+        public Settings withShortcuts(Map<String, String> shortcuts) {
+            return new Settings(language, shortcuts, checkReleases);
+        }
+
+        public Settings withCheckReleases(boolean checkReleases) {
+            return new Settings(language, shortcuts, checkReleases);
         }
 
     }
 
     private final Path directory;
+    /** Where new servers are created unless the user chooses another place. */
+    @Getter
     private final Path serversDirectory;
     /** The folder of the portable version, or null if the application is installed. */
     private final Path portableRoot;
-
-    private AppStorage(Path directory, Path serversDirectory, Path portableRoot) {
-        this.directory = directory;
-        this.serversDirectory = serversDirectory;
-        this.portableRoot = portableRoot;
-    }
+    /** Kept for as long as this object exists, because an unreachable channel is closed and loses its lock. */
+    private FileChannel lockChannel;
 
     /** The storage for this copy of the application: its own folder if it is portable, or the home folder. */
     public static AppStorage create() {
@@ -69,9 +92,21 @@ public final class AppStorage {
         return new AppStorage(root.resolve("data"), root.resolve("servers"), root);
     }
 
-    /** Where new servers are created unless the user chooses another place. */
-    public Path serversDirectory() {
-        return serversDirectory;
+    /** Where {@link AppLog} writes its files. */
+    public Path logDirectory() {
+        return directory;
+    }
+
+    /** Where the user can change the technical settings. The file does not exist unless the user creates it. */
+    public Path configurationFile() {
+        return directory.resolve(Configuration.FILE);
+    }
+
+    /** Folders that hold more than one server. Neither they nor the folders around them can be deleted as a server. */
+    public List<Path> protectedFolders() {
+        Path home = portableRoot == null ? directory.getParent() : Path.of(System.getProperty("user.home"));
+        return List.of(directory, serversDirectory, portableRoot == null ? home : portableRoot, home,
+                home.resolve("Desktop"), home.resolve("Documents"), home.resolve("Downloads"));
     }
 
     /** Fails if the portable version is in a folder where it cannot save anything. */
@@ -85,6 +120,35 @@ public final class AppStorage {
             Files.delete(Files.createTempFile(directory, "check", ".tmp"));
         } catch (IOException e) {
             throw new UserException("error.portable.read-only", portableRoot);
+        }
+    }
+
+    /**
+     * Reserves the data for this copy of the application until its process ends. Call it once, before reading any data.
+     *
+     * <p>The operating system releases the lock, also after a crash. The file itself stays: if it were deleted, two
+     * copies could lock different files with the same name.
+     *
+     * @throws UserException if another copy uses the data, or if the lock file cannot be created
+     */
+    public void lock() throws UserException {
+        FileChannel channel;
+        try {
+            Files.createDirectories(directory);
+            channel = FileChannel.open(directory.resolve(LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        } catch (IOException e) {
+            throw new UserException("error.data.read-only", directory);
+        }
+        lockChannel = channel;
+        boolean locked;
+        try {
+            locked = channel.tryLock() != null;
+        } catch (IOException e) {
+            // Some network drives do not support locks. Refusing to start there would lock users out of their servers.
+            locked = true;
+        }
+        if (!locked) {
+            throw new UserException("error.already-open", directory);
         }
     }
 
@@ -102,6 +166,17 @@ public final class AppStorage {
     public void saveServers(List<ServerProfile> servers) throws IOException {
         write(SERVERS, portableRoot == null ? servers : servers.stream()
                 .map(server -> withPaths(server, this::toPortable)).toList());
+    }
+
+    /** Returns the settings of the automatic backups by server ID. Servers without an entry have none. */
+    public Map<String, BackupSchedule> loadBackupSchedules() throws IOException {
+        Path file = directory.resolve(BACKUPS);
+        return Files.exists(file) ? MAPPER.readValue(file.toFile(), new TypeReference<>() {
+        }) : Map.of();
+    }
+
+    public void saveBackupSchedules(Map<String, BackupSchedule> schedules) throws IOException {
+        write(BACKUPS, schedules);
     }
 
     private static ServerProfile withPaths(ServerProfile server, UnaryOperator<String> change) {
@@ -125,7 +200,7 @@ public final class AppStorage {
         Path file = directory.resolve(SETTINGS);
         return Files.exists(file)
                 ? MAPPER.readValue(file.toFile(), Settings.class)
-                : new Settings(Locale.getDefault().toLanguageTag(), Map.of());
+                : new Settings(Locale.getDefault().toLanguageTag(), Map.of(), true);
     }
 
     public void saveSettings(Settings settings) throws IOException {

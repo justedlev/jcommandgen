@@ -44,14 +44,15 @@ case "$type" in
 esac
 
 if [ "$type" = zip ] || [ "$type" = tar.gz ]; then
-    # The launcher replaces $ROOTDIR with the folder it is in. Without the second option, JavaFX unpacks its native
-    # libraries to the home folder.
+    # The launcher replaces $ROOTDIR with the folder it is in. Without the other options, JavaFX and
+    # JNA unpack their native libraries outside this folder.
     # shellcheck disable=SC2016
     options+=(
         --type app-image
         --dest target/portable
         --java-options '-Dspawnkeeper.portable=$ROOTDIR'
         --java-options '-Djavafx.cachedir=$ROOTDIR/cache'
+        --java-options '-Djna.tmpdir=$ROOTDIR/cache'
     )
 elif [ "$type" = exe ]; then
     # The upgrade UUID must never change: Windows uses it to replace the previous version.

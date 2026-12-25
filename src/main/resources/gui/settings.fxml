@@ -12,7 +12,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<MFXScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<MFXScrollPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="spawnkeeper.ui.SettingsController" fitToWidth="true">
     <VBox styleClass="page" spacing="16">
         <VBox styleClass="card" maxWidth="820">
@@ -35,6 +35,11 @@
                 <Label text="%settings.java" GridPane.rowIndex="5"/>
                 <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="java" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
                 <MFXButton text="%action.browse" onAction="#chooseJava" GridPane.columnIndex="2" GridPane.rowIndex="5"/>
+                <Label text="%settings.arguments.java" GridPane.rowIndex="6"/>
+                <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="javaArguments" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+                <Label text="%settings.arguments.server" GridPane.rowIndex="7"/>
+                <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="serverArguments" GridPane.columnIndex="1" GridPane.rowIndex="7"/>
+                <Label text="%settings.arguments.hint" styleClass="muted" wrapText="true" minHeight="-Infinity" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
             </GridPane>
         </VBox>
         <VBox styleClass="card" spacing="6" maxWidth="820">

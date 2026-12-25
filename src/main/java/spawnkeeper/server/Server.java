@@ -1,39 +1,54 @@
 package spawnkeeper.server;
 
+import lombok.Getter;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.model.ServerProfile;
 
 import java.io.IOException;
+import java.util.concurrent.Callable;
 
 /** A managed server: its saved profile and its process. */
+@Getter
 public final class Server {
 
-    private final ServerProcess process = new ServerProcess();
+    private final Configuration configuration;
+    private final ServerProcess process;
     private volatile ServerProfile profile;
+    private final AutomaticBackups automaticBackups = new AutomaticBackups();
 
-    Server(ServerProfile profile) {
+    Server(ServerProfile profile, Configuration configuration) {
         this.profile = profile;
-    }
-
-    public ServerProfile profile() {
-        return profile;
+        this.configuration = configuration;
+        process = new ServerProcess(configuration);
     }
 
     void setProfile(ServerProfile profile) {
         this.profile = profile;
     }
 
-    public ServerProcess process() {
-        return process;
-    }
-
     public void start() throws UserException, IOException {
         process.start(profile);
     }
 
-    /** Whether the world files are being backed up or restored. */
+    /** Whether the server's files are being backed up, restored, or deleted. */
     public boolean isBusy() {
         return process.isReserved();
+    }
+
+    /** Changes files of the stopped server. Meanwhile it is busy: it cannot be started, removed, or backed up. */
+    public <T> T whileStopped(Callable<T> work) throws Exception {
+        synchronized (process) {
+            if (process.state().isActive()) {
+                throw new UserException("error.server.running");
+            }
+            process.reserve(true);
+        }
+        try {
+            return work.call();
+        } finally {
+            process.release();
+        }
     }
 
     public void restart() {

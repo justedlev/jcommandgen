@@ -8,10 +8,14 @@ A desktop manager for Minecraft servers, for Windows and Linux.
 
 ![Spawnkeeper with a running server, its console, and the players online](docs/images/console.png)
 
-- **Several servers in one list.** Download an official server from Mojang, or add one you already have.
+- **Several servers in one list.** Download a Vanilla, Paper, or Fabric server, or add one you already have.
 - **Live console.** Start, stop, and restart servers, send commands, and restart automatically after a crash.
 - **Players.** See who is online, and kick, ban, or promote them.
+- **Resource usage.** See the CPU and memory a server uses, and the network traffic of the computer.
 - **Settings without text files.** Edit `server.properties`, memory limits, and the Java version of each server.
+- **Mods.** Find mods on Modrinth and install them on a Fabric server, with the mods they need. Copy the
+  ones that players need to your own game.
+- **Mods from your client.** Copy the mods that the server needs too from the Minecraft client you play with.
 - **World backups.** Back up while the server is running, and restore a world when you need it.
 - **Start scripts.** Create a `.cmd` or `.sh` file that runs a server without Spawnkeeper.
 - **English and Russian.**
@@ -40,7 +44,7 @@ If there is no release for your system yet, run Spawnkeeper from source.
 
 ## Run from source
 
-You need JDK 17 or later. The first build downloads Maven. On Windows, use `mvnw.cmd` instead of `./mvnw`.
+You need JDK 25 or later. The first build downloads Maven. On Windows, use `mvnw.cmd` instead of `./mvnw`.
 
 <!-- x-release-please-start-version -->
 ```bash

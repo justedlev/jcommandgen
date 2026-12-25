@@ -2,11 +2,13 @@ package spawnkeeper.ui;
 
 import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.materialfx.controls.MFXPasswordField;
+import io.github.palexdev.materialfx.controls.MFXScrollPane;
 import io.github.palexdev.materialfx.controls.MFXTextField;
 import io.github.palexdev.materialfx.controls.MFXToggleButton;
 import io.github.palexdev.materialfx.enums.FloatMode;
 import javafx.beans.property.Property;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
@@ -15,7 +17,10 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import spawnkeeper.UserException;
 import spawnkeeper.files.PropertiesFile;
+import spawnkeeper.files.PropertyRules;
+import spawnkeeper.files.ServerLayout;
 import spawnkeeper.server.Server;
 
 import java.io.IOException;
@@ -25,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 
@@ -54,6 +60,8 @@ public class PropertiesController {
     private final UiContext context;
     private final Texts texts;
     private final Map<String, String> changes = new LinkedHashMap<>();
+    /** The editor of each setting, followed by an explanation if its value is wrong. */
+    private final Map<String, VBox> cells = new LinkedHashMap<>();
     private Server server;
     private Consumer<Map<String, String>> onLoaded = values -> { };
 
@@ -61,6 +69,7 @@ public class PropertiesController {
     @FXML private Label status;
     @FXML private MFXButton saveButton;
     @FXML private Label newFileHint;
+    @FXML private MFXScrollPane scroll;
     @FXML private VBox rows;
 
     public PropertiesController(UiContext context) {
@@ -96,6 +105,7 @@ public class PropertiesController {
     void reload() {
         changes.clear();
         rows.getChildren().clear();
+        cells.clear();
         Map<String, String> values;
         try {
             values = PropertiesFile.read(file());
@@ -126,8 +136,12 @@ public class PropertiesController {
 
     @FXML
     void save() {
+        Optional<Map<String, String>> checked = check();
+        if (checked.isEmpty()) {
+            return;
+        }
         try {
-            PropertiesFile.update(file(), changes);
+            PropertiesFile.update(file(), checked.get());
             boolean active = server.process().state().isActive();
             reload();
             status.setText(texts.get(active ? "properties.saved.restart" : "properties.saved"));
@@ -136,8 +150,65 @@ public class PropertiesController {
         }
     }
 
+    /**
+     * Returns the values to save, or marks the wrong ones and returns nothing. Only changed settings are checked, so a
+     * value that was already wrong in the file does not prevent saving the others.
+     */
+    private Optional<Map<String, String>> check() {
+        Map<String, String> checked = new LinkedHashMap<>();
+        VBox firstWrong = null;
+        for (Map.Entry<String, VBox> cell : cells.entrySet()) {
+            String key = cell.getKey();
+            if (!changes.containsKey(key)) {
+                continue;
+            }
+            clearError(key);
+            try {
+                checked.put(key, PropertyRules.check(key, changes.get(key)));
+            } catch (UserException e) {
+                showError(cell.getValue(), texts.describe(e));
+                firstWrong = firstWrong == null ? cell.getValue() : firstWrong;
+            }
+        }
+        if (firstWrong == null) {
+            return Optional.of(checked);
+        }
+        status.setText(texts.get("properties.invalid"));
+        // The filter could hide the wrong setting.
+        filter.clear();
+        scrollTo(firstWrong);
+        firstWrong.getChildren().get(0).requestFocus();
+        return Optional.empty();
+    }
+
+    private void showError(VBox cell, String text) {
+        Label error = new Label(text);
+        error.getStyleClass().add("field-error");
+        error.setWrapText(true);
+        cell.getChildren().get(0).getStyleClass().add("invalid");
+        cell.getChildren().add(error);
+    }
+
+    private void clearError(String key) {
+        VBox cell = cells.get(key);
+        cell.getChildren().get(0).getStyleClass().remove("invalid");
+        cell.getChildren().remove(1, cell.getChildren().size());
+    }
+
+    private void scrollTo(Node node) {
+        scroll.applyCss();
+        scroll.layout();
+        Bounds target = rows.sceneToLocal(node.localToScene(node.getBoundsInLocal()));
+        double visible = scroll.getViewportBounds().getHeight();
+        double hidden = rows.getHeight() - visible;
+        double top = scroll.getVvalue() * hidden;
+        if (hidden > 0 && (target.getMinY() < top || target.getMaxY() > top + visible)) {
+            scroll.setVvalue(Math.max(0, Math.min(1, (target.getCenterY() - visible / 2) / hidden)));
+        }
+    }
+
     private Path file() {
-        return server.profile().directoryPath().resolve("server.properties");
+        return ServerLayout.properties(server.profile().directoryPath());
     }
 
     private VBox section(String key) {
@@ -158,8 +229,11 @@ public class PropertiesController {
         labels.setMinWidth(330);
         labels.setAlignment(Pos.CENTER_LEFT);
         Control editor = editor(key, value);
-        HBox.setHgrow(editor, Priority.ALWAYS);
-        HBox row = new HBox(12, labels, editor);
+        VBox cell = new VBox(4, editor);
+        cell.setAlignment(Pos.CENTER_LEFT);
+        cells.put(key, cell);
+        HBox.setHgrow(cell, Priority.ALWAYS);
+        HBox row = new HBox(12, labels, cell);
         row.setAlignment(Pos.CENTER_LEFT);
         row.setUserData((key + " " + (title == null ? "" : title)).toLowerCase(Locale.ROOT));
         row.managedProperty().bind(row.visibleProperty());
@@ -189,6 +263,7 @@ public class PropertiesController {
     private Control track(Control control, Property<?> property, String key, String original) {
         control.setAccessibleText(key);
         property.addListener((observable, old, value) -> {
+            clearError(key);
             if (value == null || value.toString().equals(original)) {
                 changes.remove(key);
             } else {

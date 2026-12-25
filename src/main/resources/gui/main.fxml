@@ -2,6 +2,9 @@
 
 <?import io.github.palexdev.materialfx.controls.MFXButton?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.CheckMenuItem?>
+<?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.Menu?>
@@ -14,16 +17,20 @@
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.HeaderBar?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="spawnkeeper.ui.MainController" stylesheets="@style.css">
-    <left>
-        <VBox styleClass="sidebar" prefWidth="270" minWidth="270">
-            <HBox styleClass="brand" alignment="CENTER_LEFT" spacing="10">
+    <top>
+        <HeaderBar styleClass="title-bar">
+            <left>
                 <MenuButton fx:id="appMenu" styleClass="menu-button, app-menu" accessibleText="%menu.title" minWidth="-Infinity">
+                    <HeaderBar.margin><Insets top="2" bottom="2" left="8"/></HeaderBar.margin>
                     <tooltip><Tooltip text="%menu.title"/></tooltip>
                     <graphic><MFXFontIcon description="fas-bars" size="16"/></graphic>
                     <items>
@@ -56,10 +63,12 @@
                             <MenuItem fx:id="killItem" id="kill" text="%action.kill" onAction="#kill"/>
                             <SeparatorMenuItem/>
                             <MenuItem fx:id="backupItem" id="backUp" text="%backups.create" onAction="#backUp"/>
+                            <MenuItem fx:id="addModsItem" id="addMods" text="%mods.add" onAction="#addMods"/>
                             <MenuItem id="createScript" text="%settings.script" onAction="#createScript"/>
                             <MenuItem id="openFolder" text="%action.folder" onAction="#openFolder"/>
                             <SeparatorMenuItem/>
                             <MenuItem fx:id="removeItem" id="removeServer" text="%settings.remove" onAction="#removeServer"/>
+                            <MenuItem fx:id="deleteItem" id="deleteServer" text="%delete.menu" onAction="#deleteServer"/>
                         </Menu>
                         <Menu text="%menu.window">
                             <MenuItem id="minimize" text="%window.minimize" onAction="#minimize"/>
@@ -71,6 +80,7 @@
                             <MenuItem id="openGuide" text="%help.guide" onAction="#openGuide"/>
                             <MenuItem id="showShortcuts" text="%help.shortcuts" accelerator="F1" onAction="#showShortcuts"/>
                             <MenuItem id="openReleases" text="%help.releases" onAction="#openReleases"/>
+                            <CheckMenuItem fx:id="checkReleasesItem" id="checkReleases" text="%help.check-releases" onAction="#changeReleaseCheck"/>
                             <MenuItem id="reportProblem" text="%help.report" onAction="#reportProblem"/>
                             <SeparatorMenuItem/>
                             <MenuItem id="showThirdParty" text="%help.third-party" onAction="#showThirdParty"/>
@@ -78,6 +88,12 @@
                         </Menu>
                     </items>
                 </MenuButton>
+            </left>
+        </HeaderBar>
+    </top>
+    <left>
+        <VBox styleClass="sidebar" prefWidth="270" minWidth="270">
+            <HBox styleClass="brand" alignment="CENTER_LEFT" spacing="10">
                 <ImageView fitWidth="38" fitHeight="38"><Image url="@assets/icon.png" requestedWidth="76" requestedHeight="76" smooth="true"/></ImageView>
                 <VBox>
                     <Label text="Spawnkeeper" styleClass="brand-name"/>
@@ -85,6 +101,7 @@
                 </VBox>
             </HBox>
             <ListView fx:id="serverList" VBox.vgrow="ALWAYS"/>
+            <Hyperlink fx:id="newVersionLink" onAction="#openNewVersion" maxWidth="Infinity" alignment="CENTER"/>
             <MFXButton text="%sidebar.create" onAction="#createServer" maxWidth="Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-plus" size="14"/></graphic></MFXButton>
             <MFXButton text="%sidebar.import" onAction="#importServer" maxWidth="Infinity"><graphic><MFXFontIcon description="fas-file-import" size="14"/></graphic></MFXButton>
         </VBox>
@@ -106,10 +123,10 @@
                         <Label fx:id="serverName" styleClass="title" minWidth="0"/>
                         <Label fx:id="stateLabel" styleClass="pill" minWidth="-Infinity"/>
                     </HBox>
-                    <MFXButton fx:id="startButton" text="%action.start" onAction="#start" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-play" size="14"/></graphic></MFXButton>
-                    <MFXButton fx:id="stopButton" text="%action.stop" onAction="#stop" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-stop" size="14"/></graphic></MFXButton>
-                    <MFXButton fx:id="restartButton" text="%action.restart" onAction="#restart" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-rotate-right" size="14"/></graphic></MFXButton>
-                    <MFXButton fx:id="killButton" text="%action.kill" onAction="#kill" minWidth="-Infinity" styleClass="button, mfx-button, danger"><graphic><MFXFontIcon description="fas-power-off" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="startButton" text="" accessibleText="%action.start" onAction="#start" minWidth="-Infinity" styleClass="button, mfx-button, primary"><tooltip><Tooltip text="%action.start"/></tooltip><graphic><MFXFontIcon description="fas-play" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="stopButton" text="" accessibleText="%action.stop" onAction="#stop" minWidth="-Infinity"><tooltip><Tooltip text="%action.stop"/></tooltip><graphic><MFXFontIcon description="fas-stop" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="restartButton" text="" accessibleText="%action.restart" onAction="#restart" minWidth="-Infinity"><tooltip><Tooltip text="%action.restart"/></tooltip><graphic><MFXFontIcon description="fas-rotate-right" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="killButton" text="" accessibleText="%action.kill" onAction="#kill" minWidth="-Infinity" styleClass="button, mfx-button, danger"><tooltip><Tooltip text="%action.kill"/></tooltip><graphic><MFXFontIcon description="fas-power-off" size="14"/></graphic></MFXButton>
                     <MFXButton text="" accessibleText="%action.folder" onAction="#openFolder" minWidth="-Infinity"><tooltip><Tooltip text="%action.folder"/></tooltip><graphic><MFXFontIcon description="fas-folder-open" size="14"/></graphic></MFXButton>
                 </HBox>
                 <HBox styleClass="stats" spacing="12">
@@ -122,19 +139,39 @@
                         <VBox><Label text="%overview.uptime" styleClass="caption"/><Label fx:id="uptimeValue" styleClass="stat-value"/></VBox>
                     </HBox>
                     <HBox styleClass="card, stat" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
-                        <MFXFontIcon description="fas-memory" size="18"/>
-                        <VBox><Label text="%overview.memory" styleClass="caption"/><Label fx:id="memoryValue" styleClass="stat-value"/></VBox>
-                    </HBox>
-                    <HBox styleClass="card, stat" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
                         <MFXFontIcon description="fas-network-wired" size="18"/>
                         <VBox><Label text="%overview.port" styleClass="caption"/><Label fx:id="portValue" styleClass="stat-value"/></VBox>
                     </HBox>
                 </HBox>
+                <!-- The columns have fixed shares, so the cards keep their size while the values change. -->
+                <GridPane styleClass="stats" hgap="12">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="22"/>
+                        <ColumnConstraints percentWidth="37"/>
+                        <ColumnConstraints percentWidth="41"/>
+                    </columnConstraints>
+                    <HBox styleClass="card, stat" alignment="CENTER_LEFT" spacing="12">
+                        <MFXFontIcon description="fas-microchip" size="18"/>
+                        <VBox><Label text="%overview.cpu" styleClass="caption"/><Label fx:id="cpuValue" styleClass="stat-value"/></VBox>
+                    </HBox>
+                    <HBox styleClass="card, stat" alignment="CENTER_LEFT" spacing="12" GridPane.columnIndex="1">
+                        <MFXFontIcon description="fas-memory" size="18"/>
+                        <VBox><Label text="%overview.memory" styleClass="caption"/><Label fx:id="memoryValue" styleClass="stat-value"/></VBox>
+                    </HBox>
+                    <VBox styleClass="card, stat" alignment="CENTER_LEFT" GridPane.columnIndex="2">
+                        <Label text="%overview.network" styleClass="caption"/>
+                        <HBox spacing="12">
+                            <Label fx:id="downloadValue" styleClass="stat-value"><tooltip><Tooltip text="%overview.download"/></tooltip><graphic><MFXFontIcon description="fas-arrow-down" size="13"/></graphic></Label>
+                            <Label fx:id="uploadValue" styleClass="stat-value"><tooltip><Tooltip text="%overview.upload"/></tooltip><graphic><MFXFontIcon description="fas-arrow-up" size="13"/></graphic></Label>
+                        </HBox>
+                    </VBox>
+                </GridPane>
                 <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
                     <Tab fx:id="consoleTab" text="%tab.console"><graphic><MFXFontIcon description="fas-terminal" size="14"/></graphic><fx:include fx:id="console" source="console.fxml"/></Tab>
                     <Tab fx:id="propertiesTab" text="%tab.properties"><graphic><MFXFontIcon description="fas-earth-americas" size="14"/></graphic><fx:include fx:id="properties" source="properties.fxml"/></Tab>
                     <Tab fx:id="settingsTab" text="%tab.settings"><graphic><MFXFontIcon description="fas-sliders" size="14"/></graphic><fx:include fx:id="settings" source="settings.fxml"/></Tab>
                     <Tab fx:id="backupsTab" text="%tab.backups"><graphic><MFXFontIcon description="fas-box-archive" size="14"/></graphic><fx:include fx:id="backups" source="backups.fxml"/></Tab>
+                    <Tab fx:id="modsTab" text="%tab.mods"><graphic><MFXFontIcon description="fas-puzzle-piece" size="14"/></graphic><fx:include fx:id="mods" source="mods.fxml"/></Tab>
                 </TabPane>
             </VBox>
         </StackPane>

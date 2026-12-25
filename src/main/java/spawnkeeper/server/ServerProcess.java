@@ -1,6 +1,8 @@
 package spawnkeeper.server;
 
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
+import spawnkeeper.files.AppLog;
 import spawnkeeper.files.Eula;
 import spawnkeeper.model.ServerProfile;
 
@@ -13,25 +15,30 @@ import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.TreeSet;
 
 /** Runs a server and tracks its state from the process and its log. All methods are thread-safe. */
 public final class ServerProcess {
 
-    static final int MAX_AUTOMATIC_RESTARTS = 3;
-    private static final Duration STABLE_UPTIME = Duration.ofMinutes(10);
-
-    private final ConsoleLog log = new ConsoleLog();
+    private final Configuration configuration;
+    private final ConsoleLog log;
     private final TreeSet<String> players = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     private ServerState state = ServerState.STOPPED;
     private ServerProfile profile;
     private Process process;
     private Instant startedAt;
+    private ServerAddress address;
     private boolean restartRequested;
     private boolean reserved;
     private boolean saved;
     private boolean unsupportedJava;
     private int automaticRestarts;
+
+    ServerProcess(Configuration configuration) {
+        this.configuration = configuration;
+        log = new ConsoleLog(configuration.consoleLines());
+    }
 
     public ConsoleLog log() {
         return log;
@@ -45,8 +52,18 @@ public final class ServerProcess {
         return List.copyOf(players);
     }
 
+    /** The address the server was started with, or empty if it is not active. The file may have changed since. */
+    synchronized Optional<ServerAddress> address() {
+        return state.isActive() ? Optional.of(address) : Optional.empty();
+    }
+
     public synchronized Duration uptime() {
         return state.isActive() ? Duration.between(startedAt, Instant.now()) : Duration.ZERO;
+    }
+
+    /** The running process of the server, or empty if the server is not active. */
+    synchronized Optional<ProcessHandle> handle() {
+        return state.isActive() ? Optional.of(process.toHandle()) : Optional.empty();
     }
 
     /** Whether the last launch failed because the server needs a newer Java version. */
@@ -70,12 +87,12 @@ public final class ServerProcess {
         requestStop();
     }
 
-    /** Whether the world files are being backed up or restored. */
+    /** Whether the server's files are being backed up, restored, or deleted. */
     public synchronized boolean isReserved() {
         return reserved;
     }
 
-    /** Reserves the world files. Until {@link #release()}, no server process is launched. */
+    /** Reserves the server's files. Until {@link #release()}, no server process is launched. */
     synchronized void reserve(boolean onlyStopped) throws UserException {
         if (reserved) {
             throw new UserException("error.server.busy");
@@ -84,6 +101,15 @@ public final class ServerProcess {
             throw new UserException("error.backup.running");
         }
         reserved = true;
+    }
+
+    /** Reserves the world files of a running server. Returns false if it is not running or already reserved. */
+    synchronized boolean reserveRunning() {
+        if (reserved || state != ServerState.RUNNING) {
+            return false;
+        }
+        reserved = true;
+        return true;
     }
 
     /** Ends the reservation and performs a restart that was waiting for it. */
@@ -156,21 +182,24 @@ public final class ServerProcess {
         if (!Files.isRegularFile(newProfile.jarPath())) {
             throw new UserException("error.jar.missing", newProfile.jarPath());
         }
+        ServerAddress newAddress = ServerAddress.of(newProfile.directoryPath());
         if (!Eula.isAccepted(newProfile.directoryPath())) {
             throw new UserException("error.eula");
         }
-        Process started = new ProcessBuilder(LaunchCommand.of(newProfile))
+        List<String> command = LaunchCommand.of(newProfile);
+        Process started = new ProcessBuilder(command)
                 .directory(newProfile.directoryPath().toFile())
                 .redirectErrorStream(true)
                 .start();
         profile = newProfile;
         process = started;
+        address = newAddress;
         startedAt = Instant.now();
         restartRequested = false;
         unsupportedJava = false;
         players.clear();
         state = ServerState.STARTING;
-        log.add("[Spawnkeeper] " + String.join(" ", LaunchCommand.of(newProfile)));
+        log.add("[Spawnkeeper] " + String.join(" ", command));
         Thread reader = new Thread(() -> read(started), "server-output-" + newProfile.name());
         reader.setDaemon(true);
         reader.start();
@@ -198,7 +227,7 @@ public final class ServerProcess {
         if (state == ServerState.STARTING && LogEvents.isReady(line)) {
             state = ServerState.RUNNING;
         }
-        if (line.contains("UnsupportedClassVersionError")) {
+        if (LogEvents.needsNewerJava(line)) {
             unsupportedJava = true;
         }
         if (LogEvents.isSaved(line)) {
@@ -216,7 +245,7 @@ public final class ServerProcess {
 
     private synchronized void exited(int code) {
         boolean crashed = state != ServerState.STOPPING && code != 0;
-        boolean stable = uptime().compareTo(STABLE_UPTIME) > 0;
+        boolean stable = uptime().compareTo(configuration.stableUptime()) > 0;
         state = crashed ? ServerState.CRASHED : ServerState.STOPPED;
         players.clear();
         log.add("[Spawnkeeper] Exit code: " + code);
@@ -224,7 +253,7 @@ public final class ServerProcess {
 
         if (crashed && profile.autoRestart() && !unsupportedJava) {
             automaticRestarts = stable ? 1 : automaticRestarts + 1;
-            restartRequested = automaticRestarts <= MAX_AUTOMATIC_RESTARTS;
+            restartRequested = automaticRestarts <= configuration.automaticRestarts();
         }
         restartIfRequested();
     }
@@ -235,6 +264,7 @@ public final class ServerProcess {
             try {
                 launch(profile);
             } catch (UserException | IOException e) {
+                AppLog.error(e);
                 state = ServerState.CRASHED;
                 log.add("[Spawnkeeper] Restart failed: " + e.getMessage());
             }

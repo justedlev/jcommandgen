@@ -6,6 +6,7 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseEvent;
 
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -37,30 +38,29 @@ final class TextEditing {
         });
     }
 
-    /** The text field that the menu edits, or null. */
-    TextInputControl field() {
+    /** The text field that the menu edits, if there is one. */
+    Optional<TextInputControl> field() {
         Scene scene = menu.getScene();
         Node owner = scene.getFocusOwner();
         Node node = owner == menu ? previous : owner;
-        return node instanceof TextInputControl field && field.getScene() == scene && !field.isDisabled() ? field : null;
+        return node instanceof TextInputControl field && field.getScene() == scene && !field.isDisabled()
+                ? Optional.of(field) : Optional.empty();
     }
 
     boolean hasSelection() {
-        TextInputControl field = field();
-        return field != null && (field.isFocused() ? field.getSelection().getLength() > 0 : anchor != caret);
+        return field().filter(field -> field.isFocused() ? field.getSelection().getLength() > 0 : anchor != caret)
+                .isPresent();
     }
 
     /** Returns to the text field and edits it. Does nothing if no text field was in use. */
     void edit(Consumer<TextInputControl> action) {
-        TextInputControl field = field();
-        if (field == null) {
-            return;
-        }
-        if (menu.getScene().getFocusOwner() == menu) {
-            field.requestFocus();
-            field.selectRange(anchor, caret);
-        }
-        action.accept(field);
+        field().ifPresent(field -> {
+            if (menu.getScene().getFocusOwner() == menu) {
+                field.requestFocus();
+                field.selectRange(anchor, caret);
+            }
+            action.accept(field);
+        });
     }
 
     private void follow(Scene scene) {
