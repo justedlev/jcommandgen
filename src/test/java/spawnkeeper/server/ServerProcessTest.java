@@ -15,8 +15,10 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -43,7 +45,7 @@ class ServerProcessTest {
     private ServerProfile profile(boolean autoRestart) throws Exception {
         ServerProfile created = ServerProfile.create("Test", FakeServer.createJar(directory));
         return new ServerProfile(created.id(), created.name(), created.directory(), created.jarName(),
-                512, 512, "", false, false, autoRestart);
+                512, 512, "", "", "", false, false, autoRestart);
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {
@@ -158,7 +160,29 @@ class ServerProcessTest {
         Files.writeString(level, "new");
         WorldBackup.restore(server, backup);
         assertEquals("old", Files.readString(level));
-        assertEquals(1, Backups.list(directory).size());
+        assertEquals(Set.of(Backups.Kind.ARCHIVE, Backups.Kind.REPLACED_WORLD),
+                Backups.list(directory).stream().map(Backups.Backup::kind).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void deletesBackupsOfRunningServerButNotDuringOtherWork() throws Exception {
+        Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "world");
+        Path backup = WorldBackup.create(server);
+        server.process().reserve(false);
+        assertEquals("error.server.busy",
+                assertThrows(UserException.class, () -> WorldBackup.delete(server, backup)).key());
+        assertTrue(Files.exists(backup));
+        assertTrue(server.isBusy());
+        server.process().release();
+
+        server.start();
+        awaitState(ServerState.RUNNING);
+        WorldBackup.delete(server, backup);
+        assertFalse(Files.exists(backup));
+        assertFalse(server.isBusy());
+
+        assertThrows(UserException.class, () -> WorldBackup.delete(server, directory.resolve("world")));
+        assertFalse(server.isBusy());
     }
 
     @Test

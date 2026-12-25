@@ -8,6 +8,7 @@ import io.github.palexdev.materialfx.enums.FloatMode;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
@@ -45,7 +46,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
     private final MFXProgressBar progress = new MFXProgressBar();
     private final Label status = new Label();
     private final ButtonType createType;
-    private final Node createButton;
+    private final Button createButton;
     private List<Version> versions = List.of();
     private Future<?> work;
 
@@ -60,7 +61,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         getDialogPane().getButtonTypes().setAll(createType,
                 new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE));
         context.dialogs().style(this);
-        createButton = getDialogPane().lookupButton(createType);
+        createButton = (Button) getDialogPane().lookupButton(createType);
         createButton.getStyleClass().add("primary");
         createButton.addEventFilter(ActionEvent.ACTION, event -> {
             // The dialog stays open until the download finishes.
@@ -202,6 +203,12 @@ final class NewServerDialog extends Dialog<ServerProfile> {
 
     private void fail(Exception error) {
         setBusy(false, texts.describe(error));
+        // The button repeats the step that failed: loading the versions or downloading the server.
+        createButton.setText(texts.get("create.retry"));
+        if (isShowing()) {
+            // Make room for a message with several lines.
+            getDialogPane().getScene().getWindow().sizeToScene();
+        }
     }
 
     private void setBusy(boolean busy, String message) {
@@ -211,9 +218,8 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         for (Node node : List.of(name, version, snapshots, location, browse)) {
             node.setDisable(busy);
         }
-        if (createButton != null) {
-            createButton.setDisable(busy);
-        }
+        createButton.setDisable(busy);
+        createButton.setText(createType.getText());
     }
 
 }

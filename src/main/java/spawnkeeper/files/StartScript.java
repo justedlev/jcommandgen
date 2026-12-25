@@ -1,5 +1,6 @@
 package spawnkeeper.files;
 
+import spawnkeeper.UserException;
 import spawnkeeper.model.ServerProfile;
 import spawnkeeper.server.LaunchCommand;
 
@@ -17,7 +18,7 @@ public final class StartScript {
     private StartScript() {
     }
 
-    public static void write(ServerProfile profile, Path file) throws IOException {
+    public static void write(ServerProfile profile, Path file) throws UserException, IOException {
         boolean batch = file.getFileName().toString().toLowerCase(Locale.ROOT).matches(".*\\.(cmd|bat)");
         String content = batch ? batch(profile) : shell(profile);
         SafeFiles.write(file, content.getBytes(StandardCharsets.UTF_8));
@@ -27,23 +28,23 @@ public final class StartScript {
         }
     }
 
-    static String batch(ServerProfile profile) {
+    static String batch(ServerProfile profile) throws UserException {
         return lines(List.of(
                 "@echo off",
                 "chcp 65001 >nul",
                 "cd /d " + batchQuote(profile.directory()),
-                join(profile, StartScript::batchQuote),
+                join(profile, StartScript::batchArgument),
                 "pause"), "\r\n");
     }
 
-    static String shell(ServerProfile profile) {
+    static String shell(ServerProfile profile) throws UserException {
         return lines(List.of(
                 "#!/bin/sh",
                 "cd " + shellQuote(profile.directory()) + " || exit 1",
                 "exec " + join(profile, StartScript::shellQuote)), "\n");
     }
 
-    private static String join(ServerProfile profile, UnaryOperator<String> quote) {
+    private static String join(ServerProfile profile, UnaryOperator<String> quote) throws UserException {
         return LaunchCommand.of(profile).stream().map(quote).collect(Collectors.joining(" "));
     }
 
@@ -51,8 +52,15 @@ public final class StartScript {
         return String.join(separator, lines) + separator;
     }
 
+    private static String batchArgument(String value) {
+        // Java reads \" as a literal quote, so backslashes before the closing quote must be doubled.
+        String trailing = value.substring(value.replaceAll("\\\\+$", "").length());
+        return batchQuote(value + trailing);
+    }
+
     private static String batchQuote(String value) {
-        // Windows paths cannot contain quotes. A percent sign must be doubled inside a batch file.
+        // Neither Windows paths nor split arguments can contain quotes.
+        // A percent sign must be doubled inside a batch file.
         return '"' + value.replace("%", "%%") + '"';
     }
 
