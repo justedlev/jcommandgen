@@ -39,6 +39,14 @@ its own license. The "licenses" folder contains the license texts that the compo
   Used under the MIT License. Each jar file contains its license in META-INF.
   https://www.slf4j.org/
 
+* Vavr (vavr and vavr-match)
+  Used under the Apache License 2.0. See the LICENSE file.
+  https://github.com/vavr-io/vavr
+
+* JSpecify (jspecify)
+  Used under the Apache License 2.0. See the LICENSE file.
+  https://github.com/jspecify/jspecify
+
 * Font Awesome Free, the interface icons, included in MFXResources as fonts
   Copyright Fonticons, Inc.
   Used under the SIL Open Font License 1.1. See licenses/Font-Awesome.txt.

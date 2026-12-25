@@ -2,10 +2,12 @@ package spawnkeeper.mods.local;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.vavr.control.Try;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryIteratorException;
 import java.nio.file.DirectoryStream;
@@ -13,14 +15,16 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /** Finds Minecraft clients and reads which game they run. Never changes them. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ClientFolder {
 
     private static final String MODS = "mods";
@@ -34,40 +38,32 @@ public final class ClientFolder {
     private static final Pattern FORGE_LOG = Pattern.compile("--fml\\.(neoForge|forge)Version, ");
     private static final Pattern FORGE_LOG_MINECRAFT = Pattern.compile("--fml\\.mcVersion, ([^,\\]\\s]+)");
 
-    private ClientFolder() {
-    }
-
     /** The clients with mods in the usual places. */
     public static List<Path> suggestions() {
         return suggestions(Path.of(System.getProperty("user.home")), System.getenv());
     }
 
     static List<Path> suggestions(Path home, Map<String, String> environment) {
-        Set<Path> data = new LinkedHashSet<>();
-        addFolder(data, environment.get("APPDATA"));
-        addFolder(data, environment.get("XDG_DATA_HOME"));
-        data.add(home.resolve(".local/share"));
-        data.add(home.resolve(".var/app/org.prismlauncher.PrismLauncher/data"));
-
-        Set<Path> candidates = new LinkedHashSet<>();
-        data.forEach(folder -> candidates.add(folder.resolve(".minecraft")));
-        candidates.add(home.resolve(".minecraft"));
-        candidates.add(home.resolve(".var/app/com.mojang.Minecraft/.minecraft"));
-        for (Path folder : data) {
-            INSTANCES.forEach(instances -> candidates.addAll(children(folder.resolve(instances))));
-        }
-        candidates.addAll(children(home.resolve("curseforge/minecraft/Instances")));
-        candidates.addAll(children(home.resolve("Documents/curseforge/minecraft/Instances")));
-        return candidates.stream().filter(folder -> findMods(folder) != null).toList();
+        List<Path> data = Stream.of(folder(environment.get("APPDATA")), folder(environment.get("XDG_DATA_HOME")),
+                Optional.of(home.resolve(".local/share")),
+                Optional.of(home.resolve(".var/app/org.prismlauncher.PrismLauncher/data")))
+                .flatMap(Optional::stream).toList();
+        return Stream.of(
+                data.stream().map(folder -> folder.resolve(".minecraft")),
+                Stream.of(".minecraft", ".var/app/com.mojang.Minecraft/.minecraft").map(home::resolve),
+                data.stream().flatMap(folder -> INSTANCES.stream().map(folder::resolve))
+                        .flatMap(instances -> children(instances).stream()),
+                Stream.of("curseforge/minecraft/Instances", "Documents/curseforge/minecraft/Instances")
+                        .flatMap(instances -> children(home.resolve(instances)).stream()))
+                .flatMap(Function.identity()).distinct().filter(folder -> findMods(folder).isPresent()).toList();
     }
 
-    private static void addFolder(Set<Path> folders, String path) {
+    private static Optional<Path> folder(String path) {
         try {
-            if (path != null && !path.isBlank() && Path.of(path).isAbsolute()) {
-                folders.add(Path.of(path));
-            }
+            return Optional.ofNullable(path).filter(text -> !text.isBlank()).map(Path::of).filter(Path::isAbsolute);
         } catch (InvalidPathException e) {
             // Only a suggestion is lost.
+            return Optional.empty();
         }
     }
 
@@ -86,26 +82,17 @@ public final class ClientFolder {
 
     /** Accepts the game folder, the folder of a launcher instance around it, or the mods folder itself. */
     static Path modsDirectory(Path chosen) throws UserException {
-        Path mods = findMods(chosen);
-        if (mods == null) {
-            throw new UserException("error.mods.folder", chosen);
-        }
-        return mods;
+        return findMods(chosen).orElseThrow(() -> new UserException("error.mods.folder", chosen));
     }
 
-    /** Like {@link #modsDirectory}, but returns null if there is no mods folder. */
-    public static Path findMods(Path chosen) {
+    /** Like {@link #modsDirectory}, but returns nothing if there is no mods folder. */
+    public static Optional<Path> findMods(Path chosen) {
         Path name = chosen.getFileName();
         if (name != null && name.toString().equalsIgnoreCase(MODS) && Files.isDirectory(chosen)) {
-            return chosen;
+            return Optional.of(chosen);
         }
-        for (String game : List.of("", ".minecraft", "minecraft")) {
-            Path mods = chosen.resolve(game).resolve(MODS);
-            if (Files.isDirectory(mods)) {
-                return mods;
-            }
-        }
-        return null;
+        return Stream.of("", ".minecraft", "minecraft").map(game -> chosen.resolve(game).resolve(MODS))
+                .filter(Files::isDirectory).findFirst();
     }
 
     /** Reads the game version from the launcher's own files, or else from the log of the last start. */
@@ -163,12 +150,9 @@ public final class ClientFolder {
 
     private static JsonNode readJson(Path file) {
         ObjectMapper mapper = new ObjectMapper();
-        try {
-            return mapper.readTree(read(file, MAX_INSTANCE_FILE_SIZE));
-        } catch (IOException e) {
-            // Without this file, the version may still be in the log.
-            return mapper.createObjectNode();
-        }
+        // Without this file, the version may still be in the log.
+        return Try.of(() -> mapper.readTree(read(file, MAX_INSTANCE_FILE_SIZE)))
+                .recover(IOException.class, e -> mapper.createObjectNode()).get();
     }
 
     /** Returns the start of the file, or nothing if it cannot be read. */
@@ -176,11 +160,8 @@ public final class ClientFolder {
         if (!Files.isRegularFile(file)) {
             return new byte[0];
         }
-        try (InputStream input = Files.newInputStream(file)) {
-            return input.readNBytes(limit);
-        } catch (IOException e) {
-            return new byte[0];
-        }
+        return Try.withResources(() -> Files.newInputStream(file)).of(input -> input.readNBytes(limit))
+                .recover(IOException.class, e -> new byte[0]).get();
     }
 
 }

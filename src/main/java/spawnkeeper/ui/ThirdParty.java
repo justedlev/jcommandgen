@@ -38,7 +38,10 @@ final class ThirdParty {
             "com.github.oshi", new Component("OSHI", MIT, "https://github.com/oshi/oshi", null, List.of()),
             "net.java.dev.jna", new Component("Java Native Access (JNA)", APACHE,
                     "https://github.com/java-native-access/jna", null, List.of()),
-            "org.slf4j", new Component("SLF4J", MIT, "https://www.slf4j.org/", null, List.of()));
+            "org.slf4j", new Component("SLF4J", MIT, "https://www.slf4j.org/", null, List.of()),
+            "io.vavr", new Component("Vavr", APACHE, "https://github.com/vavr-io/vavr", null, List.of()),
+            "org.jspecify", new Component("JSpecify", APACHE, "https://github.com/jspecify/jspecify", null,
+                    List.of()));
 
     private static final List<Component> OTHER = List.of(
             new Component("Font Awesome Free", FONT, "https://fontawesome.com/",

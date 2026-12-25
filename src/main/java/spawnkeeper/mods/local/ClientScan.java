@@ -9,10 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -118,9 +116,10 @@ public record ClientScan(GameSetup client, GameSetup server, List<ModFile> mods,
 
     /** The only loader that can run all of these mods. */
     private static Loader commonLoader(List<ModFile> mods) {
-        Set<Loader> common = EnumSet.of(Loader.FABRIC, Loader.FORGE, Loader.NEOFORGE);
-        mods.stream().filter(mod -> !mod.loaders().isEmpty()).forEach(mod -> common.retainAll(mod.loaders()));
-        return common.size() == 1 ? common.iterator().next() : Loader.UNKNOWN;
+        List<Loader> common = Stream.of(Loader.FABRIC, Loader.FORGE, Loader.NEOFORGE)
+                .filter(loader -> mods.stream().map(ModFile::loaders)
+                        .allMatch(loaders -> loaders.isEmpty() || loaders.contains(loader))).toList();
+        return common.size() == 1 ? common.get(0) : Loader.UNKNOWN;
     }
 
 }

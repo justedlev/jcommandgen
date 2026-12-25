@@ -11,8 +11,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The description of a mod for one loader.
@@ -41,14 +44,12 @@ record ModMetadata(Loader loader, String name, String version, Side side, Set<St
 
     static ModMetadata fabric(byte[] content) throws IOException {
         JsonNode mod = JSON.readTree(content);
-        Set<String> ids = new LinkedHashSet<>();
-        addId(ids, mod.path("id").asText());
-        mod.path("provides").forEach(id -> addId(ids, id.asText()));
-        Set<String> dependencies = new LinkedHashSet<>();
-        mod.path("depends").fieldNames().forEachRemaining(id -> addId(dependencies, id));
-        dependencies.removeAll(BUILT_IN);
-        Set<String> bundled = new LinkedHashSet<>();
-        mod.path("jars").forEach(jar -> bundled.add(jar.path("file").asText()));
+        Set<String> ids = Stream.concat(Stream.of(mod.path("id")), mod.path("provides").valueStream())
+                .map(JsonNode::asText).filter(ModMetadata::isId).collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<String> dependencies = mod.path("depends").propertyStream().map(Map.Entry::getKey)
+                .filter(id -> isId(id) && !BUILT_IN.contains(id)).collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<String> bundled = mod.path("jars").valueStream().map(jar -> jar.path("file").asText())
+                .collect(Collectors.toSet());
         return new ModMetadata(Loader.FABRIC, clean(mod.path("name").asText()), clean(mod.path("version").asText()),
                 environment(mod.path("environment")), ids, dependencies, bundled);
     }
@@ -129,12 +130,9 @@ record ModMetadata(Loader loader, String name, String version, Side side, Set<St
             case "IGNORE_ALL_VERSION" -> hints.add(Side.CLIENT);
             default -> { }
         }
-        Set<String> platform = new LinkedHashSet<>();
-        for (JsonNode dependency : dependencies) {
-            if (PLATFORM.contains(dependency.path("modId").asText())) {
-                platform.add(side(dependency));
-            }
-        }
+        Set<String> platform = dependencies.valueStream()
+                .filter(dependency -> PLATFORM.contains(dependency.path("modId").asText()))
+                .map(ModMetadata::side).collect(Collectors.toSet());
         if (platform.equals(Set.of("CLIENT"))) {
             hints.add(Side.CLIENT);
         } else if (platform.equals(Set.of("SERVER"))) {
@@ -149,9 +147,13 @@ record ModMetadata(Loader loader, String name, String version, Side side, Set<St
     }
 
     private static void addId(Set<String> ids, String id) {
-        if (ID.matcher(id).matches()) {
+        if (isId(id)) {
             ids.add(id);
         }
+    }
+
+    private static boolean isId(String text) {
+        return ID.matcher(text).matches();
     }
 
     /** Keeps texts from mods from filling the window or breaking lines. */

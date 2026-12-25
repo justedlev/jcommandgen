@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.DoubleConsumer;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Copies the mods that players need from a server to a Minecraft client folder. */
 public final class ClientSync {
@@ -138,17 +139,9 @@ public final class ClientSync {
         if (real.startsWith(server.profile().directoryPath().toRealPath())) {
             throw new UserException("error.sync.server-folder");
         }
-        Path existing = ClientFolder.findMods(real);
-        if (existing != null) {
-            return existing;
-        }
         // Some launchers keep the game in a folder inside the one of the instance.
-        for (String game : List.of(".minecraft", "minecraft")) {
-            if (Files.isDirectory(real.resolve(game))) {
-                return real.resolve(game).resolve("mods");
-            }
-        }
-        return real.resolve("mods");
+        return ClientFolder.findMods(real).orElseGet(() -> Stream.of(".minecraft", "minecraft").map(real::resolve)
+                .filter(Files::isDirectory).findFirst().orElse(real).resolve("mods"));
     }
 
     /** Adds mods that are needed only in the game, so the server does not have them. */

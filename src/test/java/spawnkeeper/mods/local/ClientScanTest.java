@@ -231,6 +231,20 @@ class ClientScanTest {
     }
 
     @Test
+    void usesTheLogIfFilesOfTheLauncherAreDamaged() throws IOException {
+        write(client.resolve("minecraftinstance.json"), "{\"gameVersion\": ");
+        write(directory.resolve("mmc-pack.json"), "not JSON");
+        write(client.resolve("logs/latest.log"), "Loading Minecraft 1.20.1 with Fabric Loader 0.15.0");
+        assertEquals(new GameSetup(Loader.FABRIC, "1.20.1"), ClientFolder.setup(mods));
+    }
+
+    @Test
+    void ignoresInvalidFoldersInTheEnvironment() {
+        assertEquals(List.of(), ClientFolder.suggestions(directory.resolve("nobody"),
+                Map.of("APPDATA", "\0", "XDG_DATA_HOME", " ")));
+    }
+
+    @Test
     void findsClientFolders() throws Exception {
         Path home = directory.resolve("home");
         Path roaming = home.resolve("AppData/Roaming");
