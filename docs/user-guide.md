@@ -16,11 +16,27 @@
 ## Create a server
 
 1. Click **New server**.
-2. Enter a name and choose a version. Turn on **Show snapshots and old versions** to see all of them.
-3. Choose where to create it. Spawnkeeper makes a new folder there with the name of the server.
-4. Click **Download and create**.
+2. Enter a name and choose the server type:
+   - **Vanilla** is the official server from Mojang.
+   - **Paper** supports plugins. It comes from [PaperMC](https://papermc.io).
+   - **Fabric** supports mods. It comes from [FabricMC](https://fabricmc.net).
+3. Choose a version. At first, the list only has stable versions. To see others, turn on the switch below the list:
+   - For Vanilla and Fabric, it adds snapshots. For Vanilla, it also adds very old versions.
+   - For Paper, it adds versions that only have experimental builds, such as a Minecraft version that was just released.
+     Experimental builds can damage worlds, so make a backup first.
+4. Choose where to create it. Spawnkeeper makes a new folder there with the name of the server.
+5. Click **Download and create**.
 
-The server comes directly from Mojang, and Spawnkeeper checks that the file is not damaged.
+Spawnkeeper downloads the server directly from Mojang, PaperMC, or FabricMC. It compares Vanilla and Paper files with
+the checksum that their authors publish. For Paper, it chooses the newest stable build of the version.
+
+Fabric servers are different in two ways:
+
+- Fabric does not publish a checksum for the server file. Spawnkeeper only checks that the file is complete and is for
+  the version you chose.
+- The file is a small launcher. When you start the server for the first time, it downloads Minecraft from Mojang and the
+  Fabric libraries, so you need an internet connection. The first start can take longer.
+
 If there is no connection or the download stops, click **Try again**.
 
 If the version needs a newer Java than the one Spawnkeeper uses, a message tells you which one to install. Then choose

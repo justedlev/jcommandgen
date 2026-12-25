@@ -208,7 +208,7 @@ public final class ServerProcess {
         if (state == ServerState.STARTING && LogEvents.isReady(line)) {
             state = ServerState.RUNNING;
         }
-        if (line.contains("UnsupportedClassVersionError")) {
+        if (LogEvents.needsNewerJava(line)) {
             unsupportedJava = true;
         }
         if (LogEvents.isSaved(line)) {

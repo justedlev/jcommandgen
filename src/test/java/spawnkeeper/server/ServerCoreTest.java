@@ -319,4 +319,25 @@ class ServerCoreTest {
         assertEquals(key, assertThrows(UserException.class, profile::validate).key());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Caused by: java.lang.UnsupportedClassVersionError: net/minecraft/server/Main has been compiled by a more "
+                    + "recent version of the Java Runtime",
+            "Minecraft 26.1 and newer requires running the server with Java 25 or above. For information on how to "
+                    + "update Java, see https://docs.papermc.io/misc/java-install",
+            "\t - Mod 'Minecraft' (minecraft) 1.21.11 requires version 21 or later of 'OpenJDK 64-Bit Server VM' "
+                    + "(java), but only the wrong version is present: 17!"})
+    void recognizesOldJava(String line) {
+        assertTrue(LogEvents.needsNewerJava(line));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "[12:00:00 INFO]: <Steve> Minecraft 26.1 requires running the server with Java 25 or above.",
+            "[12:00:00] [Server thread/INFO]: <Steve>  - Mod 'Minecraft' (minecraft) 1 requires 2 of 'Java' (java), 3",
+            "\t- minecraft 1.21.11"})
+    void ignoresOtherMentionsOfJava(String line) {
+        assertFalse(LogEvents.needsNewerJava(line));
+    }
+
 }

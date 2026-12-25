@@ -60,7 +60,17 @@ times a second, so a server that logs a lot cannot slow the window down.
 
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
-**Downloads.** `VersionCatalog` stops a download when no data arrives for 30 seconds. It does not limit the total time,
+**Server sources.** Each service that provides servers has its own class, which implements `ServerSource`:
+
+- `VersionCatalog` uses Mojang's version manifest and checks the SHA-1 checksum.
+- `PaperCatalog` uses the [PaperMC downloads service](https://docs.papermc.io/misc/downloads-service/) and checks the
+  SHA-256 checksum. The service rejects requests whose `User-Agent` does not name the application and a contact address.
+- `FabricCatalog` uses [Fabric Meta](https://github.com/FabricMC/fabric-meta). The file is a launcher that starts with
+  `java -jar` like the other servers, and downloads Minecraft into `.fabric/server` on the first start. Fabric publishes
+  no checksum for it, so the class checks the archive and the Minecraft version inside. The needed Java version comes
+  from `VersionCatalog`.
+
+**Downloads.** All sources share `Downloader`. It stops a download when no data arrives for 30 seconds. It does not limit the total time,
 because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
