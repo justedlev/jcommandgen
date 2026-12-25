@@ -13,7 +13,7 @@
     <HBox spacing="8" alignment="CENTER_LEFT">
         <MFXTextField floatMode="DISABLED" maxWidth="Infinity" fx:id="filter" promptText="%properties.filter" HBox.hgrow="ALWAYS"/>
         <Label fx:id="status" styleClass="muted" minWidth="-Infinity"/>
-        <MFXButton text="%action.reload" onAction="#reload" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-arrows-rotate" size="14"/></graphic></MFXButton>
+        <MFXButton fx:id="reloadButton" text="%action.reload" onAction="#reload" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-arrows-rotate" size="14"/></graphic></MFXButton>
         <MFXButton fx:id="saveButton" text="%action.save" onAction="#save" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-floppy-disk" size="14"/></graphic></MFXButton>
     </HBox>
     <Label fx:id="newFileHint" text="%properties.new" styleClass="notice" wrapText="true" maxWidth="Infinity" minHeight="-Infinity"/>

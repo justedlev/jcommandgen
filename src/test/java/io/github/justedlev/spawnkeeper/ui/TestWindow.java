@@ -144,6 +144,17 @@ final class TestWindow implements AutoCloseable {
                 () -> property(key).anyMatch(field -> field.getText().equals(expected)));
     }
 
+    /** Reads from the field of a setting, or edits it like a user, which can be undone. */
+    <R> R withProperty(String key, Function<TextInputControl, R> action) throws Exception {
+        awaitTrue("There is no field for " + key, () -> property(key).findFirst().isPresent());
+        return onInterface(() -> action.apply(property(key).findFirst().orElseThrow()));
+    }
+
+    /** The filter hides fields without removing them. */
+    boolean isPropertyShown(String key) throws Exception {
+        return onInterface(() -> property(key).anyMatch(TestWindow::isTreeVisible));
+    }
+
     void selectTab(String id) throws Exception {
         read("tabs", TabPane.class, tabs -> {
             tabs.getSelectionModel().select(tabs.getTabs().stream()

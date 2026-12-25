@@ -110,6 +110,9 @@
 .mfx-text-field:focus-within, .combo-box:focused { -fx-border-color: -sk-grass; }
 .mfx-text-field.invalid, .mfx-text-field.invalid:focus-within { -fx-border-color: -sk-danger; }
 .mfx-text-field .text-field { -fx-highlight-fill: #4d8a2c; -fx-prompt-text-fill: #7f8977; }
+/* The standard text fields of the World & rules tab look the same. */
+.text-field.mfx-text-field { -fx-highlight-fill: #4d8a2c; -fx-highlight-text-fill: -sk-text; }
+.text-field.mfx-text-field:disabled > * { -fx-opacity: 0.4; }
 .mfx-text-field:disabled { -fx-opacity: 0.5; }
 
 .combo-box { -fx-padding: 4 4 4 4; }
