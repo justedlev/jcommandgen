@@ -200,6 +200,31 @@ class BackupSchedulerTest {
     }
 
     @Test
+    void skipsFoliaWithoutErrorAndWorksAgainWithAnotherServer() throws Exception {
+        FakeServer.createFoliaJar(directory);
+        // An error of the server that was in the folder before.
+        server.automaticBackups().setResult(
+                new AutomaticBackups.Result(clock.now, null, new UserException("error.backup.save")));
+        assertTrue(server.automaticBackups().hasProblem());
+        start();
+        for (int i = 0; i < 3; i++) {
+            checkAfter(Duration.ofHours(6));
+            assertNull(server.automaticBackups().result());
+        }
+        assertEquals(List.of(), backups());
+        assertEquals(SCHEDULE, server.automaticBackups().schedule());
+        assertFalse(server.process().log().readSince(0).lines().stream().anyMatch(line -> line.startsWith("> ")));
+
+        server.process().stop();
+        awaitInactive();
+        FakeServer.createJar(directory);
+        start();
+        check();
+        assertEquals(1, backups().size());
+        assertNull(failure());
+    }
+
+    @Test
     void remembersTheLastBackupAfterTheApplicationWasClosed() throws Exception {
         start();
         check();

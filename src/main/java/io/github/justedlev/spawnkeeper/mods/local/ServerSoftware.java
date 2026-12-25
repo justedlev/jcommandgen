@@ -47,6 +47,14 @@ public record ServerSoftware(String type, String minecraftVersion) {
         }
     }
 
+    /**
+     * Whether the server writes its world to disk and confirms it when it is asked to. Folia leaves out the command
+     * {@code save-all}, and nothing else replaces it. A server of an unknown type is assumed to have it.
+     */
+    public boolean savesOnRequest() {
+        return !type.equals(PAPER_TYPES.get("folia"));
+    }
+
     private static String text(ZipFile jar, String name) throws IOException {
         Optional<byte[]> content = Archives.read(jar, name);
         return new String(content.orElse(new byte[0]), StandardCharsets.ISO_8859_1);

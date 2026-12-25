@@ -18,6 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * useful ones. A backup that became due while the server or the application was not running is made once, as soon as the
  * server runs. This is the same for an interval and for set times: a backup at an unusual time is better than none, for
  * example if the computer is always off at the set time.
+ *
+ * <p>Servers that cannot be backed up while they run are skipped, because every attempt would fail.
  */
 @RequiredArgsConstructor
 public final class BackupScheduler {
@@ -50,7 +52,13 @@ public final class BackupScheduler {
             return;
         }
         Instant now = clock.instant();
-        if (server.isBusy() || server.process().state() != ServerState.RUNNING) {
+        boolean running = server.process().state() == ServerState.RUNNING;
+        boolean possible = server.process().savesOnRequest();
+        if (running && !possible) {
+            // It may come from another type of server that was in the same folder. No later backup would replace it.
+            automatic.setResult(null);
+        }
+        if (server.isBusy() || !running || !possible) {
             try {
                 updateLastAttempt(server, now);
             } catch (IOException e) {
