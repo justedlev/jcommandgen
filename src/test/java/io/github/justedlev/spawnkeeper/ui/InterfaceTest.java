@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.github.justedlev.spawnkeeper.files.AppStorage;
 import io.github.justedlev.spawnkeeper.files.Eula;
 import io.github.justedlev.spawnkeeper.files.PropertiesFile;
+import io.github.justedlev.spawnkeeper.model.BackupSchedule;
+import io.github.justedlev.spawnkeeper.model.BackupSchedule.Mode;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.server.FakeServer;
@@ -14,6 +16,8 @@ import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -38,8 +42,16 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -701,6 +713,69 @@ class InterfaceTest {
             window.click("stopButton");
             assertStopped(window, texts);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void choosesWhenBackupsAreMade(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First", "Second")) {
+            window.selectTab("backupsTab");
+            window.await("mode", ComboBox.class, box -> box.getValue() == Mode.OFF);
+            assertFalse(window.isShown("interval") || window.isShown("time") || window.isShown("days"));
+            assertTrue(window.isDisabled("keep"));
+            window.awaitText("next", "");
+
+            choose(window, "mode", Mode.INTERVAL);
+            choose(window, "interval", 6);
+            assertFalse(window.isShown("time") || window.isShown("days"));
+            assertEquals(new BackupSchedule(6, 10), savedSchedule());
+
+            choose(window, "mode", Mode.DAILY);
+            choose(window, "time", LocalTime.of(23, 30));
+            choose(window, "keep", 20);
+            assertFalse(window.isShown("interval") || window.isShown("days"));
+            BackupSchedule daily = savedSchedule();
+            assertEquals(BackupSchedule.daily(LocalTime.of(23, 30), 20, daily.since()), daily);
+            Instant planned = daily.nextAfter(daily.since(), ZoneId.systemDefault());
+            window.awaitText("next", texts.get("backups.auto.next",
+                    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(Locale.forLanguageTag(language))
+                            .format(planned.atZone(ZoneId.systemDefault()))));
+
+            choose(window, "mode", Mode.WEEKLY);
+            // At least one day must stay.
+            assertTrue(window.isDisabled("MONDAY"));
+            window.click("SATURDAY");
+            window.click("MONDAY");
+            assertTrue(window.isDisabled("SATURDAY"));
+            assertEquals(Set.of(DayOfWeek.SATURDAY), savedSchedule().days());
+
+            window.selectServer("Second");
+            window.await("mode", ComboBox.class, box -> box.getValue() == Mode.OFF);
+            window.selectServer("First");
+            window.await("mode", ComboBox.class, box -> box.getValue() == Mode.WEEKLY);
+            window.await("time", ComboBox.class, box -> LocalTime.of(23, 30).equals(box.getValue()));
+            window.await("SATURDAY", CheckBox.class, CheckBox::isSelected);
+            assertEquals(Set.of(DayOfWeek.SATURDAY), savedSchedule().days());
+
+            choose(window, "mode", Mode.OFF);
+            window.awaitText("next", "");
+            assertEquals(new BackupSchedule(0, 20), savedSchedule());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void choose(TestWindow window, String id, Object value) throws Exception {
+        window.await(id, ComboBox.class, box -> !box.isDisabled());
+        window.read(id, ComboBox.class, box -> {
+            assertTrue(box.getItems().contains(value));
+            box.setValue(value);
+            return null;
+        });
+    }
+
+    private BackupSchedule savedSchedule() throws Exception {
+        return AppStorage.inHome(home).loadBackupSchedules().get(savedServer().id());
     }
 
     private static void assertDashboard(TestWindow window, Texts texts) throws Exception {

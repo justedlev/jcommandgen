@@ -4,35 +4,58 @@ import io.github.justedlev.spawnkeeper.files.Backups;
 import io.github.justedlev.spawnkeeper.files.Backups.Backup;
 import io.github.justedlev.spawnkeeper.files.Backups.Kind;
 import io.github.justedlev.spawnkeeper.model.BackupSchedule;
+import io.github.justedlev.spawnkeeper.model.BackupSchedule.Mode;
 import io.github.justedlev.spawnkeeper.server.AutomaticBackups;
 import io.github.justedlev.spawnkeeper.server.Server;
+import io.github.justedlev.spawnkeeper.server.ServerState;
 import io.github.justedlev.spawnkeeper.server.WorldBackup;
 import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
+import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXML;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.time.ZoneId;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.time.format.TextStyle;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public class BackupsController {
 
-    private static final List<Integer> INTERVALS = List.of(0, 1, 2, 3, 6, 12, 24);
+    private static final List<Integer> INTERVALS = List.of(1, 2, 3, 6, 12, 24);
+    private static final int DEFAULT_INTERVAL = 24;
+    /** Every half hour of a day. */
+    private static final List<LocalTime> TIMES = IntStream.range(0, 48)
+            .mapToObj(half -> LocalTime.MIDNIGHT.plusMinutes(half * 30L)).toList();
     private static final List<Integer> KEEP = List.of(3, 5, 10, 20, 50, 100);
 
     private final UiContext context;
     private final Texts texts;
+    private final Locale locale;
+    private final Clock clock = Clock.systemDefaultZone();
+    private final Map<DayOfWeek, CheckBox> dayBoxes = new EnumMap<>(DayOfWeek.class);
     private Server server;
     private int refreshes;
     private boolean loading;
@@ -42,9 +65,12 @@ public class BackupsController {
     @FXML private MFXButton restoreButton;
     @FXML private MFXButton deleteButton;
     @FXML private Label status;
+    @FXML private ComboBox<Mode> mode;
     @FXML private ComboBox<Integer> interval;
+    @FXML private ComboBox<LocalTime> time;
+    @FXML private HBox days;
     @FXML private ComboBox<Integer> keep;
-    @FXML private Label progress;
+    @FXML private Label next;
     @FXML private Label problem;
     @FXML private Label total;
     @FXML private ListView<Backup> backups;
@@ -52,6 +78,7 @@ public class BackupsController {
     public BackupsController(UiContext context) {
         this.context = context;
         this.texts = context.texts();
+        locale = Locale.forLanguageTag(texts.language());
     }
 
     @FXML
@@ -68,37 +95,80 @@ public class BackupsController {
         });
         // The buttons must never act on a selection that has just changed or disappeared.
         backups.getSelectionModel().selectedItemProperty().addListener(selection -> refreshState());
-        interval.setConverter(new DisplayConverter<>(hours ->
-                hours == 0 ? texts.get("backups.auto.off") : texts.get("unit.hours", hours)));
+        mode.setConverter(new DisplayConverter<>(value -> texts.get("backups.auto.mode." + value)));
+        mode.getItems().setAll(Mode.values());
+        interval.setConverter(new DisplayConverter<>(hours -> texts.get("unit.hours", hours)));
+        time.setConverter(new DisplayConverter<>(
+                DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)::format));
         keep.setConverter(new DisplayConverter<>(Object::toString));
-        Stream.of(interval, keep).forEach(box -> box.valueProperty().addListener((observable, old, value) -> {
-            if (!loading) {
-                saveSchedule();
-            }
-        }));
-        problem.managedProperty().bind(problem.visibleProperty());
+        for (DayOfWeek day : DayOfWeek.values()) {
+            CheckBox box = new CheckBox(day.getDisplayName(TextStyle.SHORT_STANDALONE, locale));
+            box.setId(day.name());
+            box.setMinWidth(Region.USE_PREF_SIZE);
+            dayBoxes.put(day, box);
+            days.getChildren().add(box);
+        }
+        Stream.<ObservableValue<?>>concat(
+                        Stream.of(mode.valueProperty(), interval.valueProperty(), time.valueProperty()),
+                        dayBoxes.values().stream().map(CheckBox::selectedProperty))
+                .forEach(property -> property.addListener((observable, old, value) -> save(this::chosenSchedule)));
+        // The planned time stays the same, so a backup that was missed is still made.
+        keep.valueProperty().addListener((observable, old, value) ->
+                save(() -> server.automaticBackups().schedule().withKeep(value)));
+        Stream.of(interval, time, days, problem).forEach(node -> node.managedProperty().bind(node.visibleProperty()));
     }
-
 
     private void showSchedule() {
         BackupSchedule schedule = server.automaticBackups().schedule();
         loading = true;
-        select(interval, INTERVALS, schedule.intervalHours());
+        mode.setValue(schedule.mode());
+        select(interval, INTERVALS, schedule.mode() == Mode.INTERVAL ? schedule.intervalHours() : DEFAULT_INTERVAL);
+        select(time, TIMES, schedule.time() == null ? BackupSchedule.DEFAULT_TIME : schedule.time());
+        Set<DayOfWeek> chosen = schedule.days() == null ? BackupSchedule.DEFAULT_DAYS : schedule.days();
+        dayBoxes.forEach((day, box) -> box.setSelected(chosen.contains(day)));
         select(keep, KEEP, schedule.keep());
         loading = false;
-        keep.setDisable(!schedule.enabled());
+        showMode();
+    }
+
+    /** Shows only the controls that the chosen mode uses. */
+    private void showMode() {
+        Mode chosen = mode.getValue();
+        interval.setVisible(chosen == Mode.INTERVAL);
+        time.setVisible(chosen == Mode.DAILY || chosen == Mode.WEEKLY);
+        days.setVisible(chosen == Mode.WEEKLY);
+        keep.setDisable(chosen == Mode.OFF);
+        // At least one day must stay.
+        Set<DayOfWeek> selected = selectedDays();
+        dayBoxes.forEach((day, box) -> box.setDisable(selected.equals(Set.of(day))));
+    }
+
+    private Set<DayOfWeek> selectedDays() {
+        return dayBoxes.keySet().stream().filter(day -> dayBoxes.get(day).isSelected()).collect(Collectors.toSet());
     }
 
     /** Also offers a value that is not in the list, because the file with the settings can contain any number. */
-    private static void select(ComboBox<Integer> box, List<Integer> values, int value) {
+    private static <T extends Comparable<? super T>> void select(ComboBox<T> box, List<T> values, T value) {
         box.getItems().setAll(Stream.concat(values.stream(), Stream.of(value)).distinct().sorted().toList());
         box.setValue(value);
     }
 
-    private void saveSchedule() {
+    private BackupSchedule chosenSchedule() {
+        return switch (mode.getValue()) {
+            case OFF -> new BackupSchedule(0, keep.getValue());
+            case INTERVAL -> new BackupSchedule(interval.getValue(), keep.getValue());
+            case DAILY -> BackupSchedule.daily(time.getValue(), keep.getValue(), clock.instant());
+            case WEEKLY -> BackupSchedule.weekly(selectedDays(), time.getValue(), keep.getValue(), clock.instant());
+        };
+    }
+
+    private void save(Supplier<BackupSchedule> schedule) {
+        if (loading) {
+            return;
+        }
         try {
-            context.manager().updateBackups(server, new BackupSchedule(interval.getValue(), keep.getValue()));
-            keep.setDisable(!server.automaticBackups().schedule().enabled());
+            context.manager().updateBackups(server, schedule.get());
+            showMode();
         } catch (IOException e) {
             showSchedule();
             context.dialogs().error(e);
@@ -169,10 +239,25 @@ public class BackupsController {
         problem.setVisible(failed);
         problem.setText(failed ? texts.get(
                 result.created() == null ? "backups.auto.failed" : "backups.auto.cleanup-failed",
-                DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-                        .withLocale(Locale.forLanguageTag(texts.language()))
-                        .format(result.time().atZone(ZoneId.systemDefault())),
-                texts.describe(result.error())) : "");
+                dateAndTime(result.time()), texts.describe(result.error())) : "");
+    }
+
+    private String dateAndTime(Instant instant) {
+        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale)
+                .format(instant.atZone(clock.getZone()));
+    }
+
+    private String describeNext(AutomaticBackups automatic) {
+        if (automatic.isWorking()) {
+            return texts.get("backups.auto.running");
+        }
+        return automatic.next(clock).map(planned -> {
+            if (planned.isAfter(clock.instant())) {
+                return texts.get("backups.auto.next", dateAndTime(planned));
+            }
+            return texts.get(server.process().state() == ServerState.RUNNING
+                    ? "backups.auto.next.soon" : "backups.auto.next.start");
+        }).orElse("");
     }
 
     void refreshState() {
@@ -182,7 +267,7 @@ public class BackupsController {
             showResult(result);
             refresh();
         }
-        progress.setText(automatic.isWorking() ? texts.get("backups.auto.running") : "");
+        next.setText(describeNext(automatic));
         boolean working = server.isBusy();
         createButton.setDisable(working);
         Backup selected = backups.getSelectionModel().getSelectedItem();
