@@ -1012,7 +1012,8 @@ class InterfaceTest {
             TestWindow.awaitTrue("The text is not shown anymore", () -> !Double.isNaN(topOf(window, read)));
             assertFalse(isAtEnd(window));
 
-            for (int i = 0; i < 30; i++) {
+            // The distance depends on how many rows the lines need.
+            for (int i = 0; i < 200 && !isAtEnd(window); i++) {
                 scroll(window, -100);
             }
             awaitAtEnd(window);
