@@ -204,6 +204,10 @@ required dependencies to the user's selection, and `ModCopy` copies the files. E
   shown as unknown. Do not add guesses: a wrong one is worse than asking the user.
 - `ServerSetup` and `ClientFolder` detect the mod loader and the Minecraft version. If one is not certain, it stays
   unknown and the user sees a warning.
+- For Forge and NeoForge, `ServerSetup` first asks `ForgeFiles` for the version in the `run` script, also if the
+  server's file is a `.jar` next to it. Without such a script, it uses the folders in `libraries`, but only if they
+  contain a single version. The Minecraft version of NeoForge follows from its
+  [version number](https://docs.neoforged.net/docs/gettingstarted/versioning), except for snapshots.
 - `ModCopy` runs inside `Server.whileStopped`, which reserves the server as during a restore. Use it for any other change
   to the files of a stopped server.
 - `ModCopy` gives the files their final names only after all of them are copied, and removes them again if something
