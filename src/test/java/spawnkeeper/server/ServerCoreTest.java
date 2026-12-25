@@ -88,6 +88,59 @@ class ServerCoreTest {
     }
 
     @Test
+    void loadsServersSavedWithoutArguments(@TempDir Path directory) throws Exception {
+        Path file = Files.createDirectories(directory.resolve(".spawnkeeper")).resolve("servers.json");
+        Files.writeString(file, """
+                [ {
+                  "id" : "1", "name" : "Old", "directory" : "dir", "jarName" : "a.jar",
+                  "minRamMb" : 1024, "maxRamMb" : 2048, "javaPath" : "",
+                  "serverWindow" : false, "skipOutdatedWarning" : true, "autoRestart" : true
+                } ]
+                """);
+        assertEquals(List.of(new ServerProfile("1", "Old", "dir", "a.jar", 1024, 2048, "", "", "",
+                false, true, true)), AppStorage.inHome(directory).loadServers());
+    }
+
+    @Test
+    void keepsArgumentsWhenPathsChangeAndAfterSaving(@TempDir Path directory) throws Exception {
+        AppStorage storage = AppStorage.portable(directory);
+        ServerProfile profile = withArguments("-Da=\"b c\"", "--port 1");
+        storage.saveServers(List.of(profile));
+        ServerProfile loaded = storage.loadServers().get(0);
+        assertEquals("-Da=\"b c\"", loaded.javaArguments());
+        assertEquals("--port 1", loaded.serverArguments());
+    }
+
+    @Test
+    void placesArgumentsAroundTheJar() throws Exception {
+        List<String> command = LaunchCommand.of(withArguments("-XX:+UseZGC \"-Da=b c\"", "--port 25566"));
+        int jar = command.indexOf("-jar");
+        assertEquals(List.of("-XX:+UseZGC", "-Da=b c", "-jar", "a.jar", "nogui", "--port", "25566"),
+                command.subList(jar - 2, command.size()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-Xmx4G", "-Xms1G", "-mx4G", "-ms1G", "\"-Xmx4G\"", "-XX:+UseZGC -XX:MaxHeapSize=4g",
+            "-XX:InitialHeapSize=1g"})
+    void rejectsMemoryInJavaArguments(String arguments) {
+        assertEquals("error.arguments.memory",
+                assertThrows(UserException.class, withArguments(arguments, "")::validate).key());
+    }
+
+    @Test
+    void validatesArguments() throws Exception {
+        withArguments("-Xmn512M -Xss1M", "-Xmx4G").validate();
+        assertEquals("error.arguments.quote",
+                assertThrows(UserException.class, withArguments("\"-Da", "")::validate).key());
+        assertEquals("error.arguments.quote",
+                assertThrows(UserException.class, withArguments("", "\"--a")::validate).key());
+    }
+
+    private static ServerProfile withArguments(String java, String server) {
+        return new ServerProfile("id", "A", "dir", "a.jar", 1024, 2048, "", java, server, false, false, false);
+    }
+
+    @Test
     void portableServersMoveWithTheFolder(@TempDir Path directory) throws Exception {
         Path root = directory.resolve("old");
         Path java = Files.createFile(Files.createDirectories(root.resolve("jdk/bin")).resolve("java"));
@@ -163,7 +216,8 @@ class ServerCoreTest {
     }
 
     private static void assertInvalid(String key, String name, int min, int max, String java) {
-        ServerProfile profile = new ServerProfile("id", name, "dir", "a.jar", min, max, java, false, false, false);
+        ServerProfile profile = new ServerProfile("id", name, "dir", "a.jar", min, max, java, "", "",
+                false, false, false);
         assertEquals(key, assertThrows(UserException.class, profile::validate).key());
     }
 

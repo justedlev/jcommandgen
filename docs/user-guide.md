@@ -7,6 +7,7 @@
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
 - [Backups](#backups)
+- [Add mods from your client](#add-mods-from-your-client)
 - [Application menu](#application-menu)
 - [Where your data is](#where-your-data-is)
 - [Portable version](#portable-version)
@@ -74,6 +75,17 @@ Right-click a player to kick or ban them, or to make them an operator.
 This tab edits the `server.properties` file. The main settings are at the top, and all others are below. Use
 **Find a setting** to search.
 
+Spawnkeeper checks these settings when you change them and save:
+
+| Setting | Allowed values |
+|---|---|
+| Port (`server-port`) | 1 to 65535 |
+| Maximum players (`max-players`) | 0 to 2147483647 |
+| View distance (`view-distance`) | 2 to 32 chunks |
+
+If a value is wrong, Spawnkeeper marks it, explains what is allowed, and saves nothing until you correct it. Other
+settings are saved without a check.
+
 Changes apply when the server starts, so restart it if it is running. A new server shows only the main settings until
 its first start, because the server creates the rest itself.
 
@@ -86,9 +98,15 @@ its first start, because the server creates the rest itself.
 | Starting memory, Maximum memory | How much memory the server gets, in megabytes. Leave some for your system and the game. |
 | Server file | The `.jar` file to run. To update a server, back up the world, put the new file in the server's folder, and choose it here. |
 | Java program | The Java that runs this server. Leave it empty to use the same one as Spawnkeeper. |
+| Java arguments | Additional options for Java, for example `-XX:+UseZGC` or `-Dname=value`. Set the memory with the two settings above, not here. |
+| Server arguments | Additional options for the server, for example `--port 25566`. |
 | Restart automatically after a crash | Restarts up to 3 times in a row. The count starts again after 10 minutes without a crash. |
 | Skip the 20-second wait | Starts an outdated server version without its warning delay. |
 | Show the server's own window | Opens the window that Minecraft servers include. |
+
+Separate arguments with spaces. If an argument contains spaces, put double quotes around it: `"-Dname=two words"`. Single
+quotes and backslashes have no special meaning, and an argument cannot contain a double quote. No shell is involved, so
+variables such as `%PATH%` or `$HOME` are not replaced.
 
 **Create start script** saves a `.cmd` or `.sh` file that starts the server without Spawnkeeper. The script contains
 the current settings and folder, so create it again if you change them.
@@ -130,6 +148,33 @@ need the world: a `before-restore-...` folder may contain its only copy.
 
 Spawnkeeper does not make backups on a schedule and does not delete old ones by itself. Copy important ones to another
 disk.
+
+## Add mods from your client
+
+If you already play with mods, Spawnkeeper can copy the ones that the server needs too. The server must have a mod
+loader, such as Fabric. An official Mojang server ignores mods.
+
+1. Stop the server, open the application menu, and choose **Server** > **Add mods from a client**.
+2. Choose the folder of your Minecraft client. Spawnkeeper suggests the usual places of the official launcher, Prism
+   Launcher, MultiMC, the Modrinth App, and CurseForge. For others, click **Browse** and choose the game folder or its
+   `mods` folder.
+3. Check the selection, and click **Copy to server**.
+
+| Group | What it contains |
+|---|---|
+| Needed on both client and server | Selected at first, except mods that are in several files or made for another mod loader |
+| Server only | Mods that only do something on a server |
+| Client only | For example, maps or graphics mods. The server does not need them. |
+| Unknown | Mods that do not clearly say where they are needed. This is common for Forge and NeoForge. Look at the description of the mod if you are not sure. |
+| Already on the server | These are skipped, also if the version is different |
+| Damaged files | Files that Spawnkeeper cannot read |
+
+The groups show what the mods say about themselves, which is not always right. Mods that the selected ones need are added
+by themselves, and the window tells you if one is missing. It also warns you if the Minecraft version or mod loader of the
+client and the server are different or could not be detected.
+
+Spawnkeeper never changes the client folder, and never replaces mods on the server. It does not copy the settings of the
+mods, which are usually in the `config` folder.
 
 ## Application menu
 

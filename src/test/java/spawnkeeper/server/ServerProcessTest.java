@@ -45,7 +45,7 @@ class ServerProcessTest {
     private ServerProfile profile(boolean autoRestart) throws Exception {
         ServerProfile created = ServerProfile.create("Test", FakeServer.createJar(directory));
         return new ServerProfile(created.id(), created.name(), created.directory(), created.jarName(),
-                512, 512, "", false, false, autoRestart);
+                512, 512, "", "", "", false, false, autoRestart);
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {

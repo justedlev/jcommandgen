@@ -48,6 +48,7 @@ Mistakes here can destroy a player's world or server list:
 - Save application data and configuration files through `SafeFiles`, so an interrupted write does not damage them.
 - Get data locations from `AppStorage`, not from `user.home`. The portable version keeps its data in its own folder.
 - Back up and restore through `WorldBackup`, not `Backups` directly. It reserves the server and coordinates saving.
+- Change other files of a stopped server, such as mods, inside `Server.whileStopped`.
 - If saved data cannot be read, stop with an error. Continuing with an empty list would overwrite it.
 - Patterns in `LogEvents` must not match chat messages, or players could fake server events.
 
