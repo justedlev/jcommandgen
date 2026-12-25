@@ -20,8 +20,7 @@ final class InfoPanes {
 
     static Node about(UiContext context, String website, Runnable showThirdParty) {
         Texts texts = context.texts();
-        // Only the packaged jar file knows its version.
-        String version = InfoPanes.class.getPackage().getImplementationVersion();
+        String version = ReleaseNotice.currentVersion();
         // Twice the shown size, so it stays sharp on high-resolution screens.
         ImageView logo = new ImageView(new Image(
                 InfoPanes.class.getResource("/gui/assets/icon.png").toExternalForm(), 96, 96, true, true));

@@ -9,18 +9,19 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
+import spawnkeeper.download.ReleaseCheck;
 import spawnkeeper.download.VersionCatalog;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.server.ServerManager;
 import spawnkeeper.ui.Background;
 import spawnkeeper.ui.Dialogs;
 import spawnkeeper.ui.MainController;
+import spawnkeeper.ui.ReleaseNotice;
 import spawnkeeper.ui.Texts;
 import spawnkeeper.ui.UiContext;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 public class SpawnkeeperApplication extends Application {
@@ -30,6 +31,7 @@ public class SpawnkeeperApplication extends Application {
     private final Background background = new Background();
     private ServerManager manager;
     private MainController controller;
+    private ReleaseNotice releaseNotice;
     private Stage stage;
     private AppStorage.Settings settings;
 
@@ -59,6 +61,8 @@ public class SpawnkeeperApplication extends Application {
             Font.loadFont(MFXButton.class.getResourceAsStream(
                     "/io/github/palexdev/materialfx/fonts/OpenSans/OpenSans-" + style + ".ttf"), 13);
         }
+        releaseNotice = new ReleaseNotice(new ReleaseCheck(), background, settings.checkReleases(),
+                enabled -> saveOrShowError(settings.withCheckReleases(enabled)));
         stage.setTitle("Spawnkeeper");
         stage.getIcons().add(new Image(Objects.requireNonNull(
                 getClass().getResourceAsStream("/gui/assets/icon.png"))));
@@ -79,7 +83,8 @@ public class SpawnkeeperApplication extends Application {
         Texts texts = new Texts(language);
         UiContext context = new UiContext(manager, storage.serversDirectory(), catalog, background, texts,
                 new Dialogs(stage, texts), uri -> getHostServices().showDocument(uri), this::changeLanguage,
-                settings.shortcuts(), this::saveShortcuts);
+                settings.shortcuts(),
+                shortcuts -> saveOrShowError(settings.withShortcuts(shortcuts)), releaseNotice);
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/main.fxml"), texts.bundle());
         loader.setControllerFactory(type -> create(type, context));
         Parent root = loader.load();
@@ -93,7 +98,7 @@ public class SpawnkeeperApplication extends Application {
 
     private void changeLanguage(String language) {
         try {
-            save(new AppStorage.Settings(language, settings.shortcuts()));
+            save(settings.withLanguage(language));
             show(language);
         } catch (IOException e) {
             Texts texts = new Texts(language);
@@ -101,9 +106,9 @@ public class SpawnkeeperApplication extends Application {
         }
     }
 
-    private void saveShortcuts(Map<String, String> shortcuts) {
+    private void saveOrShowError(AppStorage.Settings changed) {
         try {
-            save(new AppStorage.Settings(settings.language(), shortcuts));
+            save(changed);
         } catch (IOException e) {
             new Dialogs(stage, new Texts(settings.language())).error(e);
         }

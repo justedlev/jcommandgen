@@ -30,15 +30,29 @@ public final class AppStorage {
     private static final String SETTINGS = "settings.json";
 
     /**
-     * @param language  language tag, for example {@code en}
-     * @param shortcuts changed keyboard shortcuts by menu item
+     * @param language      language tag, for example {@code en}
+     * @param shortcuts     changed keyboard shortcuts by menu item
+     * @param checkReleases whether to look for a newer version of the application at the start
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Settings(String language, Map<String, String> shortcuts) {
+    public record Settings(String language, Map<String, String> shortcuts, Boolean checkReleases) {
 
         public Settings {
-            // Files from versions without shortcuts do not contain them.
+            // Files from older versions do not contain all values.
             shortcuts = shortcuts == null ? Map.of() : Map.copyOf(shortcuts);
+            checkReleases = checkReleases == null || checkReleases;
+        }
+
+        public Settings withLanguage(String language) {
+            return new Settings(language, shortcuts, checkReleases);
+        }
+
+        public Settings withShortcuts(Map<String, String> shortcuts) {
+            return new Settings(language, shortcuts, checkReleases);
+        }
+
+        public Settings withCheckReleases(boolean checkReleases) {
+            return new Settings(language, shortcuts, checkReleases);
         }
 
     }
@@ -125,7 +139,7 @@ public final class AppStorage {
         Path file = directory.resolve(SETTINGS);
         return Files.exists(file)
                 ? MAPPER.readValue(file.toFile(), Settings.class)
-                : new Settings(Locale.getDefault().toLanguageTag(), Map.of());
+                : new Settings(Locale.getDefault().toLanguageTag(), Map.of(), true);
     }
 
     public void saveSettings(Settings settings) throws IOException {

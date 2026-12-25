@@ -8,6 +8,7 @@
 - [Launch settings](#launch-settings)
 - [Backups](#backups)
 - [Application menu](#application-menu)
+- [New versions](#new-versions)
 - [Where your data is](#where-your-data-is)
 - [Portable version](#portable-version)
 - [Solve problems](#solve-problems)
@@ -104,7 +105,7 @@ The button in the upper-left corner of the window opens the application menu.
 | Server | Start, stop, back up, or remove the selected server, and more |
 | Window | Minimize and maximize |
 | Language | The available languages |
-| Help | This guide, keyboard shortcuts, releases, problem reports, third-party software, and a description of Spawnkeeper with its version |
+| Help | This guide, keyboard shortcuts, releases, the check for new versions, problem reports, third-party software, and a description of Spawnkeeper with its version |
 
 | Shortcut | Action |
 |---|---|
@@ -120,6 +121,20 @@ To change a shortcut, choose **Help** > **Keyboard shortcuts**, click the shortc
 give one to actions that have none, such as **Start**. The shortcuts in the **Edit** menu cannot be changed.
 
 Changing the language does not affect running servers, but save your changes first: unsaved ones are lost.
+
+## New versions
+
+When Spawnkeeper starts, it asks GitHub whether a newer version was released. If so, a link to it appears below the list
+of servers. Spawnkeeper never downloads or installs a new version by itself. Without an internet connection, nothing
+happens.
+
+The check is on by default because only the latest version gets security fixes, and you would not learn about them
+otherwise. The request contains no information about you, your computer, your servers, or your version of Spawnkeeper.
+As with any website, GitHub sees your IP address.
+
+To turn the check off, open the application menu and clear **Help** > **Check for new versions**. Spawnkeeper then does
+not contact GitHub at all, unless you open a link. This choice is saved together with the language. **Help** > **About
+Spawnkeeper** shows the version you have.
 
 ## Where your data is
 
