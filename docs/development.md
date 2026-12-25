@@ -153,7 +153,8 @@ use it with another repository and artifact.
 - Its output goes to a file. Reading it from the process would block, and then canceling would not stop the installer.
 - An installation counts as successful only if `ForgeFiles.installedServer` finds the run script and its argument file.
 - After a failure or a cancellation, everything in the server's folder is deleted. Therefore, the installation refuses
-  a folder that is not empty.
+  a folder that is not empty. The deletion is repeated for a few seconds, because Windows can keep the files of an ended
+  process in use for a moment.
 - The end of the output is shown to the user but never logged, because it can contain private paths.
 
 In tests, `FakeInstaller` imitates the installer.

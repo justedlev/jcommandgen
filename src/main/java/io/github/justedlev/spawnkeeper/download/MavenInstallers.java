@@ -17,6 +17,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -35,6 +36,8 @@ final class MavenInstallers {
     /** The installer does not delete its temporary files, so they must not be in the folder of the system. */
     private static final String TEMPORARY = "installer-tmp";
     private static final String README = "README.txt";
+    private static final int DELETION_ATTEMPTS = 20;
+    private static final Duration DELETION_DELAY = Duration.ofMillis(250);
     private static final int SHOWN_LINES = 3;
     private static final int SHOWN_LENGTH = 200;
 
@@ -140,15 +143,17 @@ final class MavenInstallers {
         }
         // The readme explains how to start the server by hand. It would stay when the user deletes the server, because
         // files with such a name can also belong to the user.
-        for (String file : List.of(INSTALLER, INSTALLER_LOG, OUTPUT, README)) {
-            Files.deleteIfExists(directory.resolve(file));
-        }
-        ServerFiles.discard(temporary);
-        Files.delete(temporary);
+        retry(() -> {
+            for (String file : List.of(INSTALLER, INSTALLER_LOG, OUTPUT, README)) {
+                Files.deleteIfExists(directory.resolve(file));
+            }
+            ServerFiles.discard(temporary);
+            Files.delete(temporary);
+        });
         return script;
     }
 
-    /** Waits until the process has ended, because Windows cannot delete files that it still uses. */
+    /** Waits until the process has ended, because it could still create files. */
     private static void stop(Process process) {
         if (process.isAlive()) {
             process.descendants().forEach(ProcessHandle::destroyForcibly);
@@ -171,12 +176,35 @@ final class MavenInstallers {
     /** The reason of the failure is more useful than a problem here, so that one is only logged. */
     private static void discard(Path directory, boolean created) {
         try {
-            ServerFiles.discard(directory);
-            if (created) {
-                Files.deleteIfExists(directory);
-            }
+            retry(() -> {
+                ServerFiles.discard(directory);
+                if (created) {
+                    Files.deleteIfExists(directory);
+                }
+            });
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (IOException e) {
             AppLog.error(e);
+        }
+    }
+
+    private interface Deletion {
+        void run() throws IOException;
+    }
+
+    /** Windows can keep the files of a process in use for a moment after it has ended. */
+    private static void retry(Deletion deletion) throws IOException, InterruptedException {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                deletion.run();
+                return;
+            } catch (IOException e) {
+                if (attempt == DELETION_ATTEMPTS) {
+                    throw e;
+                }
+                Thread.sleep(DELETION_DELAY);
+            }
         }
     }
 
