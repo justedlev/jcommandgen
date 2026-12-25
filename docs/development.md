@@ -35,7 +35,7 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 | `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation |
 | `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, and backups |
-| `spawnkeeper.download` | Mojang's version list and server downloads |
+| `spawnkeeper.download` | Version lists and server downloads, with one class for each service |
 | `spawnkeeper.ui` | JavaFX controllers and dialogs |
 
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
@@ -52,7 +52,13 @@ times a second, so a server that logs a lot cannot slow the window down.
 
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
-**Downloads.** `VersionCatalog` stops a download when no data arrives for 30 seconds. It does not limit the total time,
+**Server sources.** Each service that provides servers has its own class, which implements `ServerSource`:
+
+- `VersionCatalog` uses Mojang's version manifest and checks the SHA-1 checksum.
+- `PaperCatalog` uses the [PaperMC downloads service](https://docs.papermc.io/misc/downloads-service/) and checks the
+  SHA-256 checksum. The service rejects requests whose `User-Agent` does not name the application and a contact address.
+
+**Downloads.** All sources share `Downloader`. It stops a download when no data arrives for 30 seconds. It does not limit the total time,
 because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
@@ -98,7 +104,7 @@ Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), wi
 To run one class, use `./mvnw test -Dtest=ServerProcessTest`.
 
 The tests need no internet connection and no Minecraft server. `FakeServer` imitates a server console and runs as a real
-process, and `VersionCatalogTest` uses a local web server. The interface has no automated tests, so check changes to it
+process, and the tests of the server sources use a local web server. The interface has no automated tests, so check changes to it
 by hand in both languages.
 
 ## Change texts

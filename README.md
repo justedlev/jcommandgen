@@ -8,7 +8,7 @@ A desktop manager for Minecraft servers, for Windows and Linux.
 
 ![Spawnkeeper with a running server, its console, and the players online](docs/images/console.png)
 
-- **Several servers in one list.** Download an official server from Mojang, or add one you already have.
+- **Several servers in one list.** Download a Vanilla or Paper server, or add one you already have.
 - **Live console.** Start, stop, and restart servers, send commands, and restart automatically after a crash.
 - **Players.** See who is online, and kick, ban, or promote them.
 - **Settings without text files.** Edit `server.properties`, memory limits, and the Java version of each server.

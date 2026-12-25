@@ -14,6 +14,10 @@ final class LogEvents {
     private static final Pattern PLAYER = Pattern.compile(PREFIX + "([.\\w]{1,17}) (joined|left) the game$");
     private static final Pattern SAVED = Pattern.compile(PREFIX + "Saved the (?:game|world).*");
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[0-9;?]*[ -/]*[@-~]");
+    // Lines without the prefix come from the launchers of Java itself, Paper, and Fabric, never from chat.
+    private static final Pattern OLD_JAVA = Pattern.compile(
+            "^Minecraft \\S.* requires running the server with Java \\d+ or above.*"
+            + "|^\\s*- (?=.*\\(minecraft\\) ).*\\(java\\)[ ,].*");
 
     record PlayerChange(String name, boolean joined) {
     }
@@ -38,6 +42,11 @@ final class LogEvents {
         return matcher.matches()
                 ? Optional.of(new PlayerChange(matcher.group(1), matcher.group(2).equals("joined")))
                 : Optional.empty();
+    }
+
+    /** Whether the server refuses to start with this version of Java. */
+    static boolean needsNewerJava(String line) {
+        return line.contains("UnsupportedClassVersionError") || OLD_JAVA.matcher(line).matches();
     }
 
 }

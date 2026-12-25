@@ -108,7 +108,7 @@ class VersionCatalogTest {
     void downloadsVerifiedServer() throws Exception {
         VersionCatalog catalog = catalog(LONG);
         var versions = catalog.versions();
-        assertFalse(versions.get(0).release());
+        assertFalse(versions.get(0).stable());
         double[] progress = new double[1];
         var download = catalog.download(versions.get(1), directory.resolve("new"), value -> progress[0] = value);
         assertArrayEquals(JAR, Files.readAllBytes(download.jar()));
