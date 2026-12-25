@@ -94,6 +94,7 @@ public class MainController {
     @FXML private MFXButton stopButton;
     @FXML private MFXButton restartButton;
     @FXML private MFXButton killButton;
+    @FXML private MFXButton deleteServerButton;
     @FXML private RadioButton dashboardButton;
     @FXML private RadioButton manageButton;
     @FXML private Node overview;
@@ -517,6 +518,7 @@ public class MainController {
         addModsItem.setDisable(state.isActive() || busy);
         removeItem.setDisable(state.isActive() || busy);
         deleteItem.setDisable(state.isActive() || busy);
+        deleteServerButton.setDisable(deleteItem.isDisable());
     }
 
     private Server selected() {

@@ -136,6 +136,8 @@
                     <MFXButton fx:id="restartButton" text="" accessibleText="%action.restart" onAction="#restart" minWidth="-Infinity"><tooltip><Tooltip text="%action.restart"/></tooltip><graphic><MFXFontIcon description="fas-rotate-right" size="14"/></graphic></MFXButton>
                     <MFXButton fx:id="killButton" text="" accessibleText="%action.kill" onAction="#kill" minWidth="-Infinity" styleClass="button, mfx-button, danger"><tooltip><Tooltip text="%action.kill"/></tooltip><graphic><MFXFontIcon description="fas-power-off" size="14"/></graphic></MFXButton>
                     <MFXButton text="" accessibleText="%action.folder" onAction="#openFolder" minWidth="-Infinity"><tooltip><Tooltip text="%action.folder"/></tooltip><graphic><MFXFontIcon description="fas-folder-open" size="14"/></graphic></MFXButton>
+                    <!-- Kept apart from the other buttons, and always the last one, so that it is hard to click by mistake. -->
+                    <MFXButton fx:id="deleteServerButton" text="" accessibleText="%action.delete" onAction="#deleteServer" minWidth="-Infinity" styleClass="button, mfx-button, danger"><HBox.margin><Insets left="16"/></HBox.margin><tooltip><Tooltip text="%action.delete"/></tooltip><graphic><MFXFontIcon description="fas-trash-can" size="14"/></graphic></MFXButton>
                 </HBox>
                 <StackPane VBox.vgrow="ALWAYS">
                     <fx:include fx:id="overview" source="overview.fxml"/>

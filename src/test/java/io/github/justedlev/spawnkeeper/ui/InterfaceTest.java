@@ -9,6 +9,7 @@ import io.github.justedlev.spawnkeeper.files.PropertiesFile;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.server.FakeServer;
+import io.github.justedlev.spawnkeeper.server.Server;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -528,6 +529,8 @@ class InterfaceTest {
             assertFalse(window.isMenuItemDisabled("stop"));
             assertFalse(window.isMenuItemDisabled("restart"));
             assertTrue(window.isMenuItemDisabled("removeServer"));
+            assertTrue(window.isMenuItemDisabled("deleteServer"));
+            assertTrue(window.isDisabled("deleteServerButton"));
             window.selectTab("settingsTab");
             assertTrue(window.isDisabled("removeButton"));
 
@@ -538,6 +541,58 @@ class InterfaceTest {
 
             window.click("stopButton");
             assertStopped(window, texts);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void deletesServerWithButton(String language) throws Exception {
+        Texts texts = new Texts(language);
+        Path first = servers.resolve("First");
+        Path second = servers.resolve("Second");
+        try (TestWindow window = open(language, "First", "Second")) {
+            assertEquals(texts.get("action.delete"),
+                    window.read("deleteServerButton", Node.class, Node::getAccessibleText));
+
+            window.click("dashboardButton");
+            window.click("deleteServerButton");
+            TestWindow.answer("Spawnkeeper", texts.get("action.cancel"));
+            window.awaitText("serverName", "First");
+            assertTrue(Files.exists(first.resolve("server.properties")));
+            assertEquals(2, AppStorage.inHome(home).loadServers().size());
+
+            window.click("dashboardButton");
+            window.click("deleteServerButton");
+            TestWindow.answer("Spawnkeeper", texts.get("delete.action"));
+            window.awaitText("serverName", "Second");
+            assertFalse(Files.exists(first));
+            assertTrue(Files.exists(second.resolve("server.properties")));
+            assertEquals(List.of("Second"),
+                    AppStorage.inHome(home).loadServers().stream().map(ServerProfile::name).toList());
+
+            window.selectTab("consoleTab");
+            window.click("manageButton");
+            window.click("deleteServerButton");
+            TestWindow.answer("Spawnkeeper", texts.get("delete.action"));
+            window.await("emptyPane", Region.class, pane -> true);
+            assertFalse(Files.exists(second));
+            assertEquals(List.of(), AppStorage.inHome(home).loadServers());
+        }
+    }
+
+    /** Backups and restores reserve the server in the same way. */
+    @Test
+    void cannotDeleteBusyServer() throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            assertFalse(window.isDisabled("deleteServerButton"));
+            Server server = window.read("serverList", ListView.class, list -> (Server) list.getItems().getFirst());
+            server.whileStopped(() -> {
+                window.await("deleteServerButton", Node.class, Node::isDisabled);
+                assertTrue(window.isMenuItemDisabled("deleteServer"));
+                return null;
+            });
+            window.await("deleteServerButton", Node.class, button -> !button.isDisabled());
+            assertFalse(window.isMenuItemDisabled("deleteServer"));
         }
     }
 
@@ -684,6 +739,8 @@ class InterfaceTest {
         assertTrue(window.isMenuItemDisabled("stop"));
         assertTrue(window.isMenuItemDisabled("restart"));
         assertFalse(window.isMenuItemDisabled("removeServer"));
+        assertFalse(window.isMenuItemDisabled("deleteServer"));
+        assertFalse(window.isDisabled("deleteServerButton"));
         window.selectTab("settingsTab");
         assertFalse(window.isDisabled("removeButton"));
         window.selectTab("consoleTab");
