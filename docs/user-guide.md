@@ -92,8 +92,30 @@ and the End, but not plugins, mods, or settings.
 To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
 moves to a `before-restore-...` folder inside `backups`.
 
-Spawnkeeper does not make backups on a schedule and does not delete old ones. Remove the ones you don't need to free
-up space, and copy important ones to another disk.
+The world folder can be a link, for example to another disk, and can contain links:
+
+- A backup contains the files that the links lead to. If a link is broken, or leads to a folder that contains the world
+  or its backups, no backup is made, and a message names the link.
+- A restore puts a normal folder in the server's folder, not on the other disk. Only the link moves to the
+  `before-restore-...` folder, and the files it leads to stay where they are. To return to the previous world, move the
+  link back. A link with a relative path does not work until then.
+
+The tab shows the size of each backup and of all of them together. It also lists the `before-restore-...` folders, which
+can take up as much space as the world itself. Spawnkeeper cannot restore them. To return to a previous world, stop the
+server and move the world folders back in the file manager.
+
+To free up space, select a backup or a `before-restore-...` folder and click **Delete**. This also works while the server
+is running. The files are deleted permanently and do not go to the recycle bin or trash, so make sure that you no longer
+need the world: a `before-restore-...` folder may contain its only copy.
+
+- **Links are not followed.** A link in the folder is deleted, but not the files it leads to. Their size is not counted.
+- **A world in use is kept.** If you made the server use a world inside a `before-restore-...` folder, that folder cannot
+  be deleted.
+- **If some files cannot be deleted,** a message names one of them. The rest is already gone, so do not use what is left
+  as a world. Close the programs that use the files and try again.
+
+Spawnkeeper does not make backups on a schedule and does not delete old ones by itself. Copy important ones to another
+disk.
 
 ## Application menu
 
