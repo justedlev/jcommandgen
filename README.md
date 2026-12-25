@@ -2,9 +2,7 @@
 
 A desktop manager for Minecraft servers, for Windows and Linux.
 
-> [!NOTE]
-> Spawnkeeper is in beta. Keep your own copy of important worlds, and please
-> [report problems](https://github.com/justedlev/spawnkeeper/issues/new/choose).
+If something does not work, please [report the problem](https://github.com/justedlev/spawnkeeper/issues/new/choose).
 
 ![Spawnkeeper with a running server, its console, and the players online](docs/images/console.png)
 
