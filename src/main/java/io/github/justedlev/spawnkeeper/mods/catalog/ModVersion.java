@@ -32,7 +32,7 @@ public record ModVersion(String id, String projectId, String number, Set<String>
     }
 
     boolean fits(ModTarget target) {
-        return loaders.contains(ModTarget.LOADER) && gameVersions.contains(target.gameVersion());
+        return loaders.contains(target.loaderId()) && gameVersions.contains(target.gameVersion());
     }
 
     List<Dependency> dependencies(Dependency.Type type) {

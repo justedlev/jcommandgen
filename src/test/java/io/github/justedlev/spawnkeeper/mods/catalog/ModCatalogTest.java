@@ -1,6 +1,7 @@
 package io.github.justedlev.spawnkeeper.mods.catalog;
 
 import io.github.justedlev.spawnkeeper.UserException;
+import io.github.justedlev.spawnkeeper.mods.local.Loader;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ModCatalogTest {
 
-    private static final ModTarget TARGET = new ModTarget("1.21.1");
+    private static final ModTarget TARGET = new ModTarget(Loader.FABRIC, "1.21.1");
     private static final Duration SHORT = Duration.ofMillis(500);
 
     @TempDir

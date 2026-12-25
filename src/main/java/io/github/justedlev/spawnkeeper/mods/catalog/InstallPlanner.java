@@ -43,7 +43,7 @@ final class InstallPlanner {
             versions.add(catalog.versions(project.id(), target).stream()
                     .filter(version -> version.side().worksOnServer()).findFirst()
                     .orElseThrow(() -> new UserException("error.catalog.no-version", project.title(),
-                            target.gameVersion())));
+                            target.loader().title(), target.gameVersion())));
         }
         return plan(versions);
     }
@@ -87,7 +87,7 @@ final class InstallPlanner {
         List<ModVersion> candidates = lookup.candidates(project, dependency);
         if (candidates.isEmpty()) {
             throw new UserException("error.catalog.dependency", lookup.title(parent.projectId()), lookup.title(project),
-                    target.gameVersion());
+                    target.loader().title(), target.gameVersion());
         }
         Optional<ModVersion> added = candidates.stream()
                 .filter(candidate -> candidate.side().worksOnServer()).findFirst();

@@ -268,12 +268,16 @@ Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), wi
 
 ## Mods from the catalog
 
-**Mods.** `ModTarget` uses `ServerSetup` to find out the loader and the Minecraft version, and fails if they are not
-certain. `ModCatalog` is the only class that talks to Modrinth. It treats the answers as untrusted: it checks ids,
-accepts files only from Modrinth's own file server and with a SHA-512 checksum, and checks again that a version fits the
-server. `InstallPlanner` adds dependencies without changing anything, so the interface can show the plan first.
-`ServerMods` downloads to a temporary folder and reserves the server only for the final change. `ModFolder` makes that
-change, checks the file names, and restores the previous files if a step fails.
+**Mods.** `ModTarget` is the loader and the Minecraft version that mods must fit. It uses `ServerSetup.detectCertain`,
+which reads only the chosen server file and what it starts, and fails if they are not certain. `ServerSetup.detect` also
+guesses from other files in the folder, which is only good enough for warnings. To support another loader, `ServerSetup`
+must recognize it, and `ModTarget.SUPPORTED` must contain it. Its name in `Loader` must be the one that Modrinth uses.
+
+`ModCatalog` is the only class that talks to Modrinth. It treats the answers as untrusted: it checks ids, accepts files
+only from Modrinth's own file server and with a SHA-512 checksum, and checks again that a version fits the server.
+`InstallPlanner` adds dependencies without changing anything, so the interface can show the plan first. `ServerMods`
+downloads to a temporary folder and reserves the server only for the final change. `ModFolder` makes that change, checks
+the file names, and restores the previous files if a step fails.
 
 There is no list of installed mods. They are recognized by their checksums, so files that the user adds or removes by
 hand cannot get out of step. Modrinth requires a `User-Agent` that identifies the application, so ours is `Spawnkeeper`.

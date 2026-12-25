@@ -92,6 +92,9 @@ class InterfaceTest {
             window.selectTab("backupsTab");
             window.await("backups", ListView.class,
                     list -> ((Label) list.getPlaceholder()).getText().equals(texts.get("backups.none")));
+            window.selectTab("modsTab");
+            window.click("reloadButton");
+            window.awaitText("notice", texts.get("error.catalog.loader"));
         }
     }
 
