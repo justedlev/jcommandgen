@@ -1,34 +1,46 @@
-/*
- * Copyright 2021 Edward Loukashevits.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+Spawnkeeper
+Copyright 2021 Edward Loukashevits
 
-* The "jackson-databind" library is available under the Apache 2.0 license.
-  https://github.com/FasterXML/jackson-databind
+Spawnkeeper is licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-* The "MaterialFX" library is available under the GNU LGPL 3.0 license.
+The installers and portable archives of Spawnkeeper contain the third-party components below. Each one is covered by
+its own license. The "licenses" folder contains the license texts that the components do not include themselves.
+
+* MaterialFX, VirtualizedFX, MFXCore, MFXEffects, MFXLocalization, and MFXResources
+  Used under the GNU Lesser General Public License 3.0, which supplements the GNU General Public License 3.0.
+  See licenses/LGPL-3.0.txt and licenses/GPL-3.0.txt.
+  Spawnkeeper uses these libraries unmodified, as separate jar files that you can replace with your own versions.
   https://github.com/palexdev/MaterialFX
+  https://github.com/palexdev/VirtualizedFX
 
-* The "JavaFX" libraries are available under the GNU GPL 2.0 license with the Classpath Exception.
-  https://openjfx.io/
+* JavaFX (OpenJFX)
+  Used under the GNU General Public License 2.0 with the Classpath Exception. See licenses/javafx/LICENSE.
+  JavaFX contains the Mesa 3-D Graphics Library headers (licenses/javafx/mesa3d.md) and the JPEG library
+  (licenses/javafx/jpeg_fx.md). This software is based in part on the work of the Independent JPEG Group.
+  Source code: https://github.com/openjdk/jfx21u
 
-* The interface icons are Font Awesome Free icons, available under the CC BY 4.0 license.
+* Jackson (jackson-databind, jackson-core, and jackson-annotations)
+  Copyright 2007-, Tatu Saloranta
+  Used under the Apache License 2.0. Each jar file contains its license and notices in META-INF.
+  https://github.com/FasterXML/jackson
+
+* Font Awesome Free, the interface icons, included in MFXResources as fonts
+  Copyright Fonticons, Inc.
+  Used under the SIL Open Font License 1.1. See licenses/Font-Awesome.txt.
   https://fontawesome.com/
 
-* The interface font is Open Sans, available under the Apache 2.0 license.
-  https://fonts.google.com/specimen/Open+Sans
+* Roboto and Open Sans fonts, included in MaterialFX and MFXResources
+  Copyright Google Inc.
+  Used under the Apache License 2.0. See the LICENSE file.
+  https://github.com/googlefonts/roboto-2
+  https://github.com/googlefonts/opensans
 
-* The installers contain a Java runtime built from Eclipse Temurin, available under the GNU GPL 2.0 license
-  with the Classpath Exception.
-  https://adoptium.net/
+* Comfortaa font, included in MaterialFX and MFXResources
+  Copyright 2011 The Comfortaa Project Authors
+  Used under the SIL Open Font License 1.1. See licenses/Comfortaa.txt.
+  https://github.com/googlefonts/comfortaa
+
+* Java runtime, built from Eclipse Temurin
+  Used under the GNU General Public License 2.0 with the Classpath Exception. The "legal" folder of the runtime contains
+  its license and the notices of its own third-party components.
+  Source code: https://github.com/adoptium/jdk25u

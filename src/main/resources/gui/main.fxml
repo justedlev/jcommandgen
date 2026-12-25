@@ -11,6 +11,8 @@
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
@@ -76,7 +78,7 @@
                         </Menu>
                     </items>
                 </MenuButton>
-                <StackPane styleClass="logo"><MFXFontIcon description="fas-cube" size="18"/></StackPane>
+                <ImageView fitWidth="38" fitHeight="38"><Image url="@assets/icon.png" requestedWidth="76" requestedHeight="76" smooth="true"/></ImageView>
                 <VBox>
                     <Label text="Spawnkeeper" styleClass="brand-name"/>
                     <Label text="%app.tagline" styleClass="caption"/>
@@ -90,7 +92,7 @@
     <center>
         <StackPane>
             <VBox fx:id="emptyPane" alignment="CENTER" spacing="12" maxWidth="420">
-                <StackPane styleClass="logo, large"><MFXFontIcon description="fas-cubes" size="34"/></StackPane>
+                <ImageView fitWidth="80" fitHeight="80"><Image url="@assets/icon.png" requestedWidth="160" requestedHeight="160" smooth="true"/></ImageView>
                 <Label text="%empty.title" styleClass="title"/>
                 <Label text="%empty.text" styleClass="muted" wrapText="true" textAlignment="CENTER"/>
                 <HBox alignment="CENTER" spacing="8">

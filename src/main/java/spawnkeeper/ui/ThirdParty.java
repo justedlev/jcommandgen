@@ -22,6 +22,7 @@ final class ThirdParty {
             Pattern.compile("\\s*([\\w.-]+):([\\w.-]+):jar:(?:[\\w.-]+:)?([\\w.-]+):(?:compile|runtime)\\b.*");
 
     private static final String APACHE = "Apache License 2.0";
+    private static final String FONT = "SIL Open Font License 1.1";
     private static final String GPL = "GNU GPL 2.0 with the Classpath Exception";
 
     /** Libraries by the group ID of their developer. */
@@ -33,10 +34,14 @@ final class ThirdParty {
                     "https://github.com/FasterXML/jackson", null, List.of()));
 
     private static final List<Component> OTHER = List.of(
-            new Component("Font Awesome Free", "CC BY 4.0", "https://fontawesome.com/",
+            new Component("Font Awesome Free", FONT, "https://fontawesome.com/",
                     "third-party.icons", List.of()),
-            new Component("Open Sans", APACHE, "https://fonts.google.com/specimen/Open+Sans",
+            new Component("Open Sans", APACHE, "https://github.com/googlefonts/opensans",
                     "third-party.font", List.of()),
+            new Component("Roboto", APACHE, "https://github.com/googlefonts/roboto-2",
+                    "third-party.included-font", List.of()),
+            new Component("Comfortaa", FONT, "https://github.com/googlefonts/comfortaa",
+                    "third-party.included-font", List.of()),
             new Component("Eclipse Temurin", GPL, "https://adoptium.net/", "third-party.java", List.of()));
 
     /**
