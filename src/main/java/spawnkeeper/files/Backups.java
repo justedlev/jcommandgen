@@ -5,9 +5,13 @@ import spawnkeeper.UserException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.FileSystemLoopException;
+import java.nio.file.FileVisitOption;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -17,13 +21,19 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
-/** Zips and restores the world directories of a server. */
+/**
+ * Zips and restores the world directories of a server.
+ *
+ * <p>A backup follows links, so it contains the files that the server sees. A restore never does: it moves links like
+ * any other file and does not touch what they lead to.
+ */
 public final class Backups {
 
     public static final String DIRECTORY = "backups";
@@ -55,6 +65,7 @@ public final class Backups {
         return backups;
     }
 
+    /** Backs up the world. Fails rather than leaving out something because a link cannot be followed. */
     public static Path create(Path serverDirectory) throws IOException, UserException {
         List<Path> worlds = existingWorlds(serverDirectory);
         if (worlds.isEmpty()) {
@@ -62,12 +73,20 @@ public final class Backups {
         }
         Path directory = Files.createDirectories(serverDirectory.resolve(DIRECTORY));
         deleteLeftovers(directory);
+        // Check first, so that a link to a large folder around the world does not fill the disk before it is noticed.
+        for (Path world : worlds) {
+            checkLinks(world, directory);
+        }
         Path target = unused(directory, "world-" + LocalDateTime.now().format(TIMESTAMP), ".zip");
         Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         try {
             try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(temporary))) {
+                int files = 0;
                 for (Path world : worlds) {
-                    add(zip, serverDirectory, world);
+                    files += add(zip, serverDirectory, world);
+                }
+                if (files == 0) {
+                    throw new UserException("error.backup.no-world");
                 }
             }
             return Files.move(temporary, target);
@@ -78,7 +97,8 @@ public final class Backups {
 
     /**
      * Replaces the current world with a backup. The current world is moved to the backups directory,
-     * so the operation can be undone by hand.
+     * so the operation can be undone by hand. If it is a link, only the link is moved: the files it leads to stay
+     * where they are, and the restored world becomes a normal directory of the server.
      */
     public static void restore(Path serverDirectory, Path backup) throws IOException, UserException {
         Path directory = serverDirectory.resolve(DIRECTORY);
@@ -92,7 +112,7 @@ public final class Backups {
             try (Stream<Path> files = Files.list(extracted)) {
                 restored = files.toList();
             }
-            if (restored.isEmpty()) {
+            if (!containsFile(extracted)) {
                 throw new UserException("error.backup.empty");
             }
             Path previous = Files.createDirectory(
@@ -100,7 +120,7 @@ public final class Backups {
             List<Path> replaced = new ArrayList<>(existingWorlds(serverDirectory));
             for (Path world : restored) {
                 Path current = serverDirectory.resolve(world.getFileName().toString());
-                if (Files.exists(current) && !replaced.contains(current)) {
+                if (Files.exists(current, LinkOption.NOFOLLOW_LINKS) && !replaced.contains(current)) {
                     replaced.add(current);
                 }
             }
@@ -125,6 +145,7 @@ public final class Backups {
         moved.add(new Path[]{source, target});
     }
 
+    /** Returns the world directories, including links to them and broken links in their place. */
     private static List<Path> existingWorlds(Path serverDirectory) throws IOException, UserException {
         String name = PropertiesFile.read(serverDirectory.resolve("server.properties"))
                 .getOrDefault("level-name", "world").trim();
@@ -144,7 +165,7 @@ public final class Backups {
         // Bukkit-based servers keep the other dimensions in separate directories.
         return Stream.of("", "_nether", "_the_end")
                 .map(suffix -> world.resolveSibling(world.getFileName() + suffix))
-                .filter(Files::isDirectory)
+                .filter(path -> Files.isDirectory(path) || isBrokenLink(path))
                 .toList();
     }
 
@@ -156,8 +177,61 @@ public final class Backups {
         return candidate;
     }
 
-    private static void add(ZipOutputStream zip, Path root, Path world) throws IOException {
-        Files.walkFileTree(world, new SimpleFileVisitor<>() {
+    /** Whether this is a link to something that does not exist. Unlike a symbolic link check, it covers junctions. */
+    private static boolean isBrokenLink(Path path) {
+        return Files.exists(path, LinkOption.NOFOLLOW_LINKS) && !Files.exists(path);
+    }
+
+    private static boolean containsFile(Path directory) throws IOException {
+        try (Stream<Path> files = Files.walk(directory)) {
+            return files.anyMatch(Files::isRegularFile);
+        }
+    }
+
+    /** Fails if the world has broken links, or links to a directory that contains the world or its backups. */
+    private static void checkLinks(Path world, Path backups) throws IOException, UserException {
+        UserException[] problem = new UserException[1];
+        walk(world, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attributes) throws IOException {
+                // The backup would contain all older backups and the unfinished archive itself.
+                return Files.isSameFile(dir, backups) ? stop("error.backup.link-loop", dir) : FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+                return check(file);
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path file, IOException e) {
+                // Other failures are left to the copying, because a running server may just have deleted the file.
+                return e instanceof FileSystemLoopException ? stop("error.backup.link-loop", file) : check(file);
+            }
+
+            private FileVisitResult check(Path file) {
+                return isBrokenLink(file) ? stop("error.backup.link-broken", file) : FileVisitResult.CONTINUE;
+            }
+
+            private FileVisitResult stop(String key, Path link) {
+                problem[0] = new UserException(key, link);
+                return FileVisitResult.TERMINATE;
+            }
+        });
+        if (problem[0] != null) {
+            throw problem[0];
+        }
+    }
+
+    /** Visits everything in a world, also behind links. A link to a directory around it is reported as a failure. */
+    private static void walk(Path world, SimpleFileVisitor<Path> visitor) throws IOException {
+        Files.walkFileTree(world, Set.of(FileVisitOption.FOLLOW_LINKS), Integer.MAX_VALUE, visitor);
+    }
+
+    /** Returns the number of files added. */
+    private static int add(ZipOutputStream zip, Path root, Path world) throws IOException {
+        int[] count = new int[1];
+        walk(world, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attributes) throws IOException {
                 zip.putNextEntry(new ZipEntry(entryName(root, dir) + "/"));
@@ -167,15 +241,21 @@ public final class Backups {
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
+                if (attributes.isSymbolicLink()) {
+                    // Only links that cannot be followed get here. This one broke after the check.
+                    throw new NoSuchFileException(file.toString());
+                }
                 // The running server holds an exclusive lock on session.lock and recreates it on start.
                 if (attributes.isRegularFile() && !file.endsWith("session.lock")) {
                     zip.putNextEntry(new ZipEntry(entryName(root, file)));
                     Files.copy(file, zip);
                     zip.closeEntry();
+                    count[0]++;
                 }
                 return FileVisitResult.CONTINUE;
             }
         });
+        return count[0];
     }
 
     private static String entryName(Path root, Path path) {

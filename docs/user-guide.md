@@ -89,6 +89,14 @@ and the End, but not plugins, mods, or settings.
 To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
 moves to a `before-restore-...` folder inside `backups`.
 
+The world folder can be a link, for example to another disk, and can contain links:
+
+- A backup contains the files that the links lead to. If a link is broken, or leads to a folder that contains the world
+  or its backups, no backup is made, and a message names the link.
+- A restore puts a normal folder in the server's folder, not on the other disk. Only the link moves to the
+  `before-restore-...` folder, and the files it leads to stay where they are. To return to the previous world, move the
+  link back. A link with a relative path does not work until then.
+
 Spawnkeeper does not make backups on a schedule and does not delete old ones. Remove the ones you don't need to free
 up space, and copy important ones to another disk.
 
