@@ -2,6 +2,9 @@ package spawnkeeper.mods.catalog;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.vavr.control.Try;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import spawnkeeper.UserException;
 import spawnkeeper.mods.catalog.ModVersion.Dependency;
 
@@ -24,18 +27,20 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.LongConsumer;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** Finds and downloads mods on Modrinth. Its answers are untrusted: ids, names, and addresses are checked. */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ModCatalog {
 
     private static final URI API = URI.create("https://api.modrinth.com/v2/");
@@ -64,11 +69,6 @@ public final class ModCatalog {
         this(API, FILES);
     }
 
-    ModCatalog(URI api, URI files) {
-        this.api = api;
-        this.files = files;
-    }
-
     /** Returns the most relevant mods that run on the server, or the most popular ones for an empty query. */
     public List<ModProject> search(ModTarget target, String query)
             throws IOException, InterruptedException, UserException {
@@ -78,13 +78,8 @@ public final class ModCatalog {
                         .map(side -> "environment:" + side.id()).toList());
         JsonNode result = get("search", Map.of("query", query.trim(), "facets", MAPPER.writeValueAsString(facets),
                 "index", query.isBlank() ? "downloads" : "relevance", "limit", "50"));
-        List<ModProject> projects = new ArrayList<>();
-        for (JsonNode node : result.path("hits")) {
-            if (isId(node.path("project_id"))) {
-                projects.add(project(node, "project_id"));
-            }
-        }
-        return projects;
+        return result.path("hits").valueStream().filter(node -> isId(node.path("project_id")))
+                .map(node -> project(node, "project_id")).toList();
     }
 
     Map<String, ModProject> projects(Collection<String> ids) throws IOException, InterruptedException, UserException {
@@ -105,28 +100,20 @@ public final class ModCatalog {
         if (!ID.matcher(projectId).matches()) {
             throw new IOException("Invalid project id");
         }
-        List<ModVersion> versions = new ArrayList<>();
-        for (JsonNode node : get("project/" + projectId + "/version", Map.of(
+        JsonNode result = get("project/" + projectId + "/version", Map.of(
                 "loaders", MAPPER.writeValueAsString(List.of(ModTarget.LOADER)),
                 "game_versions", MAPPER.writeValueAsString(List.of(target.gameVersion())),
-                "include_changelog", "false"))) {
-            ModVersion version = version(node);
-            if (version != null && version.projectId().equals(projectId) && isInstallable(version, target)) {
-                versions.add(version);
-            }
-        }
-        versions.sort(BEST_FIRST);
-        return versions;
+                "include_changelog", "false"));
+        return result.valueStream().map(this::version).flatMap(Optional::stream)
+                .filter(version -> version.projectId().equals(projectId) && isInstallable(version, target))
+                .sorted(BEST_FIRST).toList();
     }
 
     Map<String, ModVersion> versions(Collection<String> ids) throws IOException, InterruptedException, UserException {
         Map<String, ModVersion> versions = new HashMap<>();
         for (List<String> batch : batches(ids)) {
             for (JsonNode node : get("versions", Map.of("ids", MAPPER.writeValueAsString(batch)))) {
-                ModVersion version = version(node);
-                if (version != null) {
-                    versions.put(version.id(), version);
-                }
+                version(node).ifPresent(version -> versions.put(version.id(), version));
             }
         }
         return versions;
@@ -163,10 +150,7 @@ public final class ModCatalog {
         JsonNode result = json(HttpRequest.newBuilder(api.resolve(path)).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofByteArray(MAPPER.writeValueAsBytes(body))));
         for (String checksum : checksums) {
-            ModVersion version = version(result.path(checksum));
-            if (version != null) {
-                versions.put(checksum, version);
-            }
+            version(result.path(checksum)).ifPresent(version -> versions.put(checksum, version));
         }
         return versions;
     }
@@ -228,29 +212,27 @@ public final class ModCatalog {
         return node.asText("").replaceAll("[\\p{Cntrl}\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]+", " ").trim();
     }
 
-    private ModVersion version(JsonNode node) {
+    /** Returns nothing if the version or its mod has no valid id. */
+    private Optional<ModVersion> version(JsonNode node) {
         if (!isId(node.path("id")) || !isId(node.path("project_id"))) {
-            return null;
+            return Optional.empty();
         }
-        List<Dependency> dependencies = new ArrayList<>();
-        for (JsonNode dependency : node.path("dependencies")) {
-            Dependency.Type type = switch (dependency.path("dependency_type").asText()) {
-                case "required" -> Dependency.Type.REQUIRED;
-                case "incompatible" -> Dependency.Type.INCOMPATIBLE;
-                default -> Dependency.Type.OTHER;
-            };
-            dependencies.add(new Dependency(id(dependency.path("project_id")), id(dependency.path("version_id")), type));
-        }
-        Instant published;
-        try {
-            published = Instant.parse(node.path("date_published").asText());
-        } catch (DateTimeParseException e) {
-            published = Instant.EPOCH;
-        }
-        return new ModVersion(node.path("id").asText(), node.path("project_id").asText(),
+        List<Dependency> dependencies = node.path("dependencies").valueStream().map(ModCatalog::dependency).toList();
+        Instant published = Try.of(() -> Instant.parse(node.path("date_published").asText()))
+                .recover(DateTimeParseException.class, e -> Instant.EPOCH).get();
+        return Optional.of(new ModVersion(node.path("id").asText(), node.path("project_id").asText(),
                 line(node.path("version_number")), strings(node.path("game_versions")), strings(node.path("loaders")),
                 ModSide.of(node.path("environment").asText()), node.path("version_type").asText().equals("release"),
-                published, dependencies, file(node.path("files")));
+                published, dependencies, file(node.path("files")).orElse(null)));
+    }
+
+    private static Dependency dependency(JsonNode node) {
+        Dependency.Type type = switch (node.path("dependency_type").asText()) {
+            case "required" -> Dependency.Type.REQUIRED;
+            case "incompatible" -> Dependency.Type.INCOMPATIBLE;
+            default -> Dependency.Type.OTHER;
+        };
+        return new Dependency(id(node.path("project_id")), id(node.path("version_id")), type);
     }
 
     private static String id(JsonNode node) {
@@ -258,37 +240,34 @@ public final class ModCatalog {
     }
 
     private static Set<String> strings(JsonNode nodes) {
-        Set<String> strings = new HashSet<>();
-        nodes.forEach(node -> strings.add(node.asText()));
-        return strings;
+        return nodes.valueStream().map(JsonNode::asText).collect(Collectors.toSet());
     }
 
-    /** Returns the primary file, or the first one if none is marked, as Modrinth recommends. */
-    private ModVersion.File file(JsonNode nodes) {
-        JsonNode selected = nodes.path(0);
-        for (JsonNode node : nodes) {
-            if (node.path("primary").asBoolean()) {
-                selected = node;
-                break;
-            }
-        }
+    /**
+     * Returns the primary file, or the first one if none is marked, as Modrinth recommends. Returns nothing if this file
+     * cannot be verified.
+     */
+    private Optional<ModVersion.File> file(JsonNode nodes) {
+        JsonNode selected = nodes.valueStream().filter(node -> node.path("primary").asBoolean()).findFirst()
+                .orElse(nodes.path(0));
         String checksum = selected.path("hashes").path("sha512").asText().toLowerCase(Locale.ROOT);
-        URI uri;
-        try {
-            uri = URI.create(selected.path("url").asText());
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-        boolean trusted = files.getScheme().equals(uri.getScheme()) && files.getAuthority().equals(uri.getAuthority());
-        return trusted && SHA512.matcher(checksum).matches() ? new ModVersion.File(selected.path("filename").asText(),
-                uri, checksum, selected.path("size").asLong()) : null;
+        Optional<URI> address = Try.of(() -> Optional.of(URI.create(selected.path("url").asText())))
+                .recover(IllegalArgumentException.class, e -> Optional.empty()).get();
+        return address.filter(this::isTrusted).filter(uri -> SHA512.matcher(checksum).matches())
+                .map(uri -> new ModVersion.File(selected.path("filename").asText(), uri, checksum,
+                        selected.path("size").asLong()));
+    }
+
+    private boolean isTrusted(URI uri) {
+        return files.getScheme().equals(uri.getScheme()) && files.getAuthority().equals(uri.getAuthority());
     }
 
     private JsonNode get(String path, Map<String, String> parameters)
             throws IOException, InterruptedException, UserException {
-        List<String> query = new ArrayList<>();
-        parameters.forEach((name, value) -> query.add(name + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8)));
-        return json(HttpRequest.newBuilder(api.resolve(path + "?" + String.join("&", query))));
+        String query = parameters.entrySet().stream()
+                .map(entry -> entry.getKey() + "=" + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8))
+                .collect(Collectors.joining("&"));
+        return json(HttpRequest.newBuilder(api.resolve(path + "?" + query)));
     }
 
     private JsonNode json(HttpRequest.Builder request) throws IOException, InterruptedException, UserException {

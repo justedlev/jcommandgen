@@ -7,11 +7,11 @@ import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
+import spawnkeeper.model.ServerProfile;
 import spawnkeeper.mods.catalog.ClientSync.Item;
 import spawnkeeper.mods.catalog.ClientSync.Plan;
 import spawnkeeper.mods.catalog.ClientSync.State;
 import spawnkeeper.mods.catalog.ModSide.ClientNeed;
-import spawnkeeper.model.ServerProfile;
 import spawnkeeper.server.Server;
 import spawnkeeper.server.ServerManager;
 
@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -90,7 +91,7 @@ class ClientSyncTest {
         assertEquals(Set.of("B", "C"), item(plan, "Mod A").requires());
         assertEquals(List.of("catalog.sync.dependency"), plan.notices().stream().map(InstallPlan.Notice::key).toList());
 
-        assertNull(sync.apply(server, plan, plan.items(), value -> { }));
+        assertEquals(Optional.empty(), sync.apply(server, plan, plan.items(), value -> { }));
         assertEquals(List.of("C-c1.jar", "E-e1.jar", "a1.jar", "b1.jar", "own.jar"), ModFolderTest.names(clientMods));
         assertEquals("content of c1", Files.readString(clientMods.resolve("C-c1.jar")));
         assertEquals(List.of("mods"), ModFolderTest.names(client));
@@ -115,7 +116,7 @@ class ClientSyncTest {
         assertEquals("a2.jar", other.replaced().get(0).entry().fileName());
         assertEquals(State.CONFLICT, item(plan, "Mod B").state());
 
-        Path kept = sync.apply(server, plan, List.of(other), value -> { });
+        Path kept = sync.apply(server, plan, List.of(other), value -> { }).orElseThrow();
         assertEquals(List.of("B1.jar", "a1.jar", "own.jar"), ModFolderTest.names(clientMods));
         assertEquals("another mod with the same name", Files.readString(clientMods.resolve("B1.jar")));
         assertEquals(client.toRealPath(), kept.getParent());

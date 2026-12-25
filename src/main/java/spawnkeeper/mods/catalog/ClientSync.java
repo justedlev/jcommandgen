@@ -1,5 +1,8 @@
 package spawnkeeper.mods.catalog;
 
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import spawnkeeper.UserException;
 import spawnkeeper.mods.catalog.InstallPlan.Notice;
 import spawnkeeper.mods.catalog.ModSide.ClientNeed;
@@ -21,12 +24,14 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleConsumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** Copies the mods that players need from a server to a Minecraft client folder. */
+@RequiredArgsConstructor
 public final class ClientSync {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
@@ -69,6 +74,7 @@ public final class ClientSync {
     }
 
     /** The parts of an item that are still changing while dependencies are followed. */
+    @AllArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class Draft {
 
         private final String title;
@@ -77,20 +83,9 @@ public final class ClientSync {
         private final Set<String> requires = new LinkedHashSet<>();
         private ClientNeed need;
 
-        private Draft(String title, ModFolder.Entry source, ModVersion version, ClientNeed need) {
-            this.title = title;
-            this.source = source;
-            this.version = version;
-            this.need = need;
-        }
-
     }
 
     private final ModCatalog catalog;
-
-    public ClientSync(ModCatalog catalog) {
-        this.catalog = catalog;
-    }
 
     /** Compares the server with the client folder, without changing either of them. */
     public Plan plan(Server server, Path clientFolder) throws IOException, InterruptedException, UserException {
@@ -154,18 +149,21 @@ public final class ClientSync {
                 continue;
             }
             for (Dependency dependency : draft.version.dependencies(Dependency.Type.REQUIRED)) {
-                String project = lookup.project(dependency);
-                if (project == null) {
+                Optional<String> known = lookup.project(dependency);
+                if (known.isEmpty()) {
                     lookup.notice("catalog.notice.external", draft.title);
-                } else if (drafts.containsKey(project)) {
+                    continue;
+                }
+                String project = known.get();
+                if (drafts.containsKey(project)) {
                     draft.requires.add(project);
                 } else if (!settled.contains(project)) {
-                    ModVersion added = lookup.candidates(project, dependency).stream()
-                            .filter(version -> version.side().clientNeed() != ClientNeed.NONE).findFirst().orElse(null);
-                    if (added == null) {
+                    Optional<ModVersion> added = lookup.candidates(project, dependency).stream()
+                            .filter(version -> version.side().clientNeed() != ClientNeed.NONE).findFirst();
+                    if (added.isEmpty()) {
                         lookup.notice("catalog.sync.dependency", draft.title, lookup.title(project));
                     } else {
-                        Draft needed = new Draft(lookup.title(project), null, added, ClientNeed.OPTIONAL);
+                        Draft needed = new Draft(lookup.title(project), null, added.get(), ClientNeed.OPTIONAL);
                         drafts.put(project, needed);
                         draft.requires.add(project);
                         open.add(needed);
@@ -231,9 +229,9 @@ public final class ClientSync {
     /**
      * Adds the chosen mods to the client. Replaced files are moved next to the {@code mods} folder.
      *
-     * @return the folder with the replaced files, or null if nothing was replaced
+     * @return the folder with the replaced files, or nothing if none were replaced
      */
-    public Path apply(Server server, Plan plan, Collection<Item> chosen, DoubleConsumer progress)
+    public Optional<Path> apply(Server server, Plan plan, Collection<Item> chosen, DoubleConsumer progress)
             throws IOException, InterruptedException, UserException {
         List<Item> changes = chosen.stream().filter(item -> item.state() != State.PRESENT).toList();
         long size = 0;
@@ -252,7 +250,7 @@ public final class ClientSync {
             }
             new ModFolder(plan.folder()).change(List.copyOf(removals), additions, kept);
         }
-        return removals.isEmpty() ? null : kept;
+        return removals.isEmpty() ? Optional.empty() : Optional.of(kept);
     }
 
     private static ModFolder.Addition copy(ModFolder folder, ModFolder.Entry entry, Path target)

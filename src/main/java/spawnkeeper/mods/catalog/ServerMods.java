@@ -1,5 +1,7 @@
 package spawnkeeper.mods.catalog;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import spawnkeeper.UserException;
 import spawnkeeper.server.Server;
 
@@ -12,13 +14,16 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleConsumer;
 import java.util.stream.Collectors;
 
 /** Installs, updates, and removes the mods of a server. */
+@RequiredArgsConstructor
 public final class ServerMods {
 
+    @Getter
     private final ModCatalog catalog;
 
     /**
@@ -30,18 +35,10 @@ public final class ServerMods {
     public record Overview(ModTarget target, List<InstalledMod> mods, Map<String, ModVersion> updates,
                            Exception problem) {
 
-        public ModVersion update(InstalledMod mod) {
-            return updates.get(mod.entry().sha512());
+        public Optional<ModVersion> update(InstalledMod mod) {
+            return Optional.ofNullable(updates.get(mod.entry().sha512()));
         }
 
-    }
-
-    public ServerMods(ModCatalog catalog) {
-        this.catalog = catalog;
-    }
-
-    public ModCatalog catalog() {
-        return catalog;
     }
 
     public ClientSync clientSync() {
@@ -66,13 +63,12 @@ public final class ServerMods {
         Map<String, ModVersion> versions = catalog.identify(entries.stream().map(ModFolder.Entry::sha512).toList());
         Map<String, ModProject> projects = catalog.projects(
                 versions.values().stream().map(ModVersion::projectId).collect(Collectors.toSet()));
-        List<InstalledMod> mods = new ArrayList<>();
-        for (ModFolder.Entry entry : entries) {
+        return entries.stream().map(entry -> {
             ModVersion version = versions.get(entry.sha512());
-            ModProject project = version == null ? null : projects.get(version.projectId());
-            mods.add(new InstalledMod(entry, version, project == null ? entry.fileName() : project.title()));
-        }
-        return mods;
+            String title = Optional.ofNullable(version).map(known -> projects.get(known.projectId()))
+                    .map(ModProject::title).orElse(entry.fileName());
+            return new InstalledMod(entry, version, title);
+        }).toList();
     }
 
     private Map<String, ModVersion> updates(ModTarget target, List<InstalledMod> mods)
@@ -103,7 +99,7 @@ public final class ServerMods {
     public InstallPlan planUpdate(Overview overview, Collection<InstalledMod> mods)
             throws IOException, InterruptedException, UserException {
         return new InstallPlanner(catalog, overview.target(), overview.mods())
-                .plan(mods.stream().map(overview::update).toList());
+                .plan(mods.stream().map(overview::update).flatMap(Optional::stream).toList());
     }
 
     /** The installed mods that need the given one. */
