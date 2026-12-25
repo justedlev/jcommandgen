@@ -1,41 +1,39 @@
 package io.github.justedlev.spawnkeeper.server;
 
 import java.time.Duration;
-import java.util.Objects;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.function.Supplier;
 
 /**
- * Measures one server regularly on its own thread, because the operating system can take a while to answer.
- * All methods are thread-safe and return immediately.
+ * Regularly measures all running servers and adds the results to their {@link UsageHistory}. It uses its own thread,
+ * because the operating system can take a while to answer.
  */
 public final class UsageMonitor implements AutoCloseable {
 
     private final Duration interval;
-
-    private ProcessHandle watched;
-    private ResourceUsage latest = ResourceUsage.UNKNOWN;
+    private final Supplier<List<Server>> servers;
+    /** The last sample of every running server. Only used by the thread. */
+    private final Map<Server, Measured> measured = new HashMap<>();
+    private UsageReader reader;
     private boolean closed;
 
-    /** @param interval time between two measurements */
-    public UsageMonitor(Duration interval) {
+    /** @param sample null if the last measurement failed */
+    private record Measured(ProcessHandle process, UsageSample sample) {
+    }
+
+    /**
+     * @param interval time between two measurements
+     * @param servers  returns the current list of servers and is called for every measurement
+     */
+    public UsageMonitor(Duration interval, Supplier<List<Server>> servers) {
         this.interval = interval;
+        this.servers = servers;
         Thread thread = new Thread(this::run, "resource-usage");
         thread.setDaemon(true);
         thread.start();
-    }
-
-    /** Selects the server to measure. Call it as often as needed: the same server continues to be measured. */
-    public synchronized void watch(ServerProcess server) {
-        ProcessHandle process = server == null ? null : server.handle().orElse(null);
-        if (!Objects.equals(process, watched)) {
-            watched = process;
-            latest = ResourceUsage.UNKNOWN;
-            notifyAll();
-        }
-    }
-
-    /** The last measurement of the watched server. */
-    public synchronized ResourceUsage latest() {
-        return latest;
     }
 
     @Override
@@ -45,60 +43,65 @@ public final class UsageMonitor implements AutoCloseable {
     }
 
     private void run() {
-        UsageReader reader = null;
-        ProcessHandle process = null;
-        UsageSample previous = null;
         try {
-            while (true) {
-                ProcessHandle next = awaitNext(process);
-                if (next == null) {
-                    return;
-                }
-                if (!next.equals(process)) {
-                    process = next;
-                    previous = null;
-                }
-                ResourceUsage usage;
-                try {
-                    if (reader == null) {
-                        reader = new UsageReader();
-                    }
-                    UsageSample sample = reader.read(process);
-                    usage = sample.since(previous, reader.processors());
-                    previous = sample;
-                } catch (RuntimeException | LinkageError e) {
-                    // For example, the native library cannot be loaded. The server itself is not affected.
-                    usage = ResourceUsage.UNKNOWN;
-                    previous = null;
-                }
-                publish(process, usage);
+            long due = System.nanoTime();
+            while (awaitDue(due)) {
+                due = System.nanoTime() + interval.toNanos();
+                measureAll();
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
     }
 
-    /** Waits until the next measurement is due. A newly selected server is due at once. Returns null when closed. */
-    private synchronized ProcessHandle awaitNext(ProcessHandle measured) throws InterruptedException {
-        long due = System.nanoTime() + interval.toNanos();
+    /** Returns false when closed. */
+    private synchronized boolean awaitDue(long due) throws InterruptedException {
         while (!closed) {
-            if (watched == null) {
-                wait();
-                continue;
+            long remaining = due - System.nanoTime();
+            if (remaining <= 0) {
+                return true;
             }
-            long remaining = (due - System.nanoTime()) / 1_000_000;
-            if (!watched.equals(measured) || remaining <= 0) {
-                return watched;
-            }
-            wait(remaining);
+            // Rounded up, because 0 would wait forever.
+            wait(remaining / 1_000_000 + 1);
         }
-        return null;
+        return false;
     }
 
-    private synchronized void publish(ProcessHandle process, ResourceUsage usage) {
-        // Another server may have been selected during the measurement.
-        if (process.equals(watched)) {
-            latest = usage;
+    private void measureAll() {
+        List<Server> current = servers.get();
+        measured.keySet().retainAll(current);
+        UsageReader.Traffic traffic = null;
+        for (Server server : current) {
+            ProcessHandle process = server.process().handle().orElse(null);
+            if (process == null) {
+                measured.remove(server);
+                server.usage().gap(System.nanoTime());
+                continue;
+            }
+            Measured previous = measured.get(server);
+            if (previous == null || !previous.process().equals(process)) {
+                previous = new Measured(process, null);
+                server.usage().begin(System.nanoTime());
+            }
+            UsageSample sample = null;
+            ResourceUsage usage = ResourceUsage.UNKNOWN;
+            try {
+                if (reader == null) {
+                    reader = new UsageReader();
+                }
+                if (traffic == null) {
+                    // The same for all servers.
+                    traffic = reader.readTraffic();
+                }
+                sample = reader.read(process, traffic);
+                usage = sample.since(previous.sample(), reader.processors());
+            } catch (RuntimeException | LinkageError e) {
+                // For example, the native library cannot be loaded. The server itself is not affected.
+                sample = null;
+            }
+            measured.put(server, new Measured(process, sample));
+            server.usage().add(new UsageHistory.Point(System.nanoTime(),
+                    OptionalInt.of(server.process().players().size()), usage));
         }
     }
 

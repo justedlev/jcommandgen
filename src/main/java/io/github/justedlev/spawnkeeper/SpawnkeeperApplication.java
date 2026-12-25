@@ -9,6 +9,7 @@ import io.github.justedlev.spawnkeeper.mods.catalog.ServerMods;
 import io.github.justedlev.spawnkeeper.server.BackupScheduler;
 import io.github.justedlev.spawnkeeper.server.Server;
 import io.github.justedlev.spawnkeeper.server.ServerManager;
+import io.github.justedlev.spawnkeeper.server.UsageMonitor;
 import io.github.justedlev.spawnkeeper.ui.Background;
 import io.github.justedlev.spawnkeeper.ui.Dialogs;
 import io.github.justedlev.spawnkeeper.ui.MainController;
@@ -46,6 +47,7 @@ public class SpawnkeeperApplication extends Application {
     private final BackupScheduler scheduler = new BackupScheduler(Clock.systemDefaultZone(),
             configuration.backupRetryDelay());
     private ServerManager manager;
+    private UsageMonitor usage;
     private MainController controller;
     private ReleaseNotice releaseNotice;
     private Stage stage;
@@ -71,6 +73,8 @@ public class SpawnkeeperApplication extends Application {
             Platform.exit();
             return;
         }
+        // Independent of the window content, so the history survives a change of the language.
+        usage = new UsageMonitor(configuration.usageInterval(), manager::servers);
         Runtime.getRuntime().addShutdownHook(new Thread(manager::stopAll));
 
         for (String style : List.of("Regular", "Bold")) {
@@ -157,6 +161,9 @@ public class SpawnkeeperApplication extends Application {
 
     @Override
     public void stop() {
+        if (usage != null) {
+            usage.close();
+        }
         if (controller != null) {
             controller.dispose();
         }
