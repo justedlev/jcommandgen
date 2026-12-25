@@ -12,7 +12,7 @@ import io.github.justedlev.spawnkeeper.server.FakeServer;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.scene.Node;
-import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -39,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -314,24 +315,34 @@ class InterfaceTest {
         assertEquals(Theme.SYSTEM, AppStorage.inHome(next).loadSettings().theme());
     }
 
-    /** Popups are windows of their own and are kept after they are closed. */
+    /** Popups are windows of their own, are kept after they are closed, and only take new colors when they open. */
     @Test
     void openedMenuGetsNewTheme() throws Exception {
         try (TestWindow window = open("en", "First")) {
-            assertTrue(isMenuDark(window));
-            chooseTheme(window, new Texts("en"), Theme.LIGHT);
-            assertFalse(isMenuDark(window));
-            chooseTheme(window, new Texts("en"), Theme.DARK);
-            assertTrue(isMenuDark(window));
+            // Several times, because wrong colors depend on when JavaFX draws the window.
+            for (int i = 0; i < 10; i++) {
+                assertTrue(isMenuDark(window, Theme.DARK));
+                assertFalse(isMenuDark(window, Theme.LIGHT));
+            }
         }
     }
 
-    private static boolean isMenuDark(TestWindow window) throws Exception {
-        return window.read("appMenu", MenuButton.class, menu -> {
+    /** Opens the menu together with the change, so that JavaFX cannot draw the window in between. */
+    private static boolean isMenuDark(TestWindow window, Theme theme) throws Exception {
+        MenuItem item = window.menuItem(candidate -> theme == candidate.getUserData());
+        CompletableFuture<Void> drawn = new CompletableFuture<>();
+        Scene popup = window.read("appMenu", MenuButton.class, menu -> {
+            item.fire();
             menu.show();
-            Parent popup = menu.getItems().getFirst().getParentPopup().getScene().getRoot();
-            popup.applyCss();
-            Color text = (Color) ((Label) popup.lookup(".menu-item > .label")).getTextFill();
+            Scene scene = menu.getItems().getFirst().getParentPopup().getScene();
+            scene.addPostLayoutPulseListener(() -> drawn.complete(null));
+            Platform.requestNextPulse();
+            return scene;
+        });
+        // A menu only keeps wrong colors if it was drawn with them.
+        TestWindow.awaitTrue("The menu was not drawn", drawn::isDone);
+        return window.read("appMenu", MenuButton.class, menu -> {
+            Color text = (Color) ((Label) popup.getRoot().lookup(".menu-item > .label")).getTextFill();
             menu.hide();
             return text.getBrightness() > 0.5;
         });

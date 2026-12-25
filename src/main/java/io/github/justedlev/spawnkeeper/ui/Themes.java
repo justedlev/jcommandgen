@@ -57,6 +57,8 @@ public final class Themes implements AutoCloseable {
         content.getStylesheets().setAll(Stream.concat(
                 content.getStylesheets().stream().filter(other -> !List.of(LIGHT, DARK).contains(other)),
                 Stream.of(stylesheet)).toList());
+        // Otherwise a menu that opens before the next frame takes the old colors and keeps them until it is closed.
+        content.applyCss();
         TitleBars.setColorScheme(stage, scheme);
     }
 
