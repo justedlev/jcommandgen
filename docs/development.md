@@ -95,8 +95,31 @@ Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), wi
 To run one class, use `./mvnw test -Dtest=ServerProcessTest`.
 
 The tests need no internet connection and no Minecraft server. `FakeServer` imitates a server console and runs as a real
-process, and `VersionCatalogTest` uses a local web server. The interface has no automated tests, so check changes to it
-by hand in both languages.
+process, and `VersionCatalogTest` uses a local web server.
+
+### Interface tests
+
+`InterfaceTest` starts the real application with its data in a temporary home folder. It opens every tab in English and
+Russian, selects a server, saves settings, and starts and stops a server. It does not check how the window looks or most
+dialogs, so check changes to those by hand in both languages.
+
+The tests open windows for a few seconds. On Linux, they need a display:
+
+- To keep the windows off your screen, install Xvfb and run `xvfb-run -a ./mvnw test`.
+- If `DISPLAY` is not set, the tests are skipped, and the output says why. If the variable `CI` is `true`, they fail
+  instead, so that a workflow without a display is noticed.
+
+JavaFX writes a copy of the icon font for each icon, so the tests need about 700 MB in the temporary folder. They delete
+the copies at the end, but not if you stop them early. If icons fail to load, delete old `+JXF*` files there.
+
+`TestWindow` finds controls by their `fx:id` and only while they are shown. When you add tests:
+
+- Check behavior, not the layout or the text of buttons.
+- Wait for a condition with the `await` methods. Never use a fixed delay.
+- Open the window in a `try` block. Closing it stops the servers and fails the test if the interface threw an exception.
+
+The helper uses only JavaFX and JUnit. [TestFX](https://github.com/TestFX/TestFX) adds mouse and keyboard control, but
+these tests do not need it, and it would be another dependency to keep compatible with JavaFX and JUnit.
 
 ## Change texts
 

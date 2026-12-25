@@ -114,6 +114,13 @@ public class SpawnkeeperApplication extends Application {
         settings = changed;
     }
 
+    @Override
+    public void stop() {
+        if (controller != null) {
+            controller.dispose();
+        }
+    }
+
     private static Object create(Class<?> type, UiContext context) {
         try {
             return type.getConstructor(UiContext.class).newInstance(context);

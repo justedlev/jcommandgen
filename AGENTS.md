@@ -55,7 +55,9 @@ Mistakes here can destroy a player's world or server list:
 
 - Add or update tests when behavior changes. They use JUnit and must not need the internet or a real Minecraft server.
 - Use `FakeServer` for server processes, a local web server for downloads, and `@TempDir` for files.
-- The interface has no automated tests. Check changes to it by hand in English and Russian, or say that you did not.
+- `InterfaceTest` covers the main paths of the interface in English and Russian. Extend it when you change them. It does
+  not check how the window looks or most dialogs, so check such changes by hand in both languages, or say that you did
+  not.
 
 ## Do not change
 
