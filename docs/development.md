@@ -56,6 +56,10 @@ times a second, so a server that logs a lot cannot slow the window down.
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
 are copied, the backup is discarded.
 
+**Links in worlds.** `Backups` follows links when it creates a backup, so nothing is missing from the archive, and refuses
+broken links and loops. A restore moves links without following them, because their targets are outside the server's
+folder and may be used by something else. The restored world is therefore a normal folder.
+
 **Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
 from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
 leave the server without its world.
