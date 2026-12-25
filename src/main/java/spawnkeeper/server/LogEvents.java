@@ -15,6 +15,24 @@ final class LogEvents {
     private static final Pattern PLAYER = Pattern.compile(PREFIX
             + "([.\\w]{1,17}) (?:(?:\\(formerly known as [.\\w]{1,17}\\) )?(joined)|left) the game$");
     private static final Pattern SAVED = Pattern.compile(PREFIX + "Saved the (?:game|world).*");
+
+    // Minecraft 1.6 and earlier: "2013-10-01 12:00:00 [INFO] ", or without the date in the console of CraftBukkit.
+    // What follows must match to the end of the line: without online mode, these versions accept almost any text of up
+    // to 16 characters as a name, such as "Saved the world".
+    private static final String OLD_PREFIX = "^(?:\\d{4}-\\d{2}-\\d{2} )?\\d{2}:\\d{2}:\\d{2} \\[INFO\\] ";
+    private static final Pattern OLD_READY =
+            Pattern.compile(OLD_PREFIX + "Done \\([^)]*\\)! For help, type \"help\" or \"\\?\"$");
+    // Only 1.6 logs "joined the game" and "left the game". Earlier versions log just the connection.
+    private static final Pattern OLD_JOINED = Pattern.compile(OLD_PREFIX + "([.\\w]{1,17})(?: joined the game"
+            + "| ?\\[/(?:\\[[^\\s\\[\\]]*\\])?[^\\s\\[\\]]*\\] logged in with entity id \\d+ at \\(.*\\))$");
+    private static final Pattern OLD_LEFT =
+            Pattern.compile(OLD_PREFIX + "([.\\w]{1,17}) (?:left the game|lost connection: .*)$");
+    // "Saved the world" and "Save complete." do not count: before 1.5.2, the server logs them while another thread
+    // still writes the chunks. Since 1.5.2, "save-all flush" reports when that is done. 1.6 lacks the text of this
+    // message and logs its key instead (MC-106552).
+    private static final Pattern OLD_SAVED =
+            Pattern.compile(OLD_PREFIX + "(?:Flushing completed|commands\\.save\\.flushEnd)$");
+
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[0-9;?]*[ -/]*[@-~]");
 
     record PlayerChange(String name, boolean joined) {
@@ -28,18 +46,24 @@ final class LogEvents {
     }
 
     static boolean isReady(String line) {
-        return READY.matcher(line).matches();
+        return READY.matcher(line).matches() || OLD_READY.matcher(line).matches();
     }
 
     static boolean isSaved(String line) {
-        return SAVED.matcher(line).matches();
+        return SAVED.matcher(line).matches() || OLD_SAVED.matcher(line).matches();
     }
 
     static Optional<PlayerChange> playerChange(String line) {
         Matcher matcher = PLAYER.matcher(line);
-        return matcher.matches()
-                ? Optional.of(new PlayerChange(matcher.group(1), matcher.group(2) != null))
-                : Optional.empty();
+        if (matcher.matches()) {
+            return Optional.of(new PlayerChange(matcher.group(1), matcher.group(2) != null));
+        }
+        Matcher joined = OLD_JOINED.matcher(line);
+        if (joined.matches()) {
+            return Optional.of(new PlayerChange(joined.group(1), true));
+        }
+        Matcher left = OLD_LEFT.matcher(line);
+        return left.matches() ? Optional.of(new PlayerChange(left.group(1), false)) : Optional.empty();
     }
 
 }

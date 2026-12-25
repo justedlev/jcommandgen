@@ -55,6 +55,104 @@ class ServerCoreTest {
         assertTrue(LogEvents.playerChange(line).isEmpty());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "[12:00:00] [Server thread/INFO]: Done (3.211s)! For help, type \"help\"",
+            "2011-05-11 19:36:46 [INFO] Done (20852111327ns)! For help, type \"help\" or \"?\"",
+            "2013-06-18 13:51:50 [INFO] Done (1,443s)! For help, type \"help\" or \"?\"",
+            "13:51:50 [INFO] Done (1.443s)! For help, type \"help\" or \"?\""})
+    void recognizesReadyServers(String line) {
+        assertTrue(LogEvents.isReady(line));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "2011-05-11 19:41:16 [INFO] Steve [/127.0.0.1:56190] logged in with entity id 39 at (1.5, 64.0, -2.5)",
+            "2013-06-18 13:52:14 [INFO] Steve[/127.0.0.1:56190] logged in with entity id 39 at (1.5, 64.0, -2.5)",
+            "2013-06-18 13:52:14 [INFO] Steve[/0:0:0:0:0:0:0:1:56190] logged in with entity id 39 at (1.5, 64.0, 2.5)",
+            "2013-06-18 13:52:14 [INFO] Steve[/[0:0:0:0:0:0:0:1]:56190] logged in with entity id 39 at (1.5, 64.0, 2.5)",
+            "16:17:38 [INFO] Steve[/127.0.0.1:62294] logged in with entity id 3 at ([world] -166.5, 65.0, 257.5)",
+            "2013-06-18 13:52:14 [INFO] Steve joined the game"})
+    void recognizesJoinsOnOldServers(String line) {
+        assertEquals(new LogEvents.PlayerChange("Steve", true), LogEvents.playerChange(line).orElseThrow());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "2013-06-18 13:53:17 [INFO] Steve lost connection: disconnect.endOfStream",
+            "13:53:17 [INFO] Steve lost connection: disconnect.quitting",
+            "2013-06-18 13:53:17 [INFO] Steve left the game"})
+    void recognizesLeavingPlayersOnOldServers(String line) {
+        assertEquals(new LogEvents.PlayerChange("Steve", false), LogEvents.playerChange(line).orElseThrow());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "[12:00:00] [Server thread/INFO]: Saved the game",
+            "[12:00:00] [Server thread/INFO]: Saved the world",
+            "2013-06-18 13:54:04 [INFO] Flushing completed",
+            "2013-10-01 12:00:00 [INFO] commands.save.flushEnd"})
+    void recognizesSavedWorlds(String line) {
+        assertTrue(LogEvents.isSaved(line));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "2013-06-18 13:54:04 [INFO] Saved the world",
+            "2011-05-11 19:36:47 [INFO] CONSOLE: Save complete.",
+            "2013-10-01 12:00:00 [INFO] commands.save.flushStart"})
+    void doesNotTrustOldServersThatMayStillBeSaving(String line) {
+        assertFalse(LogEvents.isSaved(line));
+    }
+
+    /** Everything that a player can put into the log of an old server, with each event as the text. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "<Steve> %s",
+            "* Steve %s",
+            "[Steve] %s",
+            "[Steve->Bob] %s",
+            "[Steve: %s]",
+            "\u00A77Steve whispers %s to Bob",
+            "Steve tried command: %s",
+            "Steve issued server command: %s"})
+    void ignoresImitatedEventsOnOldServers(String message) {
+        List<String> events = List.of(
+                "Done (3.2s)! For help, type \"help\" or \"?\"",
+                "Bob joined the game",
+                "Bob left the game",
+                "Bob[/127.0.0.1:56190] logged in with entity id 39 at (1.5, 64.0, -2.5)",
+                "Bob lost connection: disconnect.quitting",
+                "Flushing completed",
+                "commands.save.flushEnd");
+        for (String prefix : List.of("2013-10-01 12:00:00 [INFO] ", "12:00:00 [INFO] ")) {
+            for (String event : events) {
+                // Players can also repeat the prefix of either format in their message.
+                for (String copied : List.of("", prefix, "[12:00:00] [Server thread/INFO]: ", "]: ")) {
+                    assertNoEvent(prefix + message.formatted(copied + event));
+                }
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "2013-10-01 12:00:00 [INFO] Saved the world joined the game",
+            "2013-10-01 12:00:00 [INFO] Saved the world lost connection: disconnect.quitting",
+            "2013-10-01 12:00:00 [INFO] Bob[/1] logged[/127.0.0.1:56190] logged in with entity id 39 at (1.5, 64.0, 2.5)",
+            "2013-10-01 12:00:00 [INFO] /127.0.0.1:57451 lost connection",
+            "2013-10-01 12:00:00 [INFO] Disconnecting Bob [/127.0.0.1:57451]: Took too long to log in",
+            "2013-10-01 12:00:00 [WARNING] Bob joined the game"})
+    void ignoresUnusualNamesAndOtherLinesOnOldServers(String line) {
+        assertNoEvent(line);
+    }
+
+    private static void assertNoEvent(String line) {
+        assertFalse(LogEvents.isReady(line), line);
+        assertFalse(LogEvents.isSaved(line), line);
+        assertTrue(LogEvents.playerChange(line).isEmpty(), line);
+    }
+
     @Test
     void removesTerminalColors() {
         assertEquals("[12:00:00 INFO]: Hi", LogEvents.clean("\u001B[38;5;2m[12:00:00 INFO]: Hi\u001B[m"));
