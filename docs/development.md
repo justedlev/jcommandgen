@@ -50,9 +50,6 @@ messages, or players could fake them.
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
-**Checked settings.** `PropertyRules` contains the allowed ranges for known numbers in `server.properties`. The ranges
-follow the Minecraft server's own code. `PropertiesController` checks only the settings that the user changed.
-
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
@@ -77,6 +74,9 @@ rest of the application only sees absolute paths. To try it from source, add
 **Shortcuts.** Menu items in `main.fxml` have an `id` and, if needed, a default `accelerator`. `Shortcuts` applies the
 user's changes, which are saved in `settings.json` by item `id`, so do not rename one. Each `id` needs a description:
 `shortcut.<id>` in the text files.
+
+**Checked settings.** `PropertyRules` contains the allowed ranges for known numbers in `server.properties`. The ranges
+follow the Minecraft server's own code. `PropertiesController` checks only the settings that the user changed.
 
 **Third-party software.** Maven writes the runtime dependencies and their versions to `third-party.txt`. If you add a
 library from a new group, add its license to `ThirdParty` and `NOTICE`. `ThirdPartyTest` fails until you do.
