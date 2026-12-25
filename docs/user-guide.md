@@ -29,10 +29,11 @@
    - **Purpur** is based on Paper, has more settings, and also supports plugins. It comes from
      [PurpurMC](https://purpurmc.org).
    - **Fabric** supports mods. It comes from [FabricMC](https://fabricmc.net).
+   - **Quilt** is a mod loader similar to Fabric. It comes from [QuiltMC](https://quiltmc.org).
    - **Forge** supports mods. It comes from [Minecraft Forge](https://files.minecraftforge.net).
    - **NeoForge** supports mods. It comes from [NeoForged](https://neoforged.net).
 3. Choose a version. At first, the list only has stable versions. To see others, turn on the switch below the list:
-   - For Vanilla and Fabric, it adds snapshots. For Vanilla, it also adds very old versions.
+   - For Vanilla, Fabric, and Quilt, it adds snapshots. For Vanilla, it also adds very old versions.
    - For Paper and Folia, it adds versions that only have experimental builds, such as a Minecraft version that was just
      released. Experimental builds can damage worlds, so make a backup first.
    - For Purpur, it adds versions that are newer than the one Purpur currently recommends. They are experimental too, so
@@ -43,9 +44,9 @@
 4. Choose where to create it. Spawnkeeper makes a new folder there with the name of the server.
 5. Click **Download and create**.
 
-Spawnkeeper downloads the server directly from Mojang, PaperMC, PurpurMC, FabricMC, Forge, or NeoForged. It compares
-all files except those of Fabric with the checksum that their authors publish. For Paper, Folia, and NeoForge, it
-chooses the newest stable build of the version. For Purpur, it chooses the newest successful build.
+Spawnkeeper downloads the server directly from Mojang, PaperMC, PurpurMC, FabricMC, QuiltMC, Forge, or NeoForged. It
+compares all files except those of Fabric with the checksum that their authors publish. For Paper, Folia, and NeoForge,
+it chooses the newest stable build of the version. For Purpur, it chooses the newest successful build.
 
 Fabric servers are different in two ways:
 
@@ -54,12 +55,14 @@ Fabric servers are different in two ways:
 - The file is a small launcher. When you start the server for the first time, it downloads Minecraft from Mojang and the
   Fabric libraries, so you need an internet connection. The first start can take longer.
 
-Forge and NeoForge servers need an installation, which can take several minutes:
+Quilt, Forge, and NeoForge servers need an installation, which can take several minutes for Forge and NeoForge:
 
-- Spawnkeeper downloads the official installer and runs it. The installer downloads Minecraft from Mojang and the
-  libraries of Forge or NeoForge, so you need an internet connection.
+- Spawnkeeper downloads the official installer and runs it. The installer downloads the libraries of the mod loader, so
+  you need an internet connection. Minecraft comes from Mojang.
 - To stop the installation, click **Cancel**. If you cancel or the installation fails, Spawnkeeper deletes the files of
   the unfinished server and does not add it to the list.
+- For Quilt, you can choose Minecraft 1.14.4 and later. Spawnkeeper installs the newest stable version of the Quilt
+  loader.
 - For Forge, you can choose Minecraft 1.17.1 and later. For NeoForge, you can choose 1.20.2 and later. NeoForge for
   1.20.1 runs the same mods as Forge, so create a Forge server instead. For other versions, run the installer
   yourself and [add the server](#forge-and-neoforge).
@@ -83,7 +86,8 @@ other than 25565 to the address, for example `192.168.1.5:25566`. The dashboard 
 
 Click **Add existing** and choose the server's `.jar` file. The files stay where they are.
 
-Servers that start from one `.jar` file should work, including Vanilla, Paper, Folia, Purpur, and Fabric.
+Servers that start from one `.jar` file should work, including Vanilla, Paper, Folia, Purpur, Fabric, and Quilt. For
+Quilt, choose `quilt-server-launch.jar`, not `server.jar`, which is Minecraft without Quilt.
 
 ### Forge and NeoForge
 
@@ -510,6 +514,7 @@ Some values that rarely need a change are not in the window. To change them:
 | `service.paper.url` | `https://fill.papermc.io/` | Address of the PaperMC downloads service, for Paper and Folia |
 | `service.purpur.url` | `https://api.purpurmc.org/` | Address of the Purpur downloads API |
 | `service.fabric.url` | `https://meta.fabricmc.net/` | Address of Fabric Meta |
+| `service.quilt.url` | `https://meta.quiltmc.org/` | Address of Quilt Meta |
 | `service.forge.url` | `https://maven.minecraftforge.net/` | Address of the Maven repository of Forge |
 | `service.forge-promotions.url` | Forge's list of promoted builds | Address of the list of recommended Forge builds |
 | `service.neoforge.url` | `https://maven.neoforged.net/releases/` | Address of the Maven repository of NeoForge |

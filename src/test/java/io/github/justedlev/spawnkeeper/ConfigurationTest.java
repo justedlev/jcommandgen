@@ -28,6 +28,7 @@ class ConfigurationTest {
                 URI.create("https://fill.papermc.io/"),
                 URI.create("https://api.purpurmc.org/"),
                 URI.create("https://meta.fabricmc.net/"),
+                URI.create("https://meta.quiltmc.org/"),
                 URI.create("https://maven.minecraftforge.net/"),
                 URI.create("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"),
                 URI.create("https://maven.neoforged.net/releases/"),

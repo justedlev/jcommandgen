@@ -10,7 +10,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
-/** Imitates the installer of Forge or NeoForge. It is packed into a jar and run as a separate process. */
+/** Imitates the installer of Forge, NeoForge, or Quilt. It is packed into a jar and run as a separate process. */
 public class FakeInstaller {
 
     /** What the installer does. The name is part of its manifest. */
@@ -21,7 +21,14 @@ public class FakeInstaller {
     /** The same for NeoForge. */
     public static final String NEOFORGE = "libraries/net/neoforged/neoforge/21.1.268";
 
+    /** The folder of the Quilt loader. With it, the installer behaves like the one of Quilt. */
+    public static final String QUILT = "libraries/org/quiltmc/quilt-loader/0.30.2";
+
     public static void main(String[] args) throws Exception {
+        if (FakeInstaller.class.getPackage().getImplementationVersion().equals(QUILT)) {
+            installQuilt(args);
+            return;
+        }
         if (!args[0].equals("--installServer")) {
             System.exit(2);
         }
@@ -43,15 +50,32 @@ public class FakeInstaller {
                 System.out.println("There was an error during installation");
                 System.exit(1);
             }
-            case "WAIT" -> {
-                Files.writeString(Path.of("waiting"), Long.toString(ProcessHandle.current().pid()));
-                Thread.sleep(600_000);
-            }
+            case "WAIT" -> waitForever();
             default -> { }
         }
     }
 
-    /** @param version the folder that the installer creates for the argument files */
+    private static void installQuilt(String[] args) throws Exception {
+        if (!List.of(args).equals(List.of("install", "server", "1.21.1", "--install-dir=."))) {
+            System.exit(2);
+        }
+        Files.createDirectories(Path.of(QUILT));
+        System.out.println("Installing libraries");
+        switch (FakeInstaller.class.getPackage().getImplementationTitle()) {
+            case "SUCCEED" -> Files.writeString(Path.of("quilt-server-launch.jar"), "launcher");
+            // Like the real installer, this one ends with the exit code 0.
+            case "FAIL" -> new IOException("Read timed out").printStackTrace();
+            case "WAIT" -> waitForever();
+            default -> { }
+        }
+    }
+
+    private static void waitForever() throws Exception {
+        Files.writeString(Path.of("waiting"), Long.toString(ProcessHandle.current().pid()));
+        Thread.sleep(600_000);
+    }
+
+    /** @param version the folder that the installer creates for the argument files, or {@link #QUILT} */
     public static byte[] jar(Behavior behavior, String version) throws IOException {
         Manifest manifest = new Manifest();
         manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");

@@ -134,6 +134,27 @@ class ServerDeletionTest {
     }
 
     @Test
+    void deletesFilesOfQuilt() throws Exception {
+        Path folder = createFiles("a");
+        write(folder.resolve("quilt-server-launch.jar"));
+        write(folder.resolve("quilt-server-launcher.properties"));
+        write(folder.resolve(".cache/quilt_loader/remappedJars/server.jar"));
+        Server server = manager.add(ServerProfile.create("A", folder.resolve("quilt-server-launch.jar")));
+        manager.delete(server, manager.inspectFiles(server));
+        assertFalse(Files.exists(folder));
+    }
+
+    @Test
+    void keepsCacheOfOtherPrograms() throws Exception {
+        Path folder = createFiles("a");
+        write(folder.resolve(".cache/quilt_loader/files.zip"));
+        write(folder.resolve(".cache/other/file"));
+        Server server = add(folder);
+        manager.delete(server, manager.inspectFiles(server));
+        assertEquals(List.of(".cache"), list(folder));
+    }
+
+    @Test
     void keepsOwnScriptsAndForgeInstaller() throws Exception {
         Path folder = createFiles("a");
         Files.writeString(folder.resolve("run.sh"), "java -jar server.jar\n");
