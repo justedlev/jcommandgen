@@ -13,7 +13,7 @@ If something does not work, please [report the problem](https://github.com/juste
 - **Resource usage.** See the CPU and memory a server uses, and the network traffic of the computer, with charts of the
   last hour.
 - **Settings without text files.** Edit `server.properties`, memory limits, and the Java version of each server.
-- **Mods.** Find mods on Modrinth and install them on a Fabric or Forge server, with the mods they need.
+- **Mods.** Find mods on Modrinth and install them on a Fabric, Forge, or NeoForge server, with the mods they need.
   Copy the ones that players need to your own game.
 - **Mods from your client.** Copy the mods that the server needs too from the Minecraft client you play with.
 - **World backups.** Back up while the server is running, and restore a world when you need it.

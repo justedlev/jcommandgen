@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
@@ -94,7 +95,7 @@ class ServerModsTest {
     }
 
     @ParameterizedTest
-    @EnumSource(names = {"FABRIC", "FORGE"})
+    @EnumSource(names = {"FABRIC", "FORGE", "NEOFORGE"})
     void searchesForLoaderOfServer(Loader loader) throws Exception {
         modrinth.version("a1", "A");
         service.catalog().search(new ModTarget(loader, "1.21.1"), "");
@@ -103,29 +104,31 @@ class ServerModsTest {
         assertTrue(facets.contains("[\"versions:1.21.1\"]"), facets);
     }
 
-    @Test
-    void installsAndUpdatesModsOfForge() throws Exception {
-        useForge("1.21.1-52.1.22");
-        modrinth.version("a1", "A").with("loaders", List.of("forge")).needs("required", "B", null);
+    @ParameterizedTest
+    @CsvSource({"minecraftforge/forge/1.21.1-52.1.22, Forge, forge, neoforge",
+            "neoforged/neoforge/21.1.268, NeoForge, neoforge, forge"})
+    void installsAndUpdatesModsOfForge(String version, String title, String loader, String other) throws Exception {
+        useForge(version);
+        modrinth.version("a1", "A").with("loaders", List.of(loader)).needs("required", "B", null);
         modrinth.version("a2", "A");
-        modrinth.version("a3", "A").with("loaders", List.of("neoforge"));
-        modrinth.version("b1", "B").with("loaders", List.of("fabric", "forge"));
+        modrinth.version("a3", "A").with("loaders", List.of(other));
+        modrinth.version("b1", "B").with("loaders", List.of("fabric", loader));
         modrinth.version("b2", "B");
         modrinth.version("c1", "C");
-        modrinth.version("d1", "D").with("loaders", List.of("forge")).needs("required", "C", null);
+        modrinth.version("d1", "D").with("loaders", List.of(loader)).needs("required", "C", null);
 
         UserException missing = assertThrows(UserException.class, () -> install("C"));
         assertEquals("error.catalog.no-version", missing.key());
-        assertEquals(List.of("Mod C", "Forge", "1.21.1"), List.of(missing.arguments()));
+        assertEquals(List.of("Mod C", title, "1.21.1"), List.of(missing.arguments()));
         UserException dependency = assertThrows(UserException.class, () -> install("D"));
         assertEquals("error.catalog.dependency", dependency.key());
-        assertEquals(List.of("Mod D", "Mod C", "Forge", "1.21.1"), List.of(dependency.arguments()));
+        assertEquals(List.of("Mod D", "Mod C", title, "1.21.1"), List.of(dependency.arguments()));
 
         service.apply(server, install("A"), value -> { });
         assertEquals(List.of("A-a1.jar", "B-b1.jar"), ModFolderTest.names(mods));
         assertEquals(Map.of(), service.load(server).updates());
 
-        modrinth.version("a4", "A").with("loaders", List.of("forge"));
+        modrinth.version("a4", "A").with("loaders", List.of(loader));
         modrinth.version("a5", "A");
         Overview overview = service.load(server);
         InstallPlan plan = service.planUpdate(overview, overview.mods());
@@ -138,7 +141,7 @@ class ServerModsTest {
     void installsNothingIfLoaderChanged() throws Exception {
         modrinth.version("a1", "A").with("loaders", List.of("fabric", "forge"));
         InstallPlan plan = install("A");
-        useForge("1.21.1-52.1.22");
+        useForge("minecraftforge/forge/1.21.1-52.1.22");
         assertProblem("error.catalog.server-changed", () -> service.apply(server, plan, value -> { }));
         assertFalse(Files.exists(mods));
     }
@@ -265,7 +268,7 @@ class ServerModsTest {
     }
 
     private void useForge(String version) throws Exception {
-        Path script = ModTargetTest.forge(directory.resolve("server"), "minecraftforge/forge/" + version);
+        Path script = ModTargetTest.forge(directory.resolve("server"), version);
         manager.update(server, ServerProfile.create("Test", script));
     }
 
