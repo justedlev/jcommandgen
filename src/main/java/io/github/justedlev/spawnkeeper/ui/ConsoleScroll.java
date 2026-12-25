@@ -47,7 +47,7 @@ final class ConsoleScroll {
     private boolean pressed;
     /** Whether a found line must stay in view, also if it is so close to the end that the list would follow new lines. */
     private boolean held;
-    /** Where the user was before the lines were replaced, or null. */
+    /** The found line, or where the user was before the lines were replaced, or null. */
     private Place place;
     private final ReadOnlyBooleanWrapper away = new ReadOnlyBooleanWrapper();
 
@@ -67,8 +67,8 @@ final class ConsoleScroll {
             afterInput(event);
             return result;
         });
-        lines.widthProperty().addListener(observable -> settling = SETTLING_PULSES);
-        lines.heightProperty().addListener(observable -> settling = SETTLING_PULSES);
+        lines.widthProperty().addListener(observable -> resized());
+        lines.heightProperty().addListener(observable -> resized());
         lines.sceneProperty().addListener((observable, previous, scene) -> {
             if (previous != null) {
                 previous.removePostLayoutPulseListener(afterLayout);
@@ -77,6 +77,22 @@ final class ConsoleScroll {
                 scene.addPostLayoutPulseListener(afterLayout);
             }
         });
+    }
+
+    /** Another width changes the heights of wrapped lines. The cells still have their previous places here. */
+    private void resized() {
+        if (!following && !moved && anchor < 0) {
+            int index = place == null ? -1 : ConsoleLine.indexFrom(lines.getItems(), place.number);
+            if (index >= 0 && index < lines.getItems().size()
+                    && lines.getItems().get(index).number() == place.number) {
+                anchor = index;
+                // The line must not disappear below a lower edge.
+                anchorTop = place.top < lines.getHeight() * 2 / 3 ? place.top : lines.getHeight() / 3;
+            } else {
+                keepFirstLine(flow());
+            }
+        }
+        settling = SETTLING_PULSES;
     }
 
     private void afterInput(Event event) {
@@ -163,8 +179,8 @@ final class ConsoleScroll {
         boolean visible = cell != null && cell.getLayoutY() + partTop >= -TOLERANCE
                 && cell.getLayoutY() + partTop + height <= length + TOLERANCE;
         held = true;
-        place = null;
         keep(index, visible ? cell.getLayoutY() : length / 3 - partTop);
+        place = new Place(lines.getItems().get(index).number(), anchorTop);
     }
 
     /** Lets the console follow new lines again if the end is in view. */
