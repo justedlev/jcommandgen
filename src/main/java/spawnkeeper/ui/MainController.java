@@ -29,16 +29,13 @@ import spawnkeeper.UserException;
 import spawnkeeper.files.Eula;
 import spawnkeeper.files.FolderOpener;
 import spawnkeeper.model.ServerProfile;
-import spawnkeeper.server.ResourceUsage;
 import spawnkeeper.server.Server;
 import spawnkeeper.server.ServerPorts;
 import spawnkeeper.server.ServerState;
-import spawnkeeper.server.UsageMonitor;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
@@ -50,11 +47,8 @@ public class MainController {
     private final Texts texts;
     // Server threads update their own state; the window reads it at a fixed rate, however much a server logs.
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.millis(200), event -> refresh()));
-    private final UsageMonitor usage;
-    private final UsageTexts usageTexts;
     private List<ServerState> shownStates = List.of();
     private List<Boolean> shownBackupProblems = List.of();
-    private String maxPlayers = "";
     private boolean exiting;
     /** The server in the forms. The selection in the list can differ until the user decides about unsaved changes. */
     private Server shown;
@@ -90,13 +84,6 @@ public class MainController {
     @FXML private VBox serverPane;
     @FXML private Label serverName;
     @FXML private Label stateLabel;
-    @FXML private Label playersValue;
-    @FXML private Label uptimeValue;
-    @FXML private Label memoryValue;
-    @FXML private Label portValue;
-    @FXML private Label cpuValue;
-    @FXML private Label downloadValue;
-    @FXML private Label uploadValue;
     @FXML private MFXButton startButton;
     @FXML private MFXButton stopButton;
     @FXML private MFXButton restartButton;
@@ -107,6 +94,7 @@ public class MainController {
     @FXML private Tab settingsTab;
     @FXML private Tab backupsTab;
     @FXML private Tab modsTab;
+    @FXML private OverviewController overviewController;
     @FXML private ConsoleController consoleController;
     @FXML private PropertiesController propertiesController;
     @FXML private SettingsController settingsController;
@@ -116,8 +104,6 @@ public class MainController {
     public MainController(UiContext context) {
         this.context = context;
         this.texts = context.texts();
-        this.usageTexts = new UsageTexts(texts);
-        this.usage = new UsageMonitor(context.configuration().usageInterval());
     }
 
     @FXML
@@ -157,7 +143,7 @@ public class MainController {
                 form(propertiesTab, propertiesController::canSave, propertiesController::save),
                 form(settingsTab, settingsController::canSave, settingsController::save));
         settingsController.onSaved(this::refreshProfile);
-        propertiesController.onLoaded(this::showProperties);
+        propertiesController.onLoaded(overviewController::showProperties);
         settingsController.setUnsavedChanges(unsavedChanges);
         settingsController.onRemoved(() -> reloadServers(null));
         emptyPane.managedProperty().bind(emptyPane.visibleProperty());
@@ -204,7 +190,7 @@ public class MainController {
     /** Stops updating this window. Called before it is replaced by one in another language. */
     public void dispose() {
         refresh.stop();
-        usage.close();
+        overviewController.close();
     }
 
     @FXML
@@ -595,11 +581,6 @@ public class MainController {
         serverList.refresh();
     }
 
-    private void showProperties(Map<String, String> properties) {
-        maxPlayers = properties.getOrDefault("max-players", "20");
-        portValue.setText(properties.getOrDefault("server-port", "25565"));
-    }
-
     private void show(Server server) {
         shown = server;
         emptyPane.setVisible(server == null);
@@ -638,22 +619,13 @@ public class MainController {
         }
         Server server = selected();
         updateMenu(server);
-        usage.watch(server == null ? null : server.process());
+        overviewController.refresh(server);
         if (server == null) {
             return;
         }
         ServerState state = server.process().state();
         stateLabel.setText(texts.get("state." + state));
         stateLabel.getStyleClass().setAll("label", "pill", ServerCell.styleClass(state));
-        playersValue.setText(state.isActive() ? server.process().players().size() + " / " + maxPlayers : "\u2013");
-        java.time.Duration uptime = server.process().uptime();
-        uptimeValue.setText(state.isActive() ? String.format("%d:%02d:%02d",
-                uptime.toHours(), uptime.toMinutesPart(), uptime.toSecondsPart()) : "\u2013");
-        ResourceUsage used = usage.latest();
-        cpuValue.setText(usageTexts.cpu(used.cpu()));
-        memoryValue.setText(usageTexts.memory(used.memory(), server.profile().maxRamMb()));
-        downloadValue.setText(usageTexts.speed(used.computerDownload()));
-        uploadValue.setText(usageTexts.speed(used.computerUpload()));
         boolean canStop = state == ServerState.STARTING || state == ServerState.RUNNING;
         setShown(startButton, !state.isActive());
         setShown(stopButton, canStop);
