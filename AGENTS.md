@@ -79,3 +79,6 @@ Mistakes here can destroy a player's world or server list:
 - Target `develop`, not the default branch `main`, and fill in the
   [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Pull requests are merged with a squash,
   except between `develop` and `main`, which need a merge commit.
+- If a pull request is related to an issue, reference the issue in the commit messages too, not only in the pull request
+  description. At the end of the message, before any `Co-Authored-By` lines, add `Closes: #56` if the pull request
+  resolves the issue, or `Refs: #56` if it is only related. GitHub closes the issue when the commit reaches `main`.
