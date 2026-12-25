@@ -1,9 +1,11 @@
 package spawnkeeper.server;
 
 import spawnkeeper.UserException;
+import spawnkeeper.files.ForgeFiles;
 import spawnkeeper.model.Arguments;
 import spawnkeeper.model.ServerProfile;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,9 +17,20 @@ public final class LaunchCommand {
     }
 
     /** Builds the command as separate arguments, so no shell quoting is involved. */
-    public static List<String> of(ServerProfile profile) throws UserException {
+    public static List<String> of(ServerProfile profile) throws UserException, IOException {
+        return of(profile, isWindows());
+    }
+
+    /** Builds the command for a certain system, which can be another one than this. */
+    public static List<String> of(ServerProfile profile, boolean windows) throws UserException, IOException {
+        boolean forge = ForgeFiles.isRunScript(profile.jarName());
         List<String> command = new ArrayList<>();
         command.add(profile.javaPath().isEmpty() ? defaultJava() : profile.javaPath());
+        String userArguments = forge ? ForgeFiles.userArgumentFile(profile.directoryPath()) : null;
+        if (userArguments != null) {
+            // Comes first, so that the memory and other settings of this application win.
+            command.add("@" + userArguments);
+        }
         command.add("-Xms" + profile.minRamMb() + "M");
         command.add("-Xmx" + profile.maxRamMb() + "M");
         command.add("-Dfile.encoding=UTF-8");
@@ -28,13 +41,22 @@ public final class LaunchCommand {
         }
         // Java uses the last value of a repeated option, so the user can override the ones above.
         command.addAll(Arguments.split(profile.javaArguments()));
-        command.add("-jar");
-        command.add(profile.jarName());
+        if (forge) {
+            // Ends with the main class or -jar, so everything after it goes to the server.
+            command.add("@" + ForgeFiles.argumentFile(profile.directoryPath(), profile.jarName(), windows));
+        } else {
+            command.add("-jar");
+            command.add(profile.jarName());
+        }
         if (!profile.serverWindow()) {
             command.add("nogui");
         }
         command.addAll(Arguments.split(profile.serverArguments()));
         return command;
+    }
+
+    private static boolean isWindows() {
+        return System.getProperty("os.name").startsWith("Windows");
     }
 
     /** The Java running this application, or the one on the PATH when the runtime has no launcher. */

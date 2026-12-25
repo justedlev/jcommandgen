@@ -92,6 +92,27 @@ class ServerProcessTest {
         assertEquals(ServerState.STOPPED, server.process().state());
     }
 
+    /** The first process must be the server itself, not a script that would survive its end. */
+    @Test
+    void startsAndKillsForgeWithoutItsScript() throws Exception {
+        String version = "libraries/net/neoforged/neoforge/21.1.268";
+        Files.createDirectories(directory.resolve(version));
+        for (String file : List.of("unix_args.txt", "win_args.txt")) {
+            Files.writeString(directory.resolve(version).resolve(file),
+                    "-classpath\n\"my server.jar\"\n" + FakeServer.class.getName() + "\n");
+        }
+        Files.writeString(directory.resolve("run.sh"), "java @" + version + "/unix_args.txt \"$@\"\n");
+        ServerProfile created = ServerProfile.create("Forge", directory.resolve("run.sh"));
+        server = new Server(new ServerProfile(created.id(), created.name(), created.directory(), created.jarName(),
+                512, 512, "", "", "", false, false, false));
+        server.start();
+        awaitState(ServerState.RUNNING);
+        assertEquals(1, ProcessHandle.current().children()
+                .filter(child -> child.info().command().orElse("").contains("java")).count());
+        server.process().kill();
+        awaitState(ServerState.STOPPED);
+    }
+
     @Test
     void restarts() throws Exception {
         server.start();

@@ -41,6 +41,14 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
 and the texts are in `src/main/resources/i18n`.
 
+## Forge and NeoForge servers
+
+Since Minecraft 1.17, these servers start from argument files in `libraries`. The profile
+contains the name of the installer's `run` script as `jarName`. `ForgeFiles` reads the installed version from it at every
+start, because an update replaces the script but keeps the files of the old version. `LaunchCommand` then starts Java
+directly with `user_jvm_args.txt`, the settings of the application, and the argument file, in this order, because Java
+uses the last value of a repeated option. The script itself never runs: **Force stop** would end only the script.
+
 ## How it works
 
 **Processes.** `ServerProcess` starts a server and reads its output on a separate thread. The state changes when known

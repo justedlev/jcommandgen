@@ -28,24 +28,25 @@ public final class StartScript {
         }
     }
 
-    static String batch(ServerProfile profile) throws UserException {
+    static String batch(ServerProfile profile) throws UserException, IOException {
         return lines(List.of(
                 "@echo off",
                 "chcp 65001 >nul",
                 "cd /d " + batchQuote(profile.directory()),
-                join(profile, StartScript::batchArgument),
+                join(profile, true, StartScript::batchArgument),
                 "pause"), "\r\n");
     }
 
-    static String shell(ServerProfile profile) throws UserException {
+    static String shell(ServerProfile profile) throws UserException, IOException {
         return lines(List.of(
                 "#!/bin/sh",
                 "cd " + shellQuote(profile.directory()) + " || exit 1",
-                "exec " + join(profile, StartScript::shellQuote)), "\n");
+                "exec " + join(profile, false, StartScript::shellQuote)), "\n");
     }
 
-    private static String join(ServerProfile profile, UnaryOperator<String> quote) throws UserException {
-        return LaunchCommand.of(profile).stream().map(quote).collect(Collectors.joining(" "));
+    private static String join(ServerProfile profile, boolean windows, UnaryOperator<String> quote)
+            throws UserException, IOException {
+        return LaunchCommand.of(profile, windows).stream().map(quote).collect(Collectors.joining(" "));
     }
 
     private static String lines(List<String> lines, String separator) {

@@ -28,8 +28,20 @@ it in **Launch settings**.
 
 Click **Add existing** and choose the server's `.jar` file. The files stay where they are.
 
-Servers that start from one `.jar` file should work, including Vanilla, Paper, and Fabric. Forge and NeoForge servers
-that start from a `run` script are not supported yet.
+Servers that start from one `.jar` file should work, including Vanilla, Paper, and Fabric.
+
+### Forge and NeoForge
+
+Install the server with the official installer first, and start with the file it creates:
+
+- **Minecraft 1.17 and later:** choose `run.sh` or `run.bat`. Both work the same on Windows and Linux.
+- **Older versions of Forge:** choose the `.jar` file whose name starts with `forge-`, but not the installer.
+
+Spawnkeeper does not run the script. It only reads which version is installed and starts Java itself, so changes that you
+made to the script, such as another Java, do not apply. Set them in **Launch settings**.
+
+Options for Java in `user_jvm_args.txt` still apply, except the memory: Spawnkeeper takes it over when you add the server,
+and then only **Launch settings** counts. If an option is in both places, **Launch settings** wins.
 
 ## Start and stop
 
@@ -67,7 +79,7 @@ its first start, because the server creates the rest itself.
 | Setting | What it does |
 |---|---|
 | Starting memory, Maximum memory | How much memory the server gets, in megabytes. Leave some for your system and the game. |
-| Server file | The `.jar` file to run. To update a server, back up the world, put the new file in the server's folder, and choose it here. |
+| Server file | The `.jar` file to run. To update a server, back up the world, put the new file in the server's folder, and choose it here. For Forge and NeoForge, this is `run.sh` or `run.bat`: run the new installer in the same folder, and Spawnkeeper starts the new version. |
 | Java program | The Java that runs this server. Leave it empty to use the same one as Spawnkeeper. |
 | Java arguments | Additional options for Java, for example `-XX:+UseZGC` or `-Dname=value`. Set the memory with the two settings above, not here. |
 | Server arguments | Additional options for the server, for example `--port 25566`. |
