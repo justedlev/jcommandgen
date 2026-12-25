@@ -1,0 +1,50 @@
+/* The dark theme, the look of the first versions */
+.root {
+    /* Modena derives the colors of standard controls from these values. */
+    -fx-base: #2b3027;
+    -fx-background: #161a14;
+    -fx-control-inner-background: #11140f;
+    -fx-accent: #4d8a2c;
+
+    /* Areas, from the back to the front */
+    -sk-sidebar: #11140f;
+    -sk-surface: #1f241c;
+    -sk-raised: #2c3328;
+    -sk-hover: #384132;
+    -sk-field: #11140f;
+    -sk-console: #0b0d0a;
+    -sk-line: #2f362b;
+    -sk-thumb: #465040;
+    -sk-thumb-hover: #65715c;
+
+    /* Texts and icons */
+    -sk-text: #eef2ea;
+    -sk-muted: #a3ad9b;
+    -sk-prompt: #7f8977;
+    -sk-grass: #86c84f;
+    -sk-warning: #ecc062;
+    -sk-danger: #f0897b;
+    -sk-notice-text: #f5dc9f;
+    /* The opacity of controls that cannot be used */
+    -sk-disabled: 0.4;
+    /* The additional opacity of the parts of a disabled field or dropdown */
+    -sk-disabled-part: 0.4;
+
+    /* Behind texts and icons that show a state */
+    -sk-running-back: #2f4a1f;
+    -sk-warning-back: #3a3218;
+    -sk-danger-back: #46231e;
+
+    /* Buttons */
+    -sk-button: #2c3328;
+    -sk-button-hover: #384132;
+    -sk-button-text: #eef2ea;
+    -sk-button-outline: transparent;
+    -sk-primary: #86c84f;
+    -sk-primary-hover: #9bdc64;
+    -sk-primary-text: #11140f;
+
+    /* Charts */
+    -sk-first-line: #86c84f;
+    -sk-second-line: #3987e5;
+}

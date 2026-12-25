@@ -6,6 +6,9 @@ import io.github.justedlev.spawnkeeper.download.FakeInstaller.Behavior;
 import io.github.justedlev.spawnkeeper.download.FakeService;
 import io.github.justedlev.spawnkeeper.download.VersionCatalog;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.model.Theme;
+import javafx.application.ColorScheme;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -80,9 +83,10 @@ class NewServerDialogTest {
                 defaults.consoleLines(), defaults.usageInterval(), defaults.folderTimeout(), defaults.logFileSize(),
                 defaults.logFiles());
         TestWindow.onInterface(() -> {
+            Themes themes = new Themes(Theme.DARK, new SimpleObjectProperty<>(ColorScheme.DARK), theme -> { });
             dialog = new NewServerDialog(new UiContext(configuration, null, servers,
-                    new VersionCatalog(configuration), null, new Background(), texts, new Dialogs(null, texts),
-                    address -> { }, language -> { }, Map.of(), shortcuts -> { }, null));
+                    new VersionCatalog(configuration), null, new Background(), texts, new Dialogs(null, texts, themes),
+                    address -> { }, language -> { }, Map.of(), shortcuts -> { }, themes, null));
             dialog.show();
             return null;
         });
