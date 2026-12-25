@@ -37,6 +37,7 @@
 .property-key { -fx-font-family: "Monospaced"; -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
 .dialog-pane .hyperlink { -fx-padding: 2 0 2 0; }
 .hyperlink { -fx-text-fill: -sk-grass; }
+.small-link { -fx-font-size: 11px; -fx-padding: 0; }
 .field-error { -fx-font-size: 12px; -fx-text-fill: -sk-danger; }
 .notice { -fx-background-color: -sk-warning-back; -fx-text-fill: -sk-notice-text; -fx-padding: 12 16 12 16; -fx-background-radius: 12; }
 

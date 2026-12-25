@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import io.github.palexdev.materialfx.controls.MFXButton?>
 <?import io.github.palexdev.materialfx.controls.MFXScrollPane?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
 <?import io.github.justedlev.spawnkeeper.ui.UsageChart?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.ColumnConstraints?>
@@ -24,11 +27,29 @@
                 <MFXFontIcon description="fas-clock" size="18"/>
                 <VBox><Label text="%overview.uptime" styleClass="caption"/><Label fx:id="uptimeValue" styleClass="stat-value"/></VBox>
             </HBox>
-            <HBox styleClass="card, stat" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
-                <MFXFontIcon description="fas-network-wired" size="18"/>
-                <VBox><Label text="%overview.port" styleClass="caption"/><Label fx:id="portValue" styleClass="stat-value"/></VBox>
-            </HBox>
         </HBox>
+        <!-- The same first column as below. -->
+        <GridPane hgap="12">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="22"/>
+                <ColumnConstraints percentWidth="78"/>
+            </columnConstraints>
+            <HBox styleClass="card, stat" alignment="CENTER_LEFT" spacing="12">
+                <MFXFontIcon description="fas-network-wired" size="18"/>
+                <VBox alignment="CENTER_LEFT"><Label text="%overview.port" styleClass="caption"/><Label fx:id="portValue" styleClass="stat-value"/></VBox>
+            </HBox>
+            <VBox styleClass="card, stat" spacing="6" GridPane.columnIndex="1">
+                <Label text="%overview.address" styleClass="caption"/>
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <ComboBox fx:id="address" accessibleText="%overview.address" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                    <MFXButton fx:id="copyAddressButton" text="" accessibleText="%overview.address.copy" onAction="#copyAddress" minWidth="-Infinity"><tooltip><Tooltip text="%overview.address.copy"/></tooltip><graphic><MFXFontIcon description="fas-copy" size="15"/></graphic></MFXButton>
+                </HBox>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label fx:id="addressNote" styleClass="caption" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                    <Hyperlink text="%overview.address.internet" onAction="#openInternetGuide" minWidth="-Infinity" styleClass="hyperlink, small-link"/>
+                </HBox>
+            </VBox>
+        </GridPane>
         <!-- The columns have fixed shares, so the cards keep their size while the values change. -->
         <GridPane hgap="12">
             <columnConstraints>

@@ -4,6 +4,7 @@
 - [Add a server you already have](#add-a-server-you-already-have)
 - [Start and stop](#start-and-stop)
 - [Dashboard](#dashboard)
+- [Invite players](#invite-players)
 - [Console and players](#console-and-players)
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
@@ -67,7 +68,8 @@ If the version needs a newer Java than the one Spawnkeeper uses, a message tells
 it in **Launch settings**.
 
 The new server gets the first free port, starting from 25565, that no other server in the list uses. Players add a port
-other than 25565 to the address, for example `192.168.1.5:25566`.
+other than 25565 to the address, for example `192.168.1.5:25566`. The dashboard shows
+[the whole address](#invite-players) and copies it.
 
 ## Add a server you already have
 
@@ -122,7 +124,8 @@ that the value is not available.
 |---|---|
 | Players | The players online, and how many can play at the same time. |
 | Uptime | The time since the server started. |
-| Port | The port from **World & rules**. |
+| Port | The port from **World & rules**. While the server runs, this is the port it was started with, even if you changed the setting since. |
+| Address for players | What players enter in Minecraft to join. See [Invite players](#invite-players). |
 | CPU | The share of the whole processor that the server uses. If the processor has 8 threads, a server that keeps one of them busy shows about 12.5%. |
 | Memory | The memory the server uses now, and the **Maximum memory** from **Launch settings**. Java also needs memory outside this limit, so the first number can be higher. |
 | Network | The download (↓) and upload (↑) speed of the whole computer, not only of the server. Other programs count too, but players on the same computer do not. |
@@ -137,6 +140,42 @@ The charts below the cards show the same values over time:
 - **Highest since the start** is the highest value since the server last started. It stays until the next start.
 
 The charts are not saved, so they start again when you close Spawnkeeper.
+
+## Invite players
+
+1. Open the dashboard. **Address for players** shows the address of the server.
+2. Click the button next to it to copy the address, and send it to the players.
+3. In Minecraft, players enter it under **Multiplayer** > **Add Server** or **Direct Connection**.
+
+The address contains the port only if it is not 25565, because Minecraft uses that one by default.
+
+The list offers all addresses of your computer that can be useful:
+
+| Address | Who can use it |
+|---|---|
+| For example `192.168.1.5`, with the name of a network adapter | Players in the same network, such as your Wi-Fi at home. |
+| `localhost` | Only you, on the computer that runs the server. |
+
+If your computer has several network addresses, the first one is most likely the right one. Addresses of a VPN or of
+virtual machines come after it. If players use the same VPN as you, choose its address.
+
+If `server-ip` is set in **World & rules**, the server only accepts players at that address, so the list shows no
+others. A changed address or port counts after a restart, so the dashboard shows the previous one until then. Spawnkeeper
+does not see a port that is set in **Server arguments**.
+
+### Play over the internet
+
+An address from the list only works in the same network. For players in other places:
+
+1. Set up port forwarding in your router: it must send the server's port (TCP) to your computer.
+2. Allow Java or the port in the firewall of your computer.
+3. Find out the public address of your internet connection, for example on the status page of your router. Send it to
+   the players, and add the port if it is not 25565, for example `203.0.113.5:25566`.
+
+Spawnkeeper does not do this for you and does not ask any service for your public address. Some internet providers
+share one public address between several customers, and then port forwarding does not work.
+
+Anyone who knows a public address can try to join. Keep `online-mode` on and use a whitelist.
 
 ## Console and players
 
@@ -510,7 +549,7 @@ port in **World & rules**. Every server that runs at the same time needs its own
 servers that it runs itself, not about other programs.
 
 **Friends cannot connect over the internet.** Your router must forward the server's port to your computer, and your
-firewall must allow it. Spawnkeeper does not set this up.
+firewall must allow it. Spawnkeeper does not set this up. See [Play over the internet](#play-over-the-internet).
 
 **"The server did not confirm that the world was saved."** The server took longer than 60 seconds to save. Try again
 later, stop the server and back it up then, or [allow more time](#technical-settings). Servers

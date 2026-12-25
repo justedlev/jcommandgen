@@ -26,7 +26,7 @@ public record ServerAddress(String ip, int port) {
     private static final Pattern NUMERIC = Pattern.compile(BYTE + "(\\." + BYTE + "){3}|.*:.*");
 
     /** Reads the address from {@code server.properties}. What is missing or unreadable has its default value. */
-    static ServerAddress of(Path directory) {
+    public static ServerAddress of(Path directory) {
         Map<String, String> properties = Try.of(() -> PropertiesFile.read(ServerLayout.properties(directory)))
                 .recover(IOException.class, e -> Map.of()).get();
         return new ServerAddress(properties.getOrDefault("server-ip", "").trim(),
@@ -55,7 +55,7 @@ public record ServerAddress(String ip, int port) {
     }
 
     /** Returns nothing for host names: looking them up could block the interface for a long time. */
-    private static Optional<InetAddress> parseIp(String ip) {
+    static Optional<InetAddress> parseIp(String ip) {
         String numeric = ip.equalsIgnoreCase("localhost") ? "127.0.0.1" : ip;
         if (!NUMERIC.matcher(numeric).matches()) {
             return Optional.empty();

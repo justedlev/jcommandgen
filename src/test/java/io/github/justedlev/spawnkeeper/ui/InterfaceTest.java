@@ -11,6 +11,7 @@ import io.github.justedlev.spawnkeeper.model.BackupSchedule.Mode;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.server.FakeServer;
+import io.github.justedlev.spawnkeeper.server.PlayerAddress;
 import io.github.justedlev.spawnkeeper.server.Server;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
@@ -27,6 +28,8 @@ import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.DataFormat;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
@@ -700,6 +703,60 @@ class InterfaceTest {
             window.awaitText("highestMemory", "Highest since the start: " + unknown);
             window.awaitText("memoryValue", unknown + " / 512 MB");
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void copiesAddress(String language) throws Exception {
+        Texts texts = new Texts(language);
+        String previous = TestWindow.onInterface(() -> Clipboard.getSystemClipboard().getString());
+        try (TestWindow window = open(language, "First", "Second")) {
+            Path properties = servers.resolve("First").resolve("server.properties");
+            PropertiesFile.update(properties, Map.of("server-ip", "127.0.0.1", "server-port", "25570"));
+            window.click("dashboardButton");
+            copyAddress(window, texts, "127.0.0.1:25570");
+            window.awaitText("addressNote", texts.get("overview.address.note.COMPUTER"));
+
+            window.click("startButton");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            // The running server still uses the previous address.
+            PropertiesFile.update(properties, Map.of("server-ip", "", "server-port", "25580"));
+            window.click("dashboardButton");
+            window.awaitText("portValue", "25570");
+            copyAddress(window, texts, "127.0.0.1:25570");
+            window.click("stopButton");
+            window.awaitText("portValue", "25580");
+
+            // The other addresses depend on the computer, but this one always exists.
+            window.selectServer("Second");
+            window.awaitText("portValue", "25565");
+            window.read("address", ComboBox.class, list -> {
+                list.getSelectionModel().selectLast();
+                return null;
+            });
+            copyAddress(window, texts, "localhost");
+
+            PropertiesFile.update(servers.resolve("Second").resolve("server.properties"), Map.of("server-port", "0"));
+            window.awaitText("addressNote", texts.get("overview.address.note.none"));
+            assertTrue(window.isDisabled("copyAddressButton"));
+        } finally {
+            if (previous != null) {
+                putInClipboard(previous);
+            }
+        }
+    }
+
+    private static void copyAddress(TestWindow window, Texts texts, String expected) throws Exception {
+        putInClipboard("");
+        window.await("address", ComboBox.class,
+                list -> list.getValue() instanceof PlayerAddress address && address.text().equals(expected));
+        window.click("copyAddressButton");
+        window.awaitText("addressNote", texts.get("overview.address.copied"));
+        assertEquals(expected, TestWindow.onInterface(() -> Clipboard.getSystemClipboard().getString()));
+    }
+
+    private static void putInClipboard(String text) throws Exception {
+        TestWindow.onInterface(() -> Clipboard.getSystemClipboard().setContent(Map.of(DataFormat.PLAIN_TEXT, text)));
     }
 
     @Test

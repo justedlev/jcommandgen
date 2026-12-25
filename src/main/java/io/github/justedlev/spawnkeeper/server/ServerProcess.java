@@ -53,7 +53,7 @@ public final class ServerProcess {
     }
 
     /** The address the server was started with, or empty if it is not active. The file may have changed since. */
-    synchronized Optional<ServerAddress> address() {
+    public synchronized Optional<ServerAddress> address() {
         return state.isActive() ? Optional.of(address) : Optional.empty();
     }
 

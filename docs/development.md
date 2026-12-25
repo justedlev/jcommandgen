@@ -113,6 +113,11 @@ while the server runs. `ServerPorts` compares it with the file of the server tha
 only a warning: programs such as proxies do not use `server.properties`, so the port in it can be wrong. Automatic
 restarts are not checked.
 
+**Addresses for players.** `LocalNetwork` lists the addresses of the computer, and its comment on `sort` explains which
+one comes first. To learn the default connection, it asks the system for a route, which sends nothing. `PlayerAddress`
+combines the list with the `ServerAddress` and writes the text that players enter. Listing the adapters can be slow, so
+`OverviewController` repeats it in the background every few seconds while the dashboard is visible.
+
 **Processes.** `ServerProcess` starts a server and reads its output on a separate thread. The state changes when known
 lines appear in the log, such as `Done (4.1s)! For help`. `LogEvents` contains these patterns. They must not match chat
 messages, or players could fake them.
