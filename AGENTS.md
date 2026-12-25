@@ -29,7 +29,7 @@ The entry point is `SpawnkeeperLauncher`. JavaFX refuses to start `SpawnkeeperAp
 
 ## Code rules
 
-- **Java 17.** Do not use newer language features or APIs, even if your JDK is newer. CI builds with JDK 17, 21, and 25.
+- **Java 25.** Do not use newer language features or APIs, even if your JDK is newer. CI builds with JDK 25.
 - **Windows and Linux.** Code and tests must work on both, including paths, line endings, and file locking.
 - **JavaFX stays in the interface.** Only `spawnkeeper.ui` and `SpawnkeeperApplication` may use it.
 - **Threads.** Run slow work through `Background`. Server threads never touch the interface; `MainController` polls
