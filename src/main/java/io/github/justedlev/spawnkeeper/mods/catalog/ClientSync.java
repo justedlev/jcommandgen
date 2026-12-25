@@ -206,7 +206,7 @@ public final class ClientSync {
         String others = kept.stream().filter(mod -> !mod.version().fits(target)).map(InstalledMod::title)
                 .distinct().collect(Collectors.joining(", "));
         if (!others.isEmpty()) {
-            lookup.notice("catalog.sync.other-version", target.gameVersion(), others);
+            lookup.notice("catalog.sync.other-version", target.loader().title(), target.gameVersion(), others);
         }
         for (Item item : items) {
             for (InstalledMod mod : kept) {

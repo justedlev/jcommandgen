@@ -168,6 +168,26 @@ class ClientSyncTest {
     }
 
     @Test
+    void addsModsForLoaderOfServer() throws Exception {
+        Path files = Files.createDirectory(directory.resolve("forge"));
+        serverMods = Files.createDirectory(files.resolve("mods"));
+        server = new ServerManager(AppStorage.inHome(directory), Configuration.defaults()).add(ServerProfile.create(
+                "Forge", ModTargetTest.forge(files, "minecraftforge/forge/1.21.1-52.1.22")));
+        modrinth.version("a1", "A").with("loaders", List.of("forge")).needs("required", "B", null);
+        modrinth.version("b1", "B").with("loaders", List.of("forge")).with("environment", "client_only");
+        modrinth.version("b2", "B").with("environment", "client_only");
+        modrinth.version("c1", "C");
+        put(serverMods, "a1");
+        put(clientMods, "c1");
+
+        Plan plan = sync.plan(server, client);
+        assertEquals(List.of(new InstallPlan.Notice("catalog.sync.other-version", List.of("Forge", "1.21.1", "Mod C"))),
+                plan.notices());
+        sync.apply(server, plan, plan.items(), value -> { });
+        assertEquals(List.of("B-b1.jar", "a1.jar", "c1.jar"), ModFolderTest.names(clientMods));
+    }
+
+    @Test
     void findsModsFolder() throws Exception {
         modrinth.version("a1", "A");
         put(serverMods, "a1");

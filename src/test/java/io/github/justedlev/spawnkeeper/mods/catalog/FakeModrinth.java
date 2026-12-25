@@ -36,6 +36,8 @@ final class FakeModrinth implements AutoCloseable {
     private final Map<String, Map<String, Object>> versions = new LinkedHashMap<>();
     private final Map<String, byte[]> files = new HashMap<>();
     final List<String> requests = new CopyOnWriteArrayList<>();
+    /** The decoded query of each search. */
+    final List<Map<String, String>> searches = new CopyOnWriteArrayList<>();
     final List<String> userAgents = new CopyOnWriteArrayList<>();
     int status = 200;
     /** Answers whose path starts with this stop after their first byte, until this server is closed. */
@@ -161,6 +163,7 @@ final class FakeModrinth implements AutoCloseable {
     private Object api(String path, HttpExchange exchange) throws IOException {
         Map<String, String> query = query(exchange);
         if (path.equals("/v2/search")) {
+            searches.add(query);
             return Map.of("hits", versions.values().stream().map(version -> version.get("project_id")).distinct()
                     .map(id -> Map.of("project_id", id, "title", "Mod\n" + id, "author", "A", "downloads", 5)).toList());
         } else if (path.equals("/v2/projects")) {
@@ -188,7 +191,9 @@ final class FakeModrinth implements AutoCloseable {
                 .filter(version -> version.get("project_id").equals(current.get("project_id")))
                 .filter(version -> !request.has("version_types") || version.get("version_type").equals("release"))
                 .filter(version -> ((List<?>) version.get("game_versions"))
-                        .contains(request.path("game_versions").path(0).asText())).toList();
+                        .contains(request.path("game_versions").path(0).asText()))
+                .filter(version -> ((List<?>) version.get("loaders"))
+                        .contains(request.path("loaders").path(0).asText())).toList();
         return all.isEmpty() ? null : all.get(all.size() - 1);
     }
 
