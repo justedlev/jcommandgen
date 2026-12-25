@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class ModFolderTest {
 
@@ -69,6 +70,15 @@ class ModFolderTest {
                 List.of(new Addition(source, "b.jar"), new Addition(source, "B.jar")), null)).key());
         assertEquals("user", Files.readString(mods.resolve("a.jar")));
         assertEquals(List.of("a.jar"), names(mods));
+    }
+
+    /** A server can run as another user than the application. */
+    @Test
+    void addedModsHaveTheUsualPermissions() throws Exception {
+        assumeTrue(Files.getFileStore(mods).supportsFileAttributeView("posix"));
+        folder.change(List.of(), List.of(new Addition(source, "a.jar")), null);
+        Path usual = Files.createFile(mods.resolve("usual"));
+        assertEquals(Files.getPosixFilePermissions(usual), Files.getPosixFilePermissions(mods.resolve("a.jar")));
     }
 
     @Test

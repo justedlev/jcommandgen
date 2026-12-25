@@ -7,10 +7,9 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.util.StringConverter;
+import spawnkeeper.files.Backups;
 import spawnkeeper.files.Backups.Backup;
 import spawnkeeper.files.Backups.Kind;
-import spawnkeeper.files.Backups;
 import spawnkeeper.model.BackupSchedule;
 import spawnkeeper.server.AutomaticBackups;
 import spawnkeeper.server.Server;
@@ -69,9 +68,9 @@ public class BackupsController {
         });
         // The buttons must never act on a selection that has just changed or disappeared.
         backups.getSelectionModel().selectedItemProperty().addListener(selection -> refreshState());
-        interval.setConverter(converter(hours ->
+        interval.setConverter(new DisplayConverter<>(hours ->
                 hours == 0 ? texts.get("backups.auto.off") : texts.get("unit.hours", hours)));
-        keep.setConverter(converter(Object::toString));
+        keep.setConverter(new DisplayConverter<>(Object::toString));
         Stream.of(interval, keep).forEach(box -> box.valueProperty().addListener((observable, old, value) -> {
             if (!loading) {
                 saveSchedule();
@@ -80,19 +79,6 @@ public class BackupsController {
         problem.managedProperty().bind(problem.visibleProperty());
     }
 
-    private static StringConverter<Integer> converter(Function<Integer, String> toText) {
-        return new StringConverter<>() {
-            @Override
-            public String toString(Integer value) {
-                return value == null ? "" : toText.apply(value);
-            }
-
-            @Override
-            public Integer fromString(String text) {
-                throw new UnsupportedOperationException();
-            }
-        };
-    }
 
     private void showSchedule() {
         BackupSchedule schedule = server.automaticBackups().schedule();

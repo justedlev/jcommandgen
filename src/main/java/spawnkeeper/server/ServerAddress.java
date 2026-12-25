@@ -2,6 +2,7 @@ package spawnkeeper.server;
 
 import io.vavr.control.Try;
 import spawnkeeper.files.PropertiesFile;
+import spawnkeeper.files.ServerLayout;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -26,7 +27,7 @@ public record ServerAddress(String ip, int port) {
 
     /** Reads the address from {@code server.properties}. What is missing or unreadable has its default value. */
     static ServerAddress of(Path directory) {
-        Map<String, String> properties = Try.of(() -> PropertiesFile.read(directory.resolve("server.properties")))
+        Map<String, String> properties = Try.of(() -> PropertiesFile.read(ServerLayout.properties(directory)))
                 .recover(IOException.class, e -> Map.of()).get();
         return new ServerAddress(properties.getOrDefault("server-ip", "").trim(),
                 parsePort(properties.get("server-port")));

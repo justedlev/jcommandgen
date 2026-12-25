@@ -1,8 +1,9 @@
 package spawnkeeper.mods.local;
 
 import spawnkeeper.UserException;
-import spawnkeeper.mods.local.GameSetup.Warning;
+import spawnkeeper.files.ServerLayout;
 import spawnkeeper.model.ServerProfile;
+import spawnkeeper.mods.local.GameSetup.Warning;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -40,7 +41,7 @@ public record ClientScan(GameSetup client, GameSetup server, List<ModFile> mods,
     public static ClientScan of(Path chosenFolder, ServerProfile profile)
             throws UserException, IOException, InterruptedException {
         Path directory = ClientFolder.modsDirectory(chosenFolder);
-        Path serverDirectory = serverModsDirectory(profile);
+        Path serverDirectory = ServerLayout.mods(profile.directoryPath());
         checkSeparate(directory, serverDirectory);
         GameSetup server = ServerSetup.detect(profile);
         GameSetup client = ClientFolder.setup(directory);
@@ -71,10 +72,6 @@ public record ClientScan(GameSetup client, GameSetup server, List<ModFile> mods,
     public boolean fitsServer(ModFile mod) {
         return server.loader() == Loader.UNKNOWN || server.loader() == Loader.NONE
                 || mod.loaders().isEmpty() || mod.loaders().contains(server.loader());
-    }
-
-    static Path serverModsDirectory(ServerProfile profile) {
-        return profile.directoryPath().resolve("mods");
     }
 
     /** Both can be the same folder, for example through a link. Then copying would change the client. */

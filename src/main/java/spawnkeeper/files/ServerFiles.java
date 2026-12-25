@@ -5,22 +5,18 @@ import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /**
  * Deletes a server from the disk. An added server can be in a folder with other things, so only files that a server is
@@ -29,10 +25,8 @@ import java.util.stream.Stream;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ServerFiles {
 
-    private static final String PROPERTIES = "server.properties";
-
     /** Files that belong to a server wherever they are. */
-    private static final Set<String> OWN = Set.of(PROPERTIES, "eula.txt");
+    private static final Set<String> OWN = Set.of(ServerLayout.PROPERTIES, "eula.txt");
 
     /** Names that other programs use too, so they only count next to {@code server.properties}. */
     private static final Set<String> COMMON = Set.of(
@@ -47,8 +41,7 @@ public final class ServerFiles {
     /** The small file with which current versions of Forge start. */
     private static final Pattern FORGE_STARTER = Pattern.compile("forge-.+-shim\\.jar");
 
-    /** Forge and NeoForge create these, but users also give their own scripts such names. */
-    private static final Set<String> RUN_SCRIPTS = Set.of("run.sh", "run.bat");
+    /** Shows that Forge or NeoForge created a run script. Users also give their own scripts such names. */
     private static final Pattern FORGE_ARGUMENTS =
             Pattern.compile("@\"?libraries[/\\\\]net[/\\\\](?:minecraftforge|neoforged)[/\\\\]");
     private static final int MAX_SCRIPT_SIZE = 64 * 1024;
@@ -77,7 +70,7 @@ public final class ServerFiles {
         if (Files.notExists(directory, LinkOption.NOFOLLOW_LINKS)) {
             throw new UserException("error.delete.missing", directory);
         }
-        if (!isRealDirectory(directory)) {
+        if (!FileTree.isRealDirectory(directory)) {
             throw new UserException("error.delete.link", directory);
         }
         Path folder = directory.toRealPath();
@@ -86,19 +79,18 @@ public final class ServerFiles {
                 throw new UserException("error.delete.folder", folder);
             }
         }
-        boolean used = Files.isRegularFile(folder.resolve(PROPERTIES));
-        String level = PropertiesFile.read(folder.resolve(PROPERTIES)).getOrDefault("level-name", "").trim();
-        String world = level.isEmpty() ? "world" : level;
+        boolean used = Files.isRegularFile(ServerLayout.properties(folder));
+        String world = ServerLayout.worldName(folder);
         Set<String> worldNames = Set.of(world, world + "_nether", world + "_the_end");
 
         List<Path> worlds = new ArrayList<>();
         List<Path> others = new ArrayList<>();
         List<Path> kept = new ArrayList<>();
-        for (Path entry : list(folder)) {
+        for (Path entry : FileTree.children(folder)) {
             String name = entry.getFileName().toString();
             // Servers with plugins can have more worlds than the ones named in server.properties.
             if (used && (worldNames.contains(name)
-                    || isRealDirectory(entry) && Files.exists(entry.resolve("level.dat")))) {
+                    || FileTree.isRealDirectory(entry) && Files.exists(entry.resolve("level.dat")))) {
                 checkUnused(entry);
                 worlds.add(entry);
             } else if (used && name.equals(Backups.DIRECTORY)) {
@@ -119,7 +111,7 @@ public final class ServerFiles {
 
     /** Scripts are recognized by their content, so this still works after a deletion that was not completed. */
     private static boolean isForgeFile(Path file, String name) throws IOException {
-        if (!RUN_SCRIPTS.contains(name)) {
+        if (!ForgeFiles.isRunScript(name)) {
             return FORGE_STARTER.matcher(name).matches();
         }
         // ISO 8859-1 accepts every byte, so the encoding of the script does not matter.
@@ -130,15 +122,15 @@ public final class ServerFiles {
     /** Deletes as much as possible, and fails if something is left that should have been deleted. */
     public static void delete(Contents contents) throws UserException {
         List<Path> failed = new ArrayList<>();
-        Path properties = contents.folder().resolve(PROPERTIES);
+        Path properties = ServerLayout.properties(contents.folder());
         for (Path entry : contents.deleted()) {
             if (!entry.equals(properties)) {
-                delete(entry, failed);
+                FileTree.delete(entry, failed);
             }
         }
         // The other files are recognized by this one, so it has to remain for another attempt.
         if (failed.isEmpty() && contents.deleted().contains(properties)) {
-            delete(properties, failed);
+            FileTree.delete(properties, failed);
         }
         if (failed.isEmpty() && contents.kept().isEmpty()) {
             try {
@@ -153,44 +145,10 @@ public final class ServerFiles {
         }
     }
 
-    private static void delete(Path path, List<Path> failed) {
-        try {
-            if (isRealDirectory(path)) {
-                int before = failed.size();
-                for (Path child : list(path)) {
-                    delete(child, failed);
-                }
-                if (failed.size() > before) {
-                    return;
-                }
-            }
-            Files.deleteIfExists(path);
-        } catch (NoSuchFileException e) {
-            // Something else has deleted it, which is just as good.
-        } catch (IOException e) {
-            failed.add(path);
-        }
-    }
-
-    /** Whether this is a directory and not a link to one. Java reports Windows junctions as "other" directories. */
-    private static boolean isRealDirectory(Path path) throws IOException {
-        BasicFileAttributes attributes =
-                Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-        return attributes.isDirectory() && !attributes.isOther();
-    }
-
-    private static List<Path> list(Path directory) throws IOException {
-        try (Stream<Path> files = Files.list(directory)) {
-            return files.sorted().toList();
-        } catch (UncheckedIOException e) {
-            throw e.getCause();
-        }
-    }
-
     /** Fails if a server holds the lock of this world, for example one that was started with a script. */
     private static void checkUnused(Path world) throws IOException, UserException {
         Path file = world.resolve("session.lock");
-        if (!isRealDirectory(world) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+        if (!FileTree.isRealDirectory(world) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
             return;
         }
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);

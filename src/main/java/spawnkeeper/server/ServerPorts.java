@@ -3,6 +3,7 @@ package spawnkeeper.server;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import spawnkeeper.files.PropertiesFile;
+import spawnkeeper.files.ServerLayout;
 
 import java.io.IOException;
 import java.util.HashSet;
@@ -42,7 +43,7 @@ public final class ServerPorts {
         while (used.contains(port) && port < ServerAddress.HIGHEST_PORT) {
             port++;
         }
-        PropertiesFile.update(server.profile().directoryPath().resolve("server.properties"),
+        PropertiesFile.update(ServerLayout.properties(server.profile().directoryPath()),
                 Map.of("server-port", String.valueOf(port)));
     }
 

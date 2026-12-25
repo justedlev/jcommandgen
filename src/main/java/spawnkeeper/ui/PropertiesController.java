@@ -20,6 +20,7 @@ import javafx.scene.layout.VBox;
 import spawnkeeper.UserException;
 import spawnkeeper.files.PropertiesFile;
 import spawnkeeper.files.PropertyRules;
+import spawnkeeper.files.ServerLayout;
 import spawnkeeper.server.Server;
 
 import java.io.IOException;
@@ -207,7 +208,7 @@ public class PropertiesController {
     }
 
     private Path file() {
-        return server.profile().directoryPath().resolve("server.properties");
+        return ServerLayout.properties(server.profile().directoryPath());
     }
 
     private VBox section(String key) {

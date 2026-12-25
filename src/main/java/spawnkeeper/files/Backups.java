@@ -7,7 +7,6 @@ import spawnkeeper.UserException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
 import java.nio.file.FileSystemLoopException;
 import java.nio.file.FileVisitOption;
 import java.nio.file.FileVisitResult;
@@ -85,9 +84,9 @@ public final class Backups {
             return List.of();
         }
         List<Backup> backups = new ArrayList<>();
-        for (Path file : children(directory)) {
+        for (Path file : FileTree.children(directory)) {
             try {
-                BasicFileAttributes attributes = attributes(file);
+                BasicFileAttributes attributes = FileTree.attributes(file);
                 Kind kind = kind(file, attributes);
                 if (kind != null) {
                     long size = kind == Kind.REPLACED_WORLD ? size(file) : attributes.size();
@@ -109,7 +108,7 @@ public final class Backups {
         Kind kind;
         try {
             kind = serverDirectory.resolve(DIRECTORY).equals(backup.getParent())
-                    ? kind(backup, attributes(backup)) : null;
+                    ? kind(backup, FileTree.attributes(backup)) : null;
         } catch (NoSuchFileException e) {
             // Something else has deleted it, which is just as good.
             return;
@@ -121,7 +120,7 @@ public final class Backups {
             throw new UserException("error.backup.in-use", backup);
         }
         List<Path> failed = new ArrayList<>();
-        delete(backup, failed);
+        FileTree.delete(backup, failed);
         if (!failed.isEmpty()) {
             throw new UserException("error.backup.delete", failed.size(), failed.get(0));
         }
@@ -177,7 +176,7 @@ public final class Backups {
         if (!Files.isDirectory(directory)) {
             return List.of();
         }
-        return children(directory).stream()
+        return FileTree.children(directory).stream()
                 .filter(file -> Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
                 .map(Backups::parseAutomatic).filter(Objects::nonNull).toList();
     }
@@ -278,7 +277,7 @@ public final class Backups {
 
     /** Returns the world directories, including links to them and broken links in their place. */
     private static List<Path> existingWorlds(Path serverDirectory) throws IOException, UserException {
-        String name = levelName(serverDirectory);
+        String name = ServerLayout.worldName(serverDirectory);
         Path world;
         try {
             world = serverDirectory.resolve(name).normalize();
@@ -295,16 +294,10 @@ public final class Backups {
                 .toList();
     }
 
-    private static String levelName(Path serverDirectory) throws IOException {
-        String name = PropertiesFile.read(serverDirectory.resolve("server.properties"))
-                .getOrDefault("level-name", "").trim();
-        return name.isEmpty() ? "world" : name;
-    }
-
     /** Whether the server uses a world in this directory, through a link or through its {@code level-name}. */
     private static boolean containsCurrentWorld(Path serverDirectory, Path directory) throws IOException {
         Path real = directory.toRealPath();
-        String name = levelName(serverDirectory);
+        String name = ServerLayout.worldName(serverDirectory);
         for (String suffix : DIMENSION_SUFFIXES) {
             try {
                 if (serverDirectory.resolve(name + suffix).toRealPath().startsWith(real)) {
@@ -323,16 +316,8 @@ public final class Backups {
         if (name.endsWith(".zip") && (attributes.isRegularFile() || attributes.isSymbolicLink())) {
             return attributes.isRegularFile() && parseAutomatic(file) != null ? Kind.AUTOMATIC : Kind.ARCHIVE;
         }
-        return REPLACED_WORLD.matcher(name).matches() && isRealDirectory(attributes) ? Kind.REPLACED_WORLD : null;
-    }
-
-    private static BasicFileAttributes attributes(Path path) throws IOException {
-        return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-    }
-
-    /** Whether this is a directory and not a link to one. Java reports Windows junctions as "other" directories. */
-    private static boolean isRealDirectory(BasicFileAttributes attributes) {
-        return attributes.isDirectory() && !attributes.isOther();
+        return REPLACED_WORLD.matcher(name).matches() && FileTree.isRealDirectory(attributes)
+                ? Kind.REPLACED_WORLD : null;
     }
 
     /** Measures a directory without following links. Leaves out what cannot be read. */
@@ -341,7 +326,7 @@ public final class Backups {
         Files.walkFileTree(directory, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attributes) {
-                return isRealDirectory(attributes) ? FileVisitResult.CONTINUE : FileVisitResult.SKIP_SUBTREE;
+                return FileTree.isRealDirectory(attributes) ? FileVisitResult.CONTINUE : FileVisitResult.SKIP_SUBTREE;
             }
 
             @Override
@@ -361,14 +346,6 @@ public final class Backups {
             }
         });
         return size[0];
-    }
-
-    private static List<Path> children(Path directory) throws IOException {
-        try (Stream<Path> files = Files.list(directory)) {
-            return files.toList();
-        } catch (UncheckedIOException e) {
-            throw e.getCause();
-        }
     }
 
     private static Path unused(Path directory, String name, String extension) {
@@ -499,26 +476,6 @@ public final class Backups {
             } catch (IOException e) {
                 // It only takes up space, which is no reason to refuse a new backup. The next one tries again.
             }
-        }
-    }
-
-    /** Deletes a file, a link, or a directory with its contents, and collects what could not be deleted. */
-    private static void delete(Path path, List<Path> failed) {
-        try {
-            if (isRealDirectory(attributes(path))) {
-                int before = failed.size();
-                for (Path child : children(path)) {
-                    delete(child, failed);
-                }
-                if (failed.size() > before) {
-                    return;
-                }
-            }
-            Files.deleteIfExists(path);
-        } catch (NoSuchFileException e) {
-            // Something else has deleted it, which is just as good.
-        } catch (IOException e) {
-            failed.add(path);
         }
     }
 

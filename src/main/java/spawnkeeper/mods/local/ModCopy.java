@@ -3,6 +3,7 @@ package spawnkeeper.mods.local;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
+import spawnkeeper.files.ServerLayout;
 import spawnkeeper.server.Server;
 
 import java.io.IOException;
@@ -33,7 +34,7 @@ public final class ModCopy {
     }
 
     public static Result copy(Server server, List<ModFile> mods) throws Exception {
-        return server.whileStopped(() -> copy(ClientScan.serverModsDirectory(server.profile()), mods));
+        return server.whileStopped(() -> copy(ServerLayout.mods(server.profile().directoryPath()), mods));
     }
 
     private static Result copy(Path target, List<ModFile> mods)

@@ -18,7 +18,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.stage.DirectoryChooser;
-import javafx.util.StringConverter;
 import spawnkeeper.UserException;
 import spawnkeeper.download.FabricCatalog;
 import spawnkeeper.download.PaperCatalog;
@@ -35,7 +34,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Future;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 /** Downloads a server into a new directory. */
@@ -91,7 +89,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         }
         type.getItems().setAll(Type.values());
         type.getSelectionModel().selectFirst();
-        type.setConverter(converter(item -> text("create.type", item)));
+        type.setConverter(new DisplayConverter<>(item -> text("create.type", item)));
         type.setMaxWidth(Double.MAX_VALUE);
         type.setOnAction(event -> {
             snapshots.setSelected(false);
@@ -99,7 +97,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
             // The notes have different lengths.
             getDialogPane().getScene().getWindow().sizeToScene();
         });
-        version.setConverter(converter(Version::id));
+        version.setConverter(new DisplayConverter<>(Version::id));
         version.setMaxWidth(Double.MAX_VALUE);
         note.setWrapText(true);
         note.setMaxWidth(380);
@@ -127,19 +125,6 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         return grid;
     }
 
-    private static <T> StringConverter<T> converter(Function<T, String> text) {
-        return new StringConverter<>() {
-            @Override
-            public String toString(T item) {
-                return item == null ? "" : text.apply(item);
-            }
-
-            @Override
-            public T fromString(String string) {
-                throw new UnsupportedOperationException();
-            }
-        };
-    }
 
     private String text(String key, Type item) {
         return texts.get(key + "." + item.name().toLowerCase(Locale.ROOT));
