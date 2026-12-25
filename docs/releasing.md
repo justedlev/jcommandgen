@@ -24,8 +24,8 @@ Releases are prepared by [release-please](https://github.com/googleapis/release-
    to date. It contains the new version and the changelog.
 5. Approve that pull request. It merges automatically and creates the release.
 6. The workflow builds the installers and the portable archives and adds them to the release after a few minutes.
-7. Open a pull request from `main` into `develop` and approve it, so that `develop` gets the new version and the
-   changelog. It is also merged with a merge commit.
+7. The bot also opens a pull request from `main` into `develop`, which brings the new version and the changelog there.
+   Approve it before the next release. It is also merged with a merge commit.
 
 To correct a changelog line after merging, add this to the description of the merged pull request, and run the
 **Release** workflow again:
@@ -52,6 +52,10 @@ Do not add a suffix such as `-beta` to a version, because the Windows installer 
 
 ### Problems
 
+If the pull request from `main` into `develop` has conflicts, close it. Create a branch from `develop`, merge `main` into
+it, and open a pull request from that branch. Approve it while it is a draft, because Auto Merge would squash it, then
+mark it as ready and choose **Create a merge commit**.
+
 If an installer fails to build, open the failed run in **Actions** and click **Re-run failed jobs**.
 
 ## Workflows
@@ -61,7 +65,7 @@ If an installer fails to build, open the failed run in **Actions** and click **R
 | Build | Pull requests, `develop`, and `main` | Builds and tests on Linux with JDK 17, 21, and 25, and on Windows with JDK 25 |
 | CodeQL | Pull requests, `develop`, `main`, and every week | Looks for security problems in the code |
 | Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers and portable archives, then starts the `.deb` and portable versions |
-| Release | `main` | Maintains the release pull request, and publishes the release with its installers |
+| Release | `main` | Maintains the release pull request, publishes the release with its installers, and opens the pull request that merges it back into `develop` |
 | Auto Merge | An approving review | Merges the pull request once all requirements are met: with a merge commit between `develop` and `main`, and with a squash otherwise |
 | Auto Assign Assignee | A new pull request | Assigns it to the repository owner |
 | PR Auto Labeler | Pull requests | Adds labels based on the changed files, using the rules in `.github/labeler.yml` |
