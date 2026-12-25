@@ -127,4 +127,15 @@ class FilesTest {
         Files.writeString(file, content);
     }
 
+    @Test
+    void settingsKeepShortcutsAndReadOlderFiles(@TempDir Path home) throws Exception {
+        AppStorage storage = AppStorage.inHome(home);
+        assertEquals(Map.of(), storage.loadSettings().shortcuts());
+        var settings = new AppStorage.Settings("ru", Map.of("start", "F5"));
+        storage.saveSettings(settings);
+        assertEquals(settings, storage.loadSettings());
+        Files.writeString(home.resolve(".spawnkeeper").resolve("settings.json"), "{\"language\":\"ru\"}");
+        assertEquals(new AppStorage.Settings("ru", Map.of()), storage.loadSettings());
+    }
+
 }

@@ -20,6 +20,7 @@ import spawnkeeper.ui.UiContext;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class SpawnkeeperApplication extends Application {
@@ -30,13 +31,15 @@ public class SpawnkeeperApplication extends Application {
     private ServerManager manager;
     private MainController controller;
     private Stage stage;
+    private AppStorage.Settings settings;
 
     @Override
     public void start(Stage primaryStage) throws IOException {
         stage = primaryStage;
         String language = "en";
         try {
-            language = storage.loadSettings().language();
+            settings = storage.loadSettings();
+            language = settings.language();
             storage.checkWritable();
             manager = new ServerManager(storage);
         } catch (IOException e) {
@@ -75,7 +78,8 @@ public class SpawnkeeperApplication extends Application {
         }
         Texts texts = new Texts(language);
         UiContext context = new UiContext(manager, storage.serversDirectory(), catalog, background, texts,
-                new Dialogs(stage, texts), uri -> getHostServices().showDocument(uri), this::changeLanguage);
+                new Dialogs(stage, texts), uri -> getHostServices().showDocument(uri), this::changeLanguage,
+                settings.shortcuts(), this::saveShortcuts);
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/main.fxml"), texts.bundle());
         loader.setControllerFactory(type -> create(type, context));
         Parent root = loader.load();
@@ -89,12 +93,25 @@ public class SpawnkeeperApplication extends Application {
 
     private void changeLanguage(String language) {
         try {
-            storage.saveSettings(new AppStorage.Settings(language));
+            save(new AppStorage.Settings(language, settings.shortcuts()));
             show(language);
         } catch (IOException e) {
             Texts texts = new Texts(language);
             new Dialogs(stage, texts).error(texts.describe(e));
         }
+    }
+
+    private void saveShortcuts(Map<String, String> shortcuts) {
+        try {
+            save(new AppStorage.Settings(settings.language(), shortcuts));
+        } catch (IOException e) {
+            new Dialogs(stage, new Texts(settings.language())).error(e);
+        }
+    }
+
+    private void save(AppStorage.Settings changed) throws IOException {
+        storage.saveSettings(changed);
+        settings = changed;
     }
 
     private static Object create(Class<?> type, UiContext context) {

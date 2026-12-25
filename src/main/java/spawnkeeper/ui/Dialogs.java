@@ -1,5 +1,6 @@
 package spawnkeeper.ui;
 
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -44,6 +45,18 @@ public final class Dialogs {
 
     public void info(String message) {
         alert(Alert.AlertType.INFORMATION, "Spawnkeeper", message, close()).showAndWait();
+    }
+
+    /** Shows a dialog with a button to close it. */
+    void show(String title, Node content) {
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle(title);
+        dialog.setHeaderText(null);
+        dialog.setResizable(true);
+        dialog.getDialogPane().setContent(content);
+        dialog.getDialogPane().getButtonTypes().setAll(close());
+        style(dialog);
+        dialog.showAndWait();
     }
 
     /** Asks before an action. Closing the dialog cancels it. */

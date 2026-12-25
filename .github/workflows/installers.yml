@@ -4,7 +4,7 @@ on:
   # Called by release-please.yml for each release
   workflow_call:
   pull_request:
-    branches: [ main ]
+    branches: [ main, develop ]
     paths:
       - 'packaging/**'
       - 'pom.xml'

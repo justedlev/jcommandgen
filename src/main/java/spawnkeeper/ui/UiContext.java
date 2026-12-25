@@ -4,14 +4,17 @@ import spawnkeeper.download.VersionCatalog;
 import spawnkeeper.server.ServerManager;
 
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
  * Services shared by the controllers.
  *
  * @param serversDirectory where new servers are created by default
+ * @param shortcuts        changed keyboard shortcuts by menu item
  */
 public record UiContext(ServerManager manager, Path serversDirectory, VersionCatalog catalog, Background background,
                         Texts texts, Dialogs dialogs, Consumer<String> openDocument,
-                        Consumer<String> changeLanguage) {
+                        Consumer<String> changeLanguage, Map<String, String> shortcuts,
+                        Consumer<Map<String, String>> saveShortcuts) {
 }
