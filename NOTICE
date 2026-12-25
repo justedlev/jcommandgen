@@ -25,6 +25,20 @@ its own license. The "licenses" folder contains the license texts that the compo
   https://github.com/FasterXML/jackson
   https://github.com/FasterXML/jackson-dataformats-text
 
+* OSHI (oshi-core and oshi-common)
+  Copyright 2010-2023 The OSHI Project Contributors
+  Used under the MIT License. See licenses/OSHI.txt.
+  https://github.com/oshi/oshi
+
+* Java Native Access (jna and jna-platform)
+  Used under the Apache License 2.0. Each jar file contains its license in META-INF.
+  https://github.com/java-native-access/jna
+
+* SLF4J (slf4j-api and slf4j-nop)
+  Copyright 2004-2023 QOS.ch
+  Used under the MIT License. Each jar file contains its license in META-INF.
+  https://www.slf4j.org/
+
 * Font Awesome Free, the interface icons, included in MFXResources as fonts
   Copyright Fonticons, Inc.
   Used under the SIL Open Font License 1.1. See licenses/Font-Awesome.txt.

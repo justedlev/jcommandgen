@@ -11,6 +11,7 @@ A desktop manager for Minecraft servers, for Windows and Linux.
 - **Several servers in one list.** Download a Vanilla, Paper, or Fabric server, or add one you already have.
 - **Live console.** Start, stop, and restart servers, send commands, and restart automatically after a crash.
 - **Players.** See who is online, and kick, ban, or promote them.
+- **Resource usage.** See the CPU and memory a server uses, and the network traffic of the computer.
 - **Settings without text files.** Edit `server.properties`, memory limits, and the Java version of each server.
 - **Mods.** Find mods on Modrinth and install them on a Fabric server, with the mods they need. Copy the
   ones that players need to your own game.

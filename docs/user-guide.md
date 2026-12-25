@@ -73,6 +73,17 @@ and then only **Launch settings** counts. If an option is in both places, **Laun
 If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
 it. If a world is being backed up or restored, or a server is being deleted, Spawnkeeper finishes that before it closes.
 
+## Resource usage
+
+While the selected server runs, the cards above the tabs update about once a second. A dash means that the server is
+stopped or that the value is not available.
+
+| Card | What it shows |
+|---|---|
+| CPU | The share of the whole processor that the server uses. If the processor has 8 threads, a server that keeps one of them busy shows about 12.5%. |
+| Memory | The memory the server uses now, and the **Maximum memory** from **Launch settings**. Java also needs memory outside this limit, so the first number can be higher. |
+| Network | The download (↓) and upload (↑) speed of the whole computer, not only of the server. Other programs count too, but players on the same computer do not. |
+
 ## Console and players
 
 Type a command and press Enter. A leading `/` is optional. Press the up and down arrow keys to repeat earlier commands.

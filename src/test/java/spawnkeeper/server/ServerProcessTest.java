@@ -86,6 +86,26 @@ class ServerProcessTest {
     }
 
     @Test
+    void measuresRunningServerOnly() throws Exception {
+        try (UsageMonitor monitor = new UsageMonitor()) {
+            monitor.watch(server.process());
+            assertEquals(ResourceUsage.UNKNOWN, monitor.latest());
+            server.start();
+            monitor.watch(server.process());
+            await(() -> monitor.latest().cpu().isPresent());
+            ResourceUsage usage = monitor.latest();
+            assertTrue(usage.cpu().getAsDouble() >= 0 && usage.cpu().getAsDouble() <= 1);
+            // A Java process needs at least some megabytes, and the whole computer has less than a petabyte.
+            assertTrue(usage.memory().orElseThrow() > 5L << 20 && usage.memory().orElseThrow() < 1L << 50);
+
+            server.process().kill();
+            await(() -> !server.process().state().isActive());
+            monitor.watch(server.process());
+            assertEquals(ResourceUsage.UNKNOWN, monitor.latest());
+        }
+    }
+
+    @Test
     void refusesToStartWithoutEulaOrJar() throws Exception {
         Eula.setAccepted(directory, false);
         assertEquals("error.eula", assertThrows(UserException.class, server::start).key());

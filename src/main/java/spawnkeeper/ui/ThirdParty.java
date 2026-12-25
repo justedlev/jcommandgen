@@ -22,6 +22,7 @@ final class ThirdParty {
             Pattern.compile("\\s*([\\w.-]+):([\\w.-]+):jar:(?:[\\w.-]+:)?([\\w.-]+):(?:compile|runtime)\\b.*");
 
     private static final String APACHE = "Apache License 2.0";
+    private static final String MIT = "MIT License";
     private static final String FONT = "SIL Open Font License 1.1";
     private static final String GPL = "GNU GPL 2.0 with the Classpath Exception";
 
@@ -33,7 +34,11 @@ final class ThirdParty {
             "com.fasterxml.jackson.dataformat", new Component("Jackson TOML", APACHE,
                     "https://github.com/FasterXML/jackson-dataformats-text", null, List.of()),
             "com.fasterxml.jackson.core", new Component("Jackson", APACHE,
-                    "https://github.com/FasterXML/jackson", null, List.of()));
+                    "https://github.com/FasterXML/jackson", null, List.of()),
+            "com.github.oshi", new Component("OSHI", MIT, "https://github.com/oshi/oshi", null, List.of()),
+            "net.java.dev.jna", new Component("Java Native Access (JNA)", APACHE,
+                    "https://github.com/java-native-access/jna", null, List.of()),
+            "org.slf4j", new Component("SLF4J", MIT, "https://www.slf4j.org/", null, List.of()));
 
     private static final List<Component> OTHER = List.of(
             new Component("Font Awesome Free", FONT, "https://fontawesome.com/",
