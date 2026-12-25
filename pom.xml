@@ -1,9 +1,16 @@
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>justedlev</groupId>
+    <groupId>io.github.justedlev</groupId>
     <artifactId>spawnkeeper</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
+    <name>Spawnkeeper</name>
+    <description>
+        A friendly desktop manager for Minecraft servers: live console,
+        player management, settings, and world backups in one place
+    </description>
+    <url>https://github.com/justedlev/spawnkeeper</url>
 
     <properties>
         <main.class>io.github.justedlev.spawnkeeper.SpawnkeeperLauncher</main.class>
@@ -213,7 +220,14 @@
 
     <developers>
         <developer>
-            <name>justedlev</name>
+            <id>justedlev</id>
+            <name>Edward Lukashevits</name>
+            <email>edyardlyk@gmail.com</email>
+            <url>https://github.com/justedlev</url>
+            <roles>
+                <role>owner</role>
+                <role>developer</role>
+            </roles>
         </developer>
     </developers>
 
