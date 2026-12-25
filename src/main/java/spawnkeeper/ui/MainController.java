@@ -28,6 +28,7 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.Eula;
+import spawnkeeper.files.FolderOpener;
 import spawnkeeper.model.ServerProfile;
 import spawnkeeper.server.Server;
 import spawnkeeper.server.ServerState;
@@ -217,7 +218,11 @@ public class MainController {
 
     @FXML
     void openFolder() {
-        context.openDocument().accept(selected().profile().directoryPath().toUri().toString());
+        Path folder = selected().profile().directoryPath();
+        context.background().run(() -> {
+            FolderOpener.open(folder);
+            return null;
+        }, done -> { }, context.dialogs()::error);
     }
 
     @FXML
