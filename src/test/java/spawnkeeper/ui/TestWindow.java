@@ -2,6 +2,7 @@ package spawnkeeper.ui;
 
 import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Labeled;
@@ -168,6 +169,43 @@ final class TestWindow implements AutoCloseable {
     boolean isMenuItemDisabled(String id) throws Exception {
         MenuItem item = menuItem(candidate -> id.equals(candidate.getId()));
         return onInterface(item::isDisable);
+    }
+
+    /** Does not wait for the action, because one that opens a dialog only returns when the dialog is closed. */
+    void fireMenuItem(String id) throws Exception {
+        MenuItem item = menuItem(candidate -> id.equals(candidate.getId()));
+        awaitTrue(id + " is still disabled", () -> !item.isDisable());
+        Platform.runLater(item::fire);
+    }
+
+    /** Waits until a dialog with this title and button is open. */
+    void awaitDialog(String title, String button) throws Exception {
+        awaitTrue("There is no dialog \"" + title + "\" with the button \"" + button + "\"",
+                () -> dialogButton(title, button).findFirst().isPresent());
+    }
+
+    /** Waits for a dialog and presses one of its buttons. */
+    void answer(String title, String button) throws Exception {
+        awaitDialog(title, button);
+        onInterface(() -> {
+            dialogButton(title, button).findFirst().orElseThrow().fire();
+            return null;
+        });
+    }
+
+    void awaitNoDialog(String title) throws Exception {
+        awaitTrue("The dialog \"" + title + "\" is still open", () -> List.copyOf(Window.getWindows()).stream()
+                .noneMatch(window -> window instanceof Stage dialog && title.equals(dialog.getTitle())));
+    }
+
+    private static Stream<Button> dialogButton(String title, String text) {
+        return List.copyOf(Window.getWindows()).stream()
+                .filter(window -> window instanceof Stage dialog && title.equals(dialog.getTitle()))
+                .map(window -> window.getScene().getRoot())
+                .filter(DialogPane.class::isInstance).map(DialogPane.class::cast)
+                .flatMap(pane -> pane.getButtonTypes().stream().map(pane::lookupButton))
+                .filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(button -> text.equals(button.getText()));
     }
 
     private static Stream<MenuItem> flatten(List<MenuItem> items) {

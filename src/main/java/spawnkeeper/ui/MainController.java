@@ -546,7 +546,9 @@ public class MainController {
         }
     }
 
-    private UnsavedChanges.Form form(Tab tab, BooleanSupplier changed, Runnable save) {
+    private UnsavedChanges.Form form(Tab tab, BooleanSupplier canSave, Runnable save) {
+        // Without a server, the forms are hidden and can still have the discarded changes of a removed one.
+        BooleanSupplier changed = () -> shown != null && canSave.getAsBoolean();
         return new UnsavedChanges.Form(tab.getText(), changed, () -> {
             // A form can only point to a wrong value while it is visible.
             Tab previous = tabs.getSelectionModel().getSelectedItem();

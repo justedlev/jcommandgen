@@ -108,6 +108,59 @@ class InterfaceTest {
         }
     }
 
+    /** The dialog opens before its list of versions is loaded, so this does not need the internet. */
+    @Test
+    void opensNewServerDialogWithoutServers() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en")) {
+            window.fireMenuItem("createServer");
+            window.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
+        }
+    }
+
+    /** Closing the window fails if the canceled dialog left an exception behind. */
+    @Test
+    void cancelsNewServerDialog() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en")) {
+            window.fireMenuItem("createServer");
+            window.answer(texts.get("create.title"), texts.get("action.cancel"));
+            window.awaitNoDialog(texts.get("create.title"));
+            assertTrue(window.isShown("emptyPane"));
+            assertEquals(List.of(), AppStorage.inHome(home).loadServers());
+        }
+    }
+
+    @Test
+    void changesLanguageWithoutServers() throws Exception {
+        try (TestWindow window = open("en")) {
+            var russian = window.menuItem(item -> Texts.languages().get("ru").equals(item.getText()));
+            TestWindow.onInterface(() -> {
+                russian.fire();
+                return null;
+            });
+            TestWindow.awaitTrue("The language did not change",
+                    () -> AppStorage.inHome(home).loadSettings().language().equals("ru"));
+            window.await("emptyPane", Region.class, pane -> pane.getHeight() > 0);
+        }
+    }
+
+    @Test
+    void forgetsDiscardedChangesOfRemovedServer() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("settingsTab");
+            window.type("name", "Survival");
+            window.fireMenuItem("removeServer");
+            window.answer("Spawnkeeper", texts.get("settings.remove"));
+            window.answer("Spawnkeeper", texts.get("unsaved.discard"));
+            window.await("emptyPane", Region.class, pane -> pane.getHeight() > 0);
+
+            window.fireMenuItem("createServer");
+            window.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
+        }
+    }
+
     @Test
     void changesLanguage() throws Exception {
         try (TestWindow window = open("en", "First")) {

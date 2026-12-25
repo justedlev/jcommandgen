@@ -78,6 +78,8 @@ final class NewServerDialog extends Dialog<ServerProfile> {
             event.consume();
             create();
         });
+        // Only a finished download sets a result. Without a converter, canceling would return the button itself.
+        setResultConverter(button -> null);
         setOnHidden(event -> work.cancel(true));
         loadVersions();
     }
