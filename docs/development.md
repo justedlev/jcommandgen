@@ -50,6 +50,13 @@ messages, or players could fake them.
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
+**Resource usage.** `UsageMonitor` measures the selected server about once a second on its own thread, and the window
+only reads the last result. `UsageReader` gets the counters from [OSHI](https://github.com/oshi/oshi), and
+`UsageSample` calculates usage from two samples. Java can read the processor time of another process but not its memory,
+and on Windows that needs native code, so a library is simpler than code for each system. Neither system has a simple
+counter for the network traffic of one process, so the traffic is that of the whole computer and must be labeled that
+way. Only physical adapters count, because the traffic of virtual ones also passes a physical one.
+
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its

@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.TreeSet;
 
 /** Runs a server and tracks its state from the process and its log. All methods are thread-safe. */
@@ -47,6 +48,11 @@ public final class ServerProcess {
 
     public synchronized Duration uptime() {
         return state.isActive() ? Duration.between(startedAt, Instant.now()) : Duration.ZERO;
+    }
+
+    /** The running process of the server, or empty if the server is not active. */
+    synchronized Optional<ProcessHandle> handle() {
+        return state.isActive() ? Optional.of(process.toHandle()) : Optional.empty();
     }
 
     /** Whether the last launch failed because the server needs a newer Java version. */

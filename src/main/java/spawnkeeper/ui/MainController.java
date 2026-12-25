@@ -29,8 +29,10 @@ import javafx.util.Duration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.Eula;
 import spawnkeeper.model.ServerProfile;
+import spawnkeeper.server.ResourceUsage;
 import spawnkeeper.server.Server;
 import spawnkeeper.server.ServerState;
+import spawnkeeper.server.UsageMonitor;
 
 import java.io.File;
 import java.io.IOException;
@@ -47,6 +49,8 @@ public class MainController {
     private final Texts texts;
     // Server threads update their own state; the window reads it at a fixed rate, however much a server logs.
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.millis(200), event -> refresh()));
+    private final UsageMonitor usage = new UsageMonitor();
+    private final UsageTexts usageTexts;
     private List<ServerState> shownStates = List.of();
     private String maxPlayers = "";
     private boolean exiting;
@@ -80,6 +84,9 @@ public class MainController {
     @FXML private Label uptimeValue;
     @FXML private Label memoryValue;
     @FXML private Label portValue;
+    @FXML private Label cpuValue;
+    @FXML private Label downloadValue;
+    @FXML private Label uploadValue;
     @FXML private MFXButton startButton;
     @FXML private MFXButton stopButton;
     @FXML private MFXButton restartButton;
@@ -97,6 +104,7 @@ public class MainController {
     public MainController(UiContext context) {
         this.context = context;
         this.texts = context.texts();
+        this.usageTexts = new UsageTexts(texts);
     }
 
     @FXML
@@ -155,6 +163,7 @@ public class MainController {
     /** Stops updating this window. Called before it is replaced by one in another language. */
     public void dispose() {
         refresh.stop();
+        usage.close();
     }
 
     @FXML
@@ -407,7 +416,6 @@ public class MainController {
     private void refreshProfile() {
         ServerProfile profile = selected().profile();
         serverName.setText(profile.name());
-        memoryValue.setText(texts.get("unit.mb", profile.maxRamMb()));
         serverList.refresh();
     }
 
@@ -445,6 +453,7 @@ public class MainController {
         }
         Server server = selected();
         updateMenu(server);
+        usage.watch(server == null ? null : server.process());
         if (server == null) {
             return;
         }
@@ -455,6 +464,11 @@ public class MainController {
         java.time.Duration uptime = server.process().uptime();
         uptimeValue.setText(state.isActive() ? String.format("%d:%02d:%02d",
                 uptime.toHours(), uptime.toMinutesPart(), uptime.toSecondsPart()) : "\u2013");
+        ResourceUsage used = usage.latest();
+        cpuValue.setText(usageTexts.cpu(used.cpu()));
+        memoryValue.setText(usageTexts.memory(used.memory(), server.profile().maxRamMb()));
+        downloadValue.setText(usageTexts.speed(used.computerDownload()));
+        uploadValue.setText(usageTexts.speed(used.computerUpload()));
         boolean canStop = state == ServerState.STARTING || state == ServerState.RUNNING;
         setShown(startButton, !state.isActive());
         setShown(stopButton, canStop);

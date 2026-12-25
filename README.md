@@ -11,6 +11,7 @@ A desktop manager for Minecraft servers, for Windows and Linux.
 - **Several servers in one list.** Download an official server from Mojang, or add one you already have.
 - **Live console.** Start, stop, and restart servers, send commands, and restart automatically after a crash.
 - **Players.** See who is online, and kick, ban, or promote them.
+- **Resource usage.** See the CPU and memory a server uses, and the network traffic of the computer.
 - **Settings without text files.** Edit `server.properties`, memory limits, and the Java version of each server.
 - **World backups.** Back up while the server is running, and restore a world when you need it.
 - **Start scripts.** Create a `.cmd` or `.sh` file that runs a server without Spawnkeeper.
