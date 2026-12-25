@@ -1,10 +1,11 @@
 package spawnkeeper.server;
 
+import io.vavr.control.Try;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.files.ServerFiles;
-import spawnkeeper.model.ServerProfile;
 import spawnkeeper.model.BackupSchedule;
+import spawnkeeper.model.ServerProfile;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -147,11 +148,7 @@ public final class ServerManager {
 
     /** The path without symbolic links, so different paths of the same folder are equal. */
     private static Path realPath(Path path) {
-        try {
-            return path.toRealPath();
-        } catch (IOException e) {
-            return path.toAbsolutePath().normalize();
-        }
+        return Try.of(path::toRealPath).recover(IOException.class, e -> path.toAbsolutePath().normalize()).get();
     }
 
     public boolean hasActiveServers() {

@@ -1,5 +1,6 @@
 package spawnkeeper.server;
 
+import io.vavr.control.Try;
 import spawnkeeper.files.PropertiesFile;
 
 import java.io.IOException;
@@ -7,6 +8,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -24,12 +26,8 @@ public record ServerAddress(String ip, int port) {
 
     /** Reads the address from {@code server.properties}. What is missing or unreadable has its default value. */
     static ServerAddress of(Path directory) {
-        Map<String, String> properties;
-        try {
-            properties = PropertiesFile.read(directory.resolve("server.properties"));
-        } catch (IOException e) {
-            properties = Map.of();
-        }
+        Map<String, String> properties = Try.of(() -> PropertiesFile.read(directory.resolve("server.properties")))
+                .recover(IOException.class, e -> Map.of()).get();
         return new ServerAddress(properties.getOrDefault("server-ip", "").trim(),
                 parsePort(properties.get("server-port")));
     }
@@ -41,32 +39,28 @@ public record ServerAddress(String ip, int port) {
     }
 
     private static int parsePort(String value) {
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            return DEFAULT_PORT;
-        }
+        return Try.of(() -> Integer.parseInt(value)).recover(NumberFormatException.class, e -> DEFAULT_PORT).get();
     }
 
     private static boolean overlaps(String first, String second) {
         if (first.isEmpty() || second.isEmpty() || first.equalsIgnoreCase(second)) {
             return true;
         }
-        InetAddress firstAddress = parseIp(first);
-        InetAddress secondAddress = parseIp(second);
-        return firstAddress != null && firstAddress.isAnyLocalAddress()
-                || secondAddress != null && secondAddress.isAnyLocalAddress()
-                || firstAddress != null && firstAddress.equals(secondAddress);
+        Optional<InetAddress> firstAddress = parseIp(first);
+        Optional<InetAddress> secondAddress = parseIp(second);
+        return firstAddress.filter(InetAddress::isAnyLocalAddress).isPresent()
+                || secondAddress.filter(InetAddress::isAnyLocalAddress).isPresent()
+                || firstAddress.isPresent() && firstAddress.equals(secondAddress);
     }
 
-    /** Returns null for host names: looking them up could block the interface for a long time. */
-    private static InetAddress parseIp(String ip) {
+    /** Returns nothing for host names: looking them up could block the interface for a long time. */
+    private static Optional<InetAddress> parseIp(String ip) {
         String numeric = ip.equalsIgnoreCase("localhost") ? "127.0.0.1" : ip;
-        try {
-            return NUMERIC.matcher(numeric).matches() ? InetAddress.getByName(numeric) : null;
-        } catch (UnknownHostException e) {
-            return null;
+        if (!NUMERIC.matcher(numeric).matches()) {
+            return Optional.empty();
         }
+        return Try.of(() -> Optional.of(InetAddress.getByName(numeric)))
+                .recover(UnknownHostException.class, e -> Optional.empty()).get();
     }
 
 }

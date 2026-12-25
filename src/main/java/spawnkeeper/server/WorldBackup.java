@@ -1,5 +1,7 @@
 package spawnkeeper.server;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 import spawnkeeper.files.Backups;
 import spawnkeeper.model.BackupSchedule;
@@ -12,6 +14,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 
 /** Creates, restores, and deletes backups in coordination with the server process. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WorldBackup {
 
     private static final Duration SAVE_TIMEOUT = Duration.ofSeconds(60);
@@ -19,9 +22,6 @@ public final class WorldBackup {
     @FunctionalInterface
     private interface Copy {
         Path create(Path serverDirectory) throws IOException, UserException;
-    }
-
-    private WorldBackup() {
     }
 
     /** Backs up the world. A running server is told to pause automatic saving meanwhile. */

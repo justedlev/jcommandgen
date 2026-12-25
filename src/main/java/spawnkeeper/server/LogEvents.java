@@ -1,10 +1,14 @@
 package spawnkeeper.server;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Recognizes the server log lines that change what the application displays. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class LogEvents {
 
     // Matches "[12:00:00] [Server thread/INFO]: " and "[12:00:00 INFO]: ". Chat messages never match the
@@ -40,9 +44,6 @@ final class LogEvents {
             + "|^\\s*- (?=.*\\(minecraft\\) ).*\\(java\\)[ ,].*");
 
     record PlayerChange(String name, boolean joined) {
-    }
-
-    private LogEvents() {
     }
 
     static String clean(String line) {
