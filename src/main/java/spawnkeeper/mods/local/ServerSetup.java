@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 import java.util.zip.ZipFile;
 
 /** Reads which game and mod loader a server runs. What is not certain stays unknown. */
-final class ServerSetup {
+public final class ServerSetup {
 
     private static final Pattern FORGE_JAR = Pattern.compile("forge-(\\d[\\w.]*)-\\d[\\w.-]*\\.jar");
     private static final Pattern FORGE_LIBRARY = Pattern.compile("(\\d[\\w.]*)-\\d.*");
@@ -27,7 +27,7 @@ final class ServerSetup {
     private ServerSetup() {
     }
 
-    static GameSetup detect(ServerProfile profile) {
+    public static GameSetup detect(ServerProfile profile) {
         GameSetup setup = fromJar(profile);
         // An official server in a folder with files of Forge still ignores mods.
         return setup.loader() == Loader.UNKNOWN ? fromLibraries(profile.directoryPath()).or(setup) : setup;

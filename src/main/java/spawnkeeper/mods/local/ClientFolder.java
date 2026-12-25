@@ -93,7 +93,8 @@ public final class ClientFolder {
         return mods;
     }
 
-    private static Path findMods(Path chosen) {
+    /** Like {@link #modsDirectory}, but returns null if there is no mods folder. */
+    public static Path findMods(Path chosen) {
         Path name = chosen.getFileName();
         if (name != null && name.toString().equalsIgnoreCase(MODS) && Files.isDirectory(chosen)) {
             return chosen;

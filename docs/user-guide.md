@@ -7,6 +7,7 @@
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
 - [Backups](#backups)
+- [Mods](#mods)
 - [Add mods from your client](#add-mods-from-your-client)
 - [Application menu](#application-menu)
 - [Where your data is](#where-your-data-is)
@@ -173,6 +174,51 @@ sets how many of them stay. Both settings apply at once.
 - **If a backup fails,** the list of servers shows "backup problem", and the **Backups** tab shows the reason until a
   backup succeeds. Spawnkeeper tries again after an hour.
 
+## Mods
+
+The **Mods** tab installs, updates, and removes mods from [Modrinth](https://modrinth.com). It works with Fabric servers
+that you have added with **Add existing**. Forge, NeoForge, and Quilt are not supported yet.
+
+Spawnkeeper reads the Minecraft version from the files of the server. If it cannot determine the loader or the version
+for certain, it says so and does not install anything.
+
+1. Stop the server and back up its world. Backups do not contain mods.
+2. Click **Add mods**, search, and select one or more mods. The list contains only mods that have a version for your
+   server.
+3. Click **Continue** and check the changes. Mods that the chosen ones require are added.
+4. Click **Install**. Spawnkeeper downloads all files and checks that they are not damaged before it changes the server.
+
+Spawnkeeper prefers releases over test versions. If an update is available, the mod shows it, and the button with the
+arrow installs it. **Update all** installs all of them. The previous file is deleted.
+
+Spawnkeeper finds required mods in the information on Modrinth, which authors sometimes leave incomplete. If the server
+does not start and its console names a missing mod, install that one too. Many mods need **Fabric API**.
+
+You can also copy files to the `mods` folder yourself. To recognize them, Spawnkeeper sends their checksums to
+Modrinth, but not the files or their names. Mods that Modrinth does not know are shown with their file name, and are not
+updated.
+
+### Copy mods to your client
+
+To join a server with mods, your own game usually needs some of them too, in the same versions.
+
+1. Install Fabric for the same Minecraft version in your launcher, and close the game. Spawnkeeper does not do this for
+   you and does not check it.
+2. In the **Mods** tab, click **Copy to client** and choose the client. Spawnkeeper suggests clients with mods in the
+   usual places. For others, click **Browse** and choose the game folder.
+3. Check the list. Nothing changes until you click **Apply**.
+
+| Group | What it means |
+|---|---|
+| Needed to join the server | Selected for you, together with the mods that they require |
+| Optional | Work without the client. Select them if you want them in the game too. |
+| Not known if the client needs them | Modrinth does not say it, or does not know the mod. See the page of the mod. |
+| Skipped | Only the server needs them |
+
+If the client has another version of a mod, or another file with the same name, it is not selected. If you select it, the
+old file moves to a `mods-replaced-...` folder next to `mods`. Spawnkeeper never deletes mods of the client, and does not
+remove those that you have removed from the server.
+
 ## Add mods from your client
 
 If you already play with mods, Spawnkeeper can copy the ones that the server needs too. The server must have a mod
@@ -219,7 +265,7 @@ The button in the upper-left corner of the window opens the application menu.
 | Ctrl+N | Create a server |
 | Ctrl+O | Add an existing server |
 | Ctrl+S | Save the changes in the open tab |
-| Ctrl+1 to Ctrl+4 | Open a tab |
+| Ctrl+1 to Ctrl+5 | Open a tab |
 | F1 | Show and change the shortcuts |
 | F11 | Full screen |
 | Ctrl+Q | Exit |

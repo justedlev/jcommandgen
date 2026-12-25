@@ -96,10 +96,12 @@ public class MainController {
     @FXML private Tab propertiesTab;
     @FXML private Tab settingsTab;
     @FXML private Tab backupsTab;
+    @FXML private Tab modsTab;
     @FXML private ConsoleController consoleController;
     @FXML private PropertiesController propertiesController;
     @FXML private SettingsController settingsController;
     @FXML private BackupsController backupsController;
+    @FXML private ModsController modsController;
 
     public MainController(UiContext context) {
         this.context = context;
@@ -133,6 +135,8 @@ public class MainController {
                 propertiesController.refresh();
             } else if (tab == backupsTab) {
                 backupsController.refresh();
+            } else if (tab == modsTab) {
+                modsController.open();
             }
         });
         unsavedChanges = new UnsavedChanges(names -> context.dialogs().askToSave(
@@ -305,6 +309,7 @@ public class MainController {
     @FXML
     void addMods() {
         new ClientModsDialog(context, selected()).showAndWait();
+        modsController.refresh(modsTab.isSelected());
     }
 
     @FXML
@@ -521,6 +526,7 @@ public class MainController {
             propertiesController.show(server);
             settingsController.show(server);
             backupsController.show(server);
+            modsController.show(server, modsTab.isSelected());
             refresh();
         }
     }
@@ -566,6 +572,7 @@ public class MainController {
         consoleController.refresh();
         settingsController.refresh();
         backupsController.refreshState();
+        modsController.refreshState();
     }
 
     private static void setShown(MFXButton button, boolean shown) {
