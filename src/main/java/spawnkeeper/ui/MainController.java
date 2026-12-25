@@ -198,8 +198,7 @@ public class MainController {
         }
         FileChooser chooser = new FileChooser();
         chooser.setTitle(texts.get("import.title"));
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(texts.get("filter.jar"), "*.jar"));
-        File file = chooser.showOpenDialog(context.dialogs().owner());
+        File file = ServerFileChooser.choose(context, chooser);
         if (file != null) {
             Path jar = file.toPath().toAbsolutePath();
             Path folder = jar.getParent().getFileName();

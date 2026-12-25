@@ -123,8 +123,7 @@ public class SettingsController {
     void chooseJar() {
         FileChooser chooser = new FileChooser();
         chooser.setInitialDirectory(existingDirectory());
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(texts.get("filter.jar"), "*.jar"));
-        File file = chooser.showOpenDialog(context.dialogs().owner());
+        File file = ServerFileChooser.choose(context, chooser);
         if (file == null) {
             return;
         }
