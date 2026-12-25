@@ -40,6 +40,40 @@ jobs:
           config-file: .github/release-please-config.json
           manifest-file: .github/release-please-manifest.json
 
+  merge-back:
+    name: Open a pull request into develop
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # The checks would not run on a pull request opened with GITHUB_TOKEN
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+
+      # develop needs the new version and changelog. Once approved, Auto Merge uses a merge commit for this pull request
+      - name: Open the pull request
+        run: |
+          open=$(gh pr list --base develop --head main --state open --json url --jq '.[].url')
+          if [ -n "$open" ]; then
+            echo "Already open, and it includes this release: $open"
+          else
+            gh pr create --base develop --head main --title "chore: merge main into develop after $TAG" --body "$BODY"
+          fi
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+          BODY: |
+            Brings the version and the changelog of ${{ needs.release.outputs.tag }} into `develop`.
+
+            Approve this pull request, and it is merged with a merge commit. If you merge by hand, choose **Create a merge commit**: a squash splits the histories of the two branches.
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+
   installers:
     name: Installers
     needs: release
