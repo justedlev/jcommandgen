@@ -147,7 +147,20 @@ that the value is not available.
 | Memory | The memory the server uses now, and the **Maximum memory** from **Launch settings**. Java also needs memory outside this limit, so the first number can be higher. |
 | Network | The download (↓) and upload (↑) speed of the whole computer, not only of the server. Other programs count too, but players on the same computer do not. |
 
-The charts below the cards show the same values over time:
+The groups below the cards show details. Most of them are also known while the server is stopped:
+
+| Group | What it shows |
+|---|---|
+| Status | When the server was last started, how often it has crashed, and how often it was restarted automatically. Spawnkeeper counts from its own start, so these values are a dash until you start the server. |
+| Server | The type, the Minecraft version, and the version of the Java program from **Launch settings**. Spawnkeeper reads them from the files of the server and of Java. Not every file contains them: for example, Paper and Purpur cannot be told apart before Minecraft 1.18. |
+| Storage | The size of all worlds, of the `backups` folder, and of the whole folder of the server, which includes both. **Free disk space** is what is left on the disk with that folder. |
+| Backups | The time of the last backup, whether it was successful, and when the next automatic one is planned. If an automatic backup has failed, the **Backups** tab shows the reason. |
+
+The groups **Server**, **Storage**, and **Backups** read the files again when you open the dashboard, after a backup, and
+then about once a minute. Large worlds can take a while, and until then the sizes are a dash. Spawnkeeper does not follow
+links to other folders: if a world or the `backups` folder is a link, its size stays unknown.
+
+The charts below the groups show the values of the cards over time:
 
 - They begin when the server starts, and go back up to one hour. Spawnkeeper records all running servers, not only the
   selected one.

@@ -14,7 +14,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Random;
 import java.util.Set;
@@ -140,10 +142,19 @@ class ServerProcessTest {
 
     @Test
     void restarts() throws Exception {
+        assertEquals(Optional.empty(), server.process().lastStart());
         server.start();
         awaitState(ServerState.RUNNING);
+        Instant first = server.process().lastStart().orElseThrow();
         server.restart();
         await(() -> launches() == 2 && server.process().state() == ServerState.RUNNING);
+        Instant second = server.process().lastStart().orElseThrow();
+        assertTrue(second.isAfter(first));
+        server.process().kill();
+        awaitState(ServerState.STOPPED);
+        assertEquals(second, server.process().lastStart().orElseThrow());
+        assertEquals(0, server.process().crashes());
+        assertEquals(0, server.process().automaticRestarts());
     }
 
     @Test
@@ -178,6 +189,14 @@ class ServerProcessTest {
         }
         awaitState(ServerState.CRASHED);
         assertEquals(Configuration.defaults().automaticRestarts() + 1, launches());
+        assertEquals(launches(), server.process().crashes());
+        assertEquals(Configuration.defaults().automaticRestarts(), server.process().automaticRestarts());
+
+        // A start by the user allows new restarts, but does not forget the earlier ones.
+        server.start();
+        awaitState(ServerState.RUNNING);
+        assertEquals(launches() - 1, server.process().crashes());
+        assertEquals(Configuration.defaults().automaticRestarts(), server.process().automaticRestarts());
     }
 
     @Test

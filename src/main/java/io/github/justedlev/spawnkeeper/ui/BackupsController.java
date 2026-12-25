@@ -25,7 +25,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.DayOfWeek;
-import java.time.Instant;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -239,12 +238,7 @@ public class BackupsController {
         problem.setVisible(failed);
         problem.setText(failed ? texts.get(
                 result.created() == null ? "backups.auto.failed" : "backups.auto.cleanup-failed",
-                dateAndTime(result.time()), texts.describe(result.error())) : "");
-    }
-
-    private String dateAndTime(Instant instant) {
-        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale)
-                .format(instant.atZone(clock.getZone()));
+                texts.dateAndTime(result.time()), texts.describe(result.error())) : "");
     }
 
     private String describeNext(AutomaticBackups automatic) {
@@ -253,7 +247,7 @@ public class BackupsController {
         }
         return automatic.next(clock).map(planned -> {
             if (planned.isAfter(clock.instant())) {
-                return texts.get("backups.auto.next", dateAndTime(planned));
+                return texts.get("backups.auto.next", texts.dateAndTime(planned));
             }
             return texts.get(server.process().state() == ServerState.RUNNING
                     ? "backups.auto.next.soon" : "backups.auto.next.start");

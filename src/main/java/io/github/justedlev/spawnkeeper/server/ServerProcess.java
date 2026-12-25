@@ -33,6 +33,9 @@ public final class ServerProcess {
     private boolean reserved;
     private boolean saved;
     private boolean unsupportedJava;
+    /** Without a stable time in between. */
+    private int restartsInRow;
+    private int crashes;
     private int automaticRestarts;
 
     ServerProcess(Configuration configuration) {
@@ -61,6 +64,21 @@ public final class ServerProcess {
         return state.isActive() ? Duration.between(startedAt, Instant.now()) : Duration.ZERO;
     }
 
+    /** When the server was last started, also if it has stopped since. Empty if this application has not started it. */
+    public synchronized Optional<Instant> lastStart() {
+        return Optional.ofNullable(startedAt);
+    }
+
+    /** How often the server has crashed since this application was started. */
+    public synchronized int crashes() {
+        return crashes;
+    }
+
+    /** How often the server was restarted after a crash since this application was started. */
+    public synchronized int automaticRestarts() {
+        return automaticRestarts;
+    }
+
     /** The running process of the server, or empty if the server is not active. */
     synchronized Optional<ProcessHandle> handle() {
         return state.isActive() ? Optional.of(process.toHandle()) : Optional.empty();
@@ -78,7 +96,7 @@ public final class ServerProcess {
         if (reserved) {
             throw new UserException("error.server.busy");
         }
-        automaticRestarts = 0;
+        restartsInRow = 0;
         launch(newProfile);
     }
 
@@ -245,6 +263,7 @@ public final class ServerProcess {
 
     private synchronized void exited(int code) {
         boolean crashed = state != ServerState.STOPPING && code != 0;
+        crashes += crashed ? 1 : 0;
         boolean stable = uptime().compareTo(configuration.stableUptime()) > 0;
         state = crashed ? ServerState.CRASHED : ServerState.STOPPED;
         players.clear();
@@ -252,8 +271,8 @@ public final class ServerProcess {
         notifyAll();
 
         if (crashed && profile.autoRestart() && !unsupportedJava) {
-            automaticRestarts = stable ? 1 : automaticRestarts + 1;
-            restartRequested = automaticRestarts <= configuration.automaticRestarts();
+            restartsInRow = stable ? 1 : restartsInRow + 1;
+            restartRequested = restartsInRow <= configuration.automaticRestarts();
         }
         restartIfRequested();
     }
@@ -261,8 +280,11 @@ public final class ServerProcess {
     private void restartIfRequested() {
         if (restartRequested && !reserved && !state.isActive()) {
             restartRequested = false;
+            // Only a running server can be restarted by the user, and that is not a crash.
+            boolean automatic = state == ServerState.CRASHED;
             try {
                 launch(profile);
+                automaticRestarts += automatic ? 1 : 0;
             } catch (UserException | IOException e) {
                 AppLog.error(e);
                 state = ServerState.CRASHED;

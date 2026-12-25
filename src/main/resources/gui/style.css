@@ -34,6 +34,7 @@
 .muted { -fx-text-fill: -sk-muted; }
 .caption { -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
 .stat-value { -fx-font-size: 16px; -fx-font-weight: bold; }
+.detail-value { -fx-font-weight: bold; }
 .property-key { -fx-font-family: "Monospaced"; -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
 .dialog-pane .hyperlink { -fx-padding: 2 0 2 0; }
 .hyperlink { -fx-text-fill: -sk-grass; }
@@ -43,6 +44,7 @@
 
 /* Icons and server state */
 .stat { -fx-padding: 12 16 12 16; }
+.details { -fx-padding: 10 12 10 12; -fx-spacing: 3; }
 .stat .mfx-font-icon { -mfx-color: -sk-grass; }
 .tile { -fx-background-color: -sk-raised; -fx-background-radius: 9; -fx-min-width: 34; -fx-min-height: 34; }
 .tile.running { -fx-background-color: -sk-running-back; }

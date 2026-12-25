@@ -29,9 +29,19 @@ class UsageTextsTest {
     }
 
     @Test
+    void choosesUnitOfSize() {
+        long mb = 1024 * 1024;
+        assertEquals("0.0 MB", english.size(OptionalLong.of(0)));
+        assertEquals("1023.0 MB", english.size(OptionalLong.of(1023 * mb)));
+        assertEquals("1.0 GB", english.size(OptionalLong.of(1024 * mb)));
+        assertEquals("2,5 ГБ", russian.size(OptionalLong.of(2560 * mb)));
+    }
+
+    @Test
     void showsDashForUnknownValues() {
         assertEquals("\u2013", english.cpu(OptionalDouble.empty()));
         assertEquals("\u2013", english.speed(OptionalDouble.empty()));
+        assertEquals("\u2013", english.size(OptionalLong.empty()));
         assertEquals("\u2013 / 4096 MB", english.memory(OptionalLong.empty(), 4096));
     }
 
