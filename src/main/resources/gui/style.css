@@ -197,6 +197,11 @@
 .console-options { -fx-border-color: transparent -sk-line transparent transparent; -fx-padding: 8 3 8 3; }
 .console-options .mfx-button { -fx-background-color: transparent; -fx-background-radius: 7; -fx-border-radius: 7; -fx-padding: 5 5 5 5; }
 .console-options .mfx-button:hover { -fx-background-color: -sk-hover; }
+.console-options .toggle-button { -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 7; -fx-border-color: transparent; -fx-border-radius: 7; -fx-padding: 5 5 5 5; }
+.console-options .toggle-button:selected { -fx-background-color: -sk-raised; }
+.console-options .toggle-button:selected .mfx-font-icon { -mfx-color: -sk-grass; }
+.console-options .toggle-button:hover { -fx-background-color: -sk-hover; }
+.console-options .toggle-button:focused { -fx-border-color: -sk-grass; }
 .console .list-view { -fx-font-family: "Monospaced"; -fx-font-size: 12px; -fx-padding: 12 6 12 0; }
 .console .list-cell { -fx-background-radius: 0; -fx-padding: 2 10 2 10; }
 .console .list-cell.warning { -fx-text-fill: -sk-warning; }

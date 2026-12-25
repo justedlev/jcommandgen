@@ -16,12 +16,15 @@ import io.github.justedlev.spawnkeeper.server.Server;
 import io.github.justedlev.spawnkeeper.server.ServerState;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DialogPane;
+import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
@@ -29,12 +32,16 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.DataFormat;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
@@ -61,6 +68,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -903,6 +911,208 @@ class InterfaceTest {
             assertTrue(window.isDisabled("clearButton"));
             assertTrue(TestWindow.onInterface(clear::isDisable));
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void wrapsConsoleLines(String language) throws Exception {
+        Texts texts = new Texts(language);
+        String words = "[12:00:03] [Server thread/INFO]: Mods: " + "fabric-api 1.2.3, ".repeat(40) + "end";
+        String path = "/" + "very-long-folder.with.a.package".repeat(20);
+        try (TestWindow window = open(language, "First")) {
+            window.selectTab("consoleTab");
+            assertEquals(texts.get("console.wrap"), window.read("wrapButton", Node.class, Node::getAccessibleText));
+            assertTrue(isWrapped(window));
+            addLines(window, List.of("short", words, path));
+            awaitAtEnd(window);
+            assertLinesFit(window);
+            assertTrue(lineHeight(window, 1) > 2 * lineHeight(window, 0));
+            assertTrue(lineHeight(window, 2) > 2 * lineHeight(window, 0));
+
+            window.read("lines", ListView.class, list -> {
+                list.getSelectionModel().select(1);
+                return null;
+            });
+            putInClipboard("old");
+            window.fireMenuItem("copy");
+            TestWindow.awaitTrue("The line was not copied as one line",
+                    () -> words.equals(Clipboard.getSystemClipboard().getString()));
+
+            window.click("wrapButton");
+            assertFalse(isWrapped(window));
+            TestWindow.awaitTrue("The lines still wrap", () -> lineHeight(window, 1) == lineHeight(window, 0)
+                    && lineHeight(window, 2) == lineHeight(window, 0));
+            assertFalse(AppStorage.inHome(home).loadSettings().wrapLines());
+            assertEquals(List.of("short", words, path), consoleLines(window));
+        }
+        // The data stays locked until the process ends, so the next start needs a copy.
+        Path next = home.resolve("next");
+        Files.createDirectories(next.resolve(".spawnkeeper"));
+        for (String file : List.of("settings.json", "servers.json")) {
+            Files.copy(home.resolve(".spawnkeeper").resolve(file), next.resolve(".spawnkeeper").resolve(file));
+        }
+        try (TestWindow window = TestWindow.open(next)) {
+            window.selectTab("consoleTab");
+            assertFalse(isWrapped(window));
+            window.click("wrapButton");
+            assertTrue(isWrapped(window));
+        }
+        assertTrue(AppStorage.inHome(next).loadSettings().wrapLines());
+    }
+
+    @Test
+    void consoleShowsNewestLineAfterManyCommands() throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.click("startButton");
+            window.awaitText("stateLabel", new Texts("en").get("state.RUNNING"));
+            for (boolean wrap : List.of(true, false)) {
+                assertEquals(wrap, isWrapped(window));
+                for (int i = 0; i < 40; i++) {
+                    window.type("command", "say " + wrap + i + (i % 7 == 0 ? " long".repeat(60) : ""));
+                    window.click("sendButton");
+                }
+                awaitLine(window, "INFO]: say " + wrap + 39);
+                awaitAtEnd(window);
+                window.click("wrapButton");
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void consoleFollowsNewestLine(boolean wrap) throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("consoleTab");
+            if (!wrap) {
+                window.click("wrapButton");
+            }
+            addLines(window, manyLines(0, 5000));
+            awaitAtEnd(window);
+            for (int i = 0; i < 6; i++) {
+                addLines(window, manyLines(5000 + i * 50, 50));
+                // Both happen while the new lines arrive.
+                window.click("wrapButton");
+                resize(window, i % 2 == 0 ? -120 : 120);
+                awaitAtEnd(window);
+            }
+            assertEquals(5000, consoleLines(window).size());
+
+            // New lines must not move the text while the user reads older lines. The list is full, so it loses lines too.
+            scroll(window, 700);
+            assertFalse(isAtEnd(window));
+            Object read = window.read("lines", ListView.class, list -> flow(list).getFirstVisibleCell().getItem());
+            double top = topOf(window, read);
+            for (int i = 0; i < 5; i++) {
+                addLines(window, manyLines(5300 + i * 7, 7));
+                TestWindow.awaitTrue("The text moved", () -> Math.abs(topOf(window, read) - top) <= 1);
+            }
+            assertFalse(isAtEnd(window));
+            // The first line can move a little, because it can be lower without wrapping.
+            window.click("wrapButton");
+            TestWindow.awaitTrue("The text is not shown anymore", () -> !Double.isNaN(topOf(window, read)));
+            assertFalse(isAtEnd(window));
+
+            for (int i = 0; i < 30; i++) {
+                scroll(window, -100);
+            }
+            awaitAtEnd(window);
+            addLines(window, manyLines(6000, 50));
+            awaitLine(window, "line 6049");
+            awaitAtEnd(window);
+
+            // A command always shows its answer.
+            window.click("clearButton");
+            addLines(window, manyLines(7000, 200));
+            awaitLine(window, "line 7199");
+            awaitAtEnd(window);
+        }
+    }
+
+    /** Lines of all lengths, also with words that are longer than the window. */
+    private static List<String> manyLines(int start, int count) {
+        return IntStream.range(start, start + count).mapToObj(i -> switch (i % 10) {
+            case 3 -> "    at " + "com.example.package".repeat(25) + " line " + i;
+            case 6 -> "[12:00:03] [Server thread/WARN]: " + "some words ".repeat(5 + i % 60) + "line " + i;
+            default -> "[12:00:03] [Server thread/INFO]: line " + i;
+        }).toList();
+    }
+
+    private static void addLines(TestWindow window, List<String> added) throws Exception {
+        Server server = window.read("serverList", ListView.class, list -> (Server) list.getItems().getFirst());
+        added.forEach(server.process().log()::add);
+        awaitLine(window, added.getLast());
+    }
+
+    private static boolean isWrapped(TestWindow window) throws Exception {
+        return window.read("wrapButton", ToggleButton.class, ToggleButton::isSelected);
+    }
+
+    private static double lineHeight(TestWindow window, int index) throws Exception {
+        return window.read("lines", ListView.class, list -> flow(list).getVisibleCell(index).getHeight());
+    }
+
+    private static void assertLinesFit(TestWindow window) throws Exception {
+        boolean scrollsSideways = window.read("lines", ListView.class,
+                list -> ((ListView<?>) list).lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
+                        .anyMatch(bar -> bar.getOrientation() == Orientation.HORIZONTAL && bar.isVisible()));
+        assertFalse(scrollsSideways);
+    }
+
+    private static void resize(TestWindow window, double difference) throws Exception {
+        window.read("lines", ListView.class, list -> {
+            Window stage = list.getScene().getWindow();
+            stage.setWidth(stage.getWidth() + difference);
+            stage.setHeight(stage.getHeight() + difference / 2);
+            return null;
+        });
+    }
+
+    /** Turns the mouse wheel over the console. Positive values show older lines. */
+    private static void scroll(TestWindow window, double pixels) throws Exception {
+        window.read("lines", ListView.class, list -> {
+            Event.fireEvent(flow(list), new ScrollEvent(ScrollEvent.SCROLL, 0, 0, 0, 0, false, false, false, false,
+                    false, false, 0, pixels, 0, pixels, ScrollEvent.HorizontalTextScrollUnits.NONE, 0,
+                    ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null));
+            return null;
+        });
+    }
+
+    /** The position of a line in the console, or NaN if it is not shown. */
+    private static double topOf(TestWindow window, Object line) throws Exception {
+        return window.read("lines", ListView.class, list -> {
+            list.layout();
+            VirtualFlow<?> flow = flow(list);
+            return IntStream.rangeClosed(flow.getFirstVisibleCell().getIndex(), flow.getLastVisibleCell().getIndex())
+                    .mapToObj(flow::getVisibleCell).filter(cell -> line.equals(cell.getItem()))
+                    .mapToDouble(IndexedCell::getLayoutY).findFirst().orElse(Double.NaN);
+        });
+    }
+
+    private static void awaitAtEnd(TestWindow window) throws Exception {
+        // Also after the next layout, in case the console only passed the end.
+        for (int i = 0; i < 3; i++) {
+            TestWindow.awaitTrue("The console does not show the end of the newest line", () -> isAtEnd(window));
+            Thread.sleep(50);
+        }
+        assertTrue(isAtEnd(window));
+    }
+
+    private static boolean isAtEnd(TestWindow window) throws Exception {
+        return window.read("lines", ListView.class, list -> {
+            list.layout();
+            VirtualFlow<?> flow = flow(list);
+            IndexedCell<?> last = flow.getVisibleCell(list.getItems().size() - 1);
+            if (last == null) {
+                return false;
+            }
+            double end = last.getLayoutY() + last.getHeight();
+            return end <= flow.getViewportLength() + 1
+                    && (end >= flow.getViewportLength() - 1 || flow.getFirstVisibleCell().getIndex() == 0);
+        });
+    }
+
+    private static VirtualFlow<?> flow(ListView<?> list) {
+        return (VirtualFlow<?>) list.lookup(".virtual-flow");
     }
 
     private static void awaitLine(TestWindow window, String end) throws Exception {

@@ -8,18 +8,18 @@ import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.fxml.FXML;
-import javafx.geometry.Orientation;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Region;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,9 +32,11 @@ public class ConsoleController {
     private int historyIndex;
     private Server server;
     private long position;
+    private ConsoleScroll scroll;
 
     @FXML private Label javaHint;
     @FXML private MFXButton clearButton;
+    @FXML private ToggleButton wrapButton;
     @FXML private ListView<String> lines;
     @FXML private Label playersTitle;
     @FXML private ListView<String> players;
@@ -49,7 +51,9 @@ public class ConsoleController {
     @FXML
     void initialize() {
         javaHint.managedProperty().bind(javaHint.visibleProperty());
+        wrapButton.setSelected(context.wrapLines());
         lines.setCellFactory(list -> new LineCell());
+        scroll = new ConsoleScroll(lines);
         lines.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         MenuItem copy = new MenuItem(texts.get("console.copy"));
         copy.setOnAction(event -> copySelection());
@@ -72,21 +76,19 @@ public class ConsoleController {
         historyIndex = 0;
         command.clear();
         refresh();
+        scroll.toEnd();
     }
 
     void refresh() {
         ConsoleLog.Chunk chunk = server.process().log().readSince(position);
         if (!chunk.lines().isEmpty()) {
-            // After clearing, the scroll bar keeps its old position until the next layout.
-            boolean follow = lines.getItems().isEmpty() || isScrolledToEnd();
             position = chunk.position();
+            scroll.beforeChange();
             lines.getItems().addAll(chunk.lines());
             int excess = lines.getItems().size() - context.configuration().consoleLines();
             if (excess > 0) {
                 lines.getItems().remove(0, excess);
-            }
-            if (follow) {
-                lines.scrollTo(lines.getItems().size() - 1);
+                scroll.removedOldest(excess);
             }
         }
         List<String> online = server.process().players();
@@ -110,8 +112,8 @@ public class ConsoleController {
             history.add(text);
             historyIndex = history.size();
             command.clear();
-            lines.scrollTo(lines.getItems().size() - 1);
             refresh();
+            scroll.toEnd();
         }
     }
 
@@ -119,13 +121,15 @@ public class ConsoleController {
     void clear() {
         server.process().log().clear();
         lines.getItems().clear();
+        scroll.toEnd();
     }
 
-    private boolean isScrolledToEnd() {
-        return lines.lookupAll(".scroll-bar").stream()
-                .map(node -> (ScrollBar) node)
-                .filter(bar -> bar.getOrientation() == Orientation.VERTICAL && bar.isVisible())
-                .allMatch(bar -> bar.getValue() >= bar.getMax() - 0.001);
+    @FXML
+    void wrap() {
+        // New cells, because the list keeps the old heights and widths of existing ones.
+        scroll.beforeChange();
+        lines.setCellFactory(list -> new LineCell());
+        context.saveWrapLines().accept(wrapButton.isSelected());
     }
 
     boolean hasSelection() {
@@ -155,7 +159,14 @@ public class ConsoleController {
         }
     }
 
-    private static final class LineCell extends ListCell<String> {
+    private final class LineCell extends ListCell<String> {
+
+        private LineCell() {
+            boolean wrap = wrapButton.isSelected();
+            setWrapText(wrap);
+            // The list is as wide as its widest cell. Without a width of their own, the cells follow its visible part.
+            setPrefWidth(wrap ? 0 : Region.USE_COMPUTED_SIZE);
+        }
 
         @Override
         protected void updateItem(String line, boolean empty) {

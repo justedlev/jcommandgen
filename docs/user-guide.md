@@ -197,6 +197,13 @@ To see only new lines, for example before you test a mod, select **Clear console
 of the console), or right-click the console and choose it there. This removes the lines from Spawnkeeper only. The log
 files of the server are kept.
 
+Long lines continue on the next row. To show each line in one row and scroll sideways instead, turn off **Wrap lines**
+(the arrow button on the left side of the console). The choice applies to all servers and stays after a restart. A
+wrapped line is still copied as one line.
+
+The console follows new lines while it shows the newest one. If you scroll up to read older lines, it stays there.
+Scroll back to the end, or send a command, to follow new lines again.
+
 Before Minecraft 1.6, a player whom you kick or ban stays in the list until the server stops or they join and leave
 again.
 
