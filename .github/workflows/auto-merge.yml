@@ -36,10 +36,19 @@ jobs:
       # GitHub still waits for the ruleset's required reviews and status checks,
       # or merges right away when the PR already meets them
       - name: Enable auto-merge
-        # A squash gives each pull request one line in the changelog, taken from its title;
-        # with a merge commit, release-please lists both the commit and the merge
-        run: gh pr merge "$PR_URL" --auto --squash --subject "$PR_TITLE (#$PR_NUMBER)"
+        # A squash gives each pull request one line in the changelog, taken from its title. Between develop and
+        # main it would split their histories, so that later merges conflict. The merge commit for these does not
+        # repeat the title, because release-please would list it in addition to the merged changes
+        run: |
+          case "$HEAD_BRANCH:$BASE_BRANCH" in
+            develop:main | main:develop)
+              gh pr merge "$PR_URL" --auto --merge --subject "Merge $HEAD_BRANCH into $BASE_BRANCH (#$PR_NUMBER)" --body "" ;;
+            *)
+              gh pr merge "$PR_URL" --auto --squash --subject "$PR_TITLE (#$PR_NUMBER)" ;;
+          esac
         env:
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_URL: ${{ github.event.pull_request.html_url }}
