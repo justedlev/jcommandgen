@@ -17,7 +17,7 @@
         <MFXButton fx:id="saveButton" text="%action.save" onAction="#save" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-floppy-disk" size="14"/></graphic></MFXButton>
     </HBox>
     <Label fx:id="newFileHint" text="%properties.new" styleClass="notice" wrapText="true" maxWidth="Infinity" minHeight="-Infinity"/>
-    <MFXScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+    <MFXScrollPane fx:id="scroll" fitToWidth="true" VBox.vgrow="ALWAYS">
         <VBox fx:id="rows" styleClass="rows"/>
     </MFXScrollPane>
 </VBox>

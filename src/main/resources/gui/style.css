@@ -46,6 +46,7 @@
 .property-key { -fx-font-family: "Monospaced"; -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
 .dialog-pane .hyperlink { -fx-padding: 2 0 2 0; }
 .hyperlink { -fx-text-fill: -sk-grass; }
+.field-error { -fx-font-size: 12px; -fx-text-fill: -sk-danger; }
 .notice { -fx-background-color: #3a3218; -fx-text-fill: #f5dc9f; -fx-padding: 12 16 12 16; -fx-background-radius: 12; }
 
 /* Icons and server state */
@@ -105,6 +106,7 @@
 }
 .mfx-text-field { -fx-padding: 8 12 8 12; }
 .mfx-text-field:focus-within, .combo-box:focused { -fx-border-color: -sk-grass; }
+.mfx-text-field.invalid, .mfx-text-field.invalid:focus-within { -fx-border-color: -sk-danger; }
 .mfx-text-field .text-field { -fx-highlight-fill: #4d8a2c; -fx-prompt-text-fill: #7f8977; }
 .mfx-text-field:disabled { -fx-opacity: 0.5; }
 
@@ -148,6 +150,10 @@
 .list-cell:filled:hover { -fx-background-color: -sk-surface; }
 .list-cell:filled:selected { -fx-background-color: -sk-raised; }
 .page > .list-view { -fx-background-color: -sk-surface; -fx-background-radius: 14; -fx-padding: 8; }
+
+.tree-view { -fx-background-color: #11140f; -fx-background-insets: 0; -fx-background-radius: 14; -fx-padding: 8; }
+.tree-cell { -fx-background-color: transparent; -fx-background-radius: 7; -fx-text-fill: -sk-text; }
+.tree-cell:filled:selected { -fx-background-color: -sk-raised; }
 
 .scroll-bar, .scroll-bar .track, .scroll-bar .track-background { -fx-background-color: transparent; }
 .scroll-bar .thumb { -fx-background-color: #465040; -fx-background-insets: 2; -fx-background-radius: 6; }
