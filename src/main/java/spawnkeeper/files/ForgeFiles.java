@@ -76,6 +76,23 @@ public final class ForgeFiles {
         return file;
     }
 
+    /**
+     * Returns the folder of the installed version, relative to the server's folder and separated by {@code /}. Its last
+     * two parts are the name of the loader and its version. Null if no run script of Forge or NeoForge is found.
+     *
+     * @param serverFile the file that starts the server. If it is not a run script, the ones next to it are used.
+     */
+    public static String installedVersion(Path directory, String serverFile) throws IOException {
+        for (String script : isRunScript(serverFile) ? List.of(serverFile) : RUN_SCRIPTS) {
+            Path file = directory.resolve(script);
+            String version = Files.isRegularFile(file) ? findVersion(file) : null;
+            if (version != null) {
+                return version;
+            }
+        }
+        return null;
+    }
+
     /** Returns the file with the user's own options for Java, or null if there is none. */
     public static String userArgumentFile(Path directory) {
         return Files.isRegularFile(directory.resolve(USER_ARGUMENTS)) ? USER_ARGUMENTS : null;

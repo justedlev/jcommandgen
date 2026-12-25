@@ -3,6 +3,8 @@ package spawnkeeper.mods.local;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import spawnkeeper.UserException;
 import spawnkeeper.model.ServerProfile;
 
@@ -150,6 +152,69 @@ class ClientScanTest {
     }
 
     @Test
+    void detectsUpdatedForge() throws IOException {
+        Path server = directory.resolve("forge");
+        installForge(server, "minecraftforge/forge/1.20.1-47.4.32");
+        installForge(server, "minecraftforge/forge/1.21.1-52.1.22");
+        for (String file : List.of("run.sh", "run.bat", "start.jar")) {
+            assertEquals(new GameSetup(Loader.FORGE, "1.21.1"), detect(server, file));
+        }
+        // A server file with a certain loader does not start the installed version.
+        assertEquals(new GameSetup(Loader.FORGE, "1.16.5"), detect(server, "forge-1.16.5-36.2.34.jar"));
+    }
+
+    @Test
+    void detectsUpdatedNeoForge() throws IOException {
+        Path server = directory.resolve("neoforge");
+        installForge(server, "minecraftforge/forge/1.20.1-47.4.32");
+        installForge(server, "neoforged/forge/1.20.1-47.1.106");
+        assertEquals(new GameSetup(Loader.FORGE, "1.20.1"), detect(server, "run.sh"));
+        Files.createDirectories(server.resolve("libraries/net/minecraft/server/1.20.1"));
+        installForge(server, "neoforged/neoforge/21.1.268");
+        for (String file : List.of("run.sh", "run.bat", "start.jar")) {
+            assertEquals(new GameSetup(Loader.NEOFORGE, "1.21.1"), detect(server, file));
+        }
+        // The only folder of Minecraft can belong to the previous version.
+        installForge(server, "neoforged/neoforge/26.1.0.0-alpha.1+snapshot-1");
+        assertEquals(new GameSetup(Loader.NEOFORGE, ""), detect(server, "run.sh"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"20.2.59, 1.20.2", "21.0.167, 1.21", "21.11.0-beta, 1.21.11", "26.1.0.5-beta, 26.1",
+            "26.1.2.130, 26.1.2", "0.25w14craftmine.3-beta, ''", "26.1.0.0-alpha.15+pre-3, ''", "26.1.5, ''"})
+    void derivesMinecraftVersionOfNeoForge(String version, String expected) throws IOException {
+        Path server = directory.resolve("neoforge");
+        installForge(server, "neoforged/neoforge/" + version);
+        assertEquals(new GameSetup(Loader.NEOFORGE, expected), detect(server, "run.sh"));
+    }
+
+    @Test
+    void usesLibrariesWithoutScriptOfForge() throws IOException {
+        Path server = directory.resolve("forge");
+        installForge(server, "minecraftforge/forge/1.20.1-47.4.32");
+        write(server.resolve("run.sh"), "java -jar start.jar\n");
+        // The chosen script decides, not the other one.
+        write(server.resolve("run.bat"), "java @libraries/net/neoforged/neoforge/21.1.268/win_args.txt\r\n");
+        assertEquals(new GameSetup(Loader.FORGE, "1.20.1"), detect(server, "run.sh"));
+        Files.delete(server.resolve("run.bat"));
+        assertEquals(new GameSetup(Loader.FORGE, "1.20.1"), detect(server, "start.jar"));
+        Files.createDirectories(server.resolve("libraries/net/minecraftforge/forge/1.21.1-52.1.22"));
+        assertEquals(GameSetup.UNKNOWN, detect(server, "run.sh"));
+        assertEquals(GameSetup.UNKNOWN, detect(server, "start.jar"));
+    }
+
+    @Test
+    void ignoresRunScriptNextToOtherServers() throws IOException {
+        Path server = profile.directoryPath();
+        installForge(server, "minecraftforge/forge/1.21.1-52.1.22");
+        assertEquals(new GameSetup(Loader.FABRIC, "1.20.1"), ServerSetup.detect(profile));
+        write(server.resolve("vanilla.jar"), jar(files("META-INF/MANIFEST.MF",
+                "Manifest-Version: 1.0\r\nMain-Class: net.minecraft.bundler.Main\r\n\r\n",
+                "version.json", "{\"id\": \"1.20.1\"}")));
+        assertEquals(new GameSetup(Loader.NONE, "1.20.1"), detect(server, "vanilla.jar"));
+    }
+
+    @Test
     void detectsClientsOfLaunchers() throws IOException {
         Path prism = directory.resolve("prism");
         write(prism.resolve("mmc-pack.json"), """
@@ -193,6 +258,15 @@ class ClientScanTest {
 
     private ClientScan scan() throws Exception {
         return ClientScan.of(client, profile);
+    }
+
+    /** Replaces the scripts and keeps the files of other versions, as the installers do. */
+    private static void installForge(Path server, String version) throws IOException {
+        Files.createDirectories(server.resolve("libraries/net/" + version));
+        write(server.resolve("run.sh"), "#!/usr/bin/env sh\n"
+                + "java @user_jvm_args.txt @libraries/net/" + version + "/unix_args.txt \"$@\"\n");
+        write(server.resolve("run.bat"), "@echo off\r\n"
+                + "java @user_jvm_args.txt @libraries/net/" + version + "/win_args.txt %*\r\n");
     }
 
     private static GameSetup detect(Path directory, String jar) {
