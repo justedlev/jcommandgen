@@ -8,11 +8,13 @@ import javafx.event.EventDispatcher;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Keeps the end of the console in view until the user scrolls away from it. Then, new lines do not move the text.
@@ -56,6 +58,11 @@ final class ConsoleScroll {
         this.lines = lines;
         EventDispatcher dispatcher = lines.getEventDispatcher();
         lines.setEventDispatcher((event, tail) -> {
+            if (event instanceof ScrollEvent) {
+                // The wheel moves the lines that are laid out, so they must be the current ones at their final place.
+                lines.layout();
+                restorePosition();
+            }
             Event result = dispatcher.dispatchEvent(event, tail);
             afterInput(event);
             return result;
@@ -84,13 +91,27 @@ final class ConsoleScroll {
         VirtualFlow<?> flow = flow();
         leavePlace();
         moved = true;
-        movedToEnd = flow != null && flow.getPosition() >= 1;
+        // The position is an estimate, which can also be 1 after scrolling up from the end.
+        movedToEnd = flow != null && flow.getPosition() >= 1 && !goesUp(event);
         anchor = -1;
         if (wheel) {
-            // Unlike other input, the wheel has already moved the lines, by the exact distance.
-            keepFirstLine(flow);
+            // Unlike other input, the wheel has already moved the lines, by the exact distance. The next layout can move
+            // them again if the estimate is wrong, so what is in view must be read now.
+            following = movedToEnd || isEndInView(flow);
+            moved = false;
+            if (!following) {
+                keepFirstLine(flow);
+            }
             settling = SETTLING_PULSES;
         }
+    }
+
+    private static boolean goesUp(Event event) {
+        return switch (event) {
+            case ScrollEvent wheel -> wheel.getDeltaY() > 0;
+            case KeyEvent key -> Set.of(KeyCode.UP, KeyCode.PAGE_UP, KeyCode.HOME).contains(key.getCode());
+            default -> false;
+        };
     }
 
     /** Call it before changing the lines or their heights. */
@@ -239,7 +260,7 @@ final class ConsoleScroll {
                 lines.layout();
             }
         } else {
-            for (int i = 0; i < ATTEMPTS && anchor >= 0 && !showAnchor(flow()); i++) {
+            for (int i = 0; i < ATTEMPTS && anchor >= 0 && !showAnchor(flow(), i == 0); i++) {
                 lines.layout();
             }
         }
@@ -260,10 +281,16 @@ final class ConsoleScroll {
     }
 
     /** Returns whether the line was already there, or as close as possible. */
-    private boolean showAnchor(VirtualFlow<?> flow) {
+    private boolean showAnchor(VirtualFlow<?> flow, boolean first) {
         IndexedCell<?> cell = flow.getVisibleCell(anchor);
         if (cell == null) {
-            flow.scrollToTop(anchor);
+            IndexedCell<?> last = flow.getLastVisibleCell();
+            if (!first && last != null && last.getIndex() < anchor) {
+                // The list stopped too early, because it estimates its end. That does not change by trying again.
+                showEnd(flow, lines.getItems().size() - 1);
+            } else {
+                flow.scrollToTop(anchor);
+            }
             return false;
         }
         // A line that does not wrap anymore can be too low to start as far above the edge as before.
@@ -272,11 +299,14 @@ final class ConsoleScroll {
     }
 
     private boolean isAtEnd() {
-        VirtualFlow<?> flow = flow();
+        lines.layout();
+        return isEndInView(flow());
+    }
+
+    private boolean isEndInView(VirtualFlow<?> flow) {
         if (flow == null || flow.getViewportLength() <= 0 || lines.getItems().isEmpty()) {
             return true;
         }
-        lines.layout();
         IndexedCell<?> last = flow.getVisibleCell(lines.getItems().size() - 1);
         return last != null && last.getLayoutY() + last.getHeight() <= flow.getViewportLength() + TOLERANCE;
     }

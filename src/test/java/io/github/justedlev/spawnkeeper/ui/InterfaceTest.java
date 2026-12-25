@@ -1356,6 +1356,55 @@ class InterfaceTest {
         }));
     }
 
+    /** The list estimates where its end is, so lines close to it can be hard to reach. */
+    @Test
+    void findsLinesCloseToEnd() throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("consoleTab");
+            addLines(window, manyLines(0, 5000));
+            window.click("findButton");
+            for (int i = 0; i < 10; i++) {
+                resize(window, i < 5 ? -28 : 28);
+                for (String text : List.of("line 2503", "line 16", "line " + (4999 - i % 3))) {
+                    window.type("findField", text);
+                    awaitMarkInView(window);
+                }
+            }
+        }
+    }
+
+    /** The position that the list reports is an estimate, and depends on the size of the window and on its lines. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void scrollingUpLeavesEnd(boolean beforeLayout) throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("consoleTab");
+            addLines(window, manyLines(0, 97));
+            for (int i = 0; i < 25; i++) {
+                resize(window, i < 12 ? -14 : 14);
+                addLines(window, manyLines(100 + i, 1));
+                awaitAtEnd(window);
+                if (beforeLayout) {
+                    // Twice, so the same lines are new to the list again.
+                    TestWindow.onInterface(() -> {
+                        window.click("filterButton");
+                        window.click("filterButton");
+                        scroll(window, 700);
+                        return null;
+                    });
+                } else {
+                    scroll(window, 700);
+                }
+                // Longer than the corrections after a change.
+                for (int check = 0; check < 5; check++) {
+                    Thread.sleep(40);
+                    assertFalse(isAtEnd(window), "The console went back to the end at step " + i);
+                }
+                window.click("endButton");
+            }
+        }
+    }
+
     /** Lines of all lengths, also with words that are longer than the window. */
     private static List<String> manyLines(int start, int count) {
         return IntStream.range(start, start + count).mapToObj(i -> switch (i % 10) {
