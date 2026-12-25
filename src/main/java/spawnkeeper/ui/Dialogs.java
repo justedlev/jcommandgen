@@ -1,5 +1,6 @@
 package spawnkeeper.ui;
 
+import javafx.beans.value.ObservableValue;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
@@ -71,8 +72,12 @@ public final class Dialogs {
                 .showAndWait().filter(accept::equals).isPresent();
     }
 
-    /** Shows details before an action. Closing the dialog cancels it. */
-    boolean confirm(String title, Node content, String action) {
+    /**
+     * Shows details before an action. Closing the dialog cancels it.
+     *
+     * @param disabled when the action is not possible
+     */
+    boolean confirm(String title, Node content, String action, ObservableValue<Boolean> disabled) {
         ButtonType accept = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle(title);
@@ -82,7 +87,9 @@ public final class Dialogs {
         dialog.getDialogPane().getButtonTypes().setAll(accept,
                 new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE));
         style(dialog);
-        dialog.getDialogPane().lookupButton(accept).getStyleClass().add("primary");
+        Node button = dialog.getDialogPane().lookupButton(accept);
+        button.getStyleClass().add("primary");
+        button.disableProperty().bind(disabled);
         return dialog.showAndWait().filter(accept::equals).isPresent();
     }
 

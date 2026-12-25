@@ -36,7 +36,7 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 | `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, and backups |
 | `spawnkeeper.download` | Mojang's version list and server downloads |
-| `spawnkeeper.mods.catalog` | Finding mods on Modrinth, and installing them on a server |
+| `spawnkeeper.mods.catalog` | Finding mods on Modrinth, installing them on a server, and copying them to a client |
 | `spawnkeeper.ui` | JavaFX controllers and dialogs |
 
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
@@ -70,6 +70,10 @@ change, checks the file names, and restores the previous files if a step fails.
 
 There is no list of installed mods. They are recognized by their checksums, so files that the user adds or removes by
 hand cannot get out of step. Modrinth requires a `User-Agent`. Ours is a general name, without the user or the project.
+
+**Client sync.** `ClientSync` compares the mods of a server with a client folder and makes a plan. The interface lets
+the user choose from it, and never selects a replacement by itself. Files that the server has are copied from there, so
+both sides get the same version. Mods needed only in the game come from Modrinth.
 
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.

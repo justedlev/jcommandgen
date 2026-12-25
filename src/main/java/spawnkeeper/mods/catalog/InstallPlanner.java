@@ -2,7 +2,6 @@ package spawnkeeper.mods.catalog;
 
 import spawnkeeper.UserException;
 import spawnkeeper.mods.catalog.InstallPlan.Change;
-import spawnkeeper.mods.catalog.InstallPlan.Notice;
 import spawnkeeper.mods.catalog.ModVersion.Dependency;
 
 import java.io.IOException;
@@ -10,12 +9,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /** Adds the required dependencies to the chosen mods, and refuses combinations that cannot work. */
 final class InstallPlanner {
@@ -24,22 +21,21 @@ final class InstallPlanner {
     private final ModTarget target;
     private final List<InstalledMod> installed;
     private final Map<String, ModVersion> planned = new LinkedHashMap<>();
-    private final List<Notice> notices = new ArrayList<>();
-    private final Map<String, String> titles = new HashMap<>();
+    private final ModLookup lookup;
 
     InstallPlanner(ModCatalog catalog, ModTarget target, List<InstalledMod> installed) {
         this.catalog = catalog;
         this.target = target;
         this.installed = installed;
-        installed.stream().filter(InstalledMod::isKnown)
-                .forEach(mod -> titles.put(mod.version().projectId(), mod.title()));
+        lookup = new ModLookup(catalog, target);
+        lookup.know(installed);
     }
 
     /** Plans the best version of each mod. */
     InstallPlan install(List<ModProject> projects) throws IOException, InterruptedException, UserException {
         List<ModVersion> versions = new ArrayList<>();
         for (ModProject project : projects) {
-            titles.put(project.id(), project.title());
+            lookup.know(project.id(), project.title());
             if (installed.stream().anyMatch(mod -> mod.isProject(project.id()))) {
                 throw new UserException("error.mods.installed", project.title());
             }
@@ -66,33 +62,30 @@ final class InstallPlanner {
             }
         }
         checkIncompatible();
-        loadTitles(planned.keySet());
-        List<Change> changes = planned.values().stream().map(version -> new Change(version,
-                titles.get(version.projectId()), replaced(version), !requested.contains(version.projectId()))).toList();
-        return new InstallPlan(target, changes, List.copyOf(notices));
+        lookup.loadTitles(planned.keySet());
+        List<Change> changes = new ArrayList<>();
+        for (ModVersion version : planned.values()) {
+            changes.add(new Change(version, lookup.title(version.projectId()), replaced(version),
+                    !requested.contains(version.projectId())));
+        }
+        return new InstallPlan(target, List.copyOf(changes), lookup.notices());
     }
 
     /** Returns the version to add for a dependency, or null if nothing has to be added. */
     private ModVersion resolve(ModVersion parent, Dependency dependency)
             throws IOException, InterruptedException, UserException {
-        String project = dependency.projectId();
-        ModVersion pinned = null;
-        // Authors often name just the version that was current then, so an installed newer one is kept.
-        if (dependency.versionId() != null && (project == null || !isPresent(project))) {
-            pinned = catalog.versions(List.of(dependency.versionId())).get(dependency.versionId());
-            project = project == null && pinned != null ? pinned.projectId() : project;
-        }
+        String project = lookup.project(dependency);
         if (project == null) {
-            notice("mods.notice.external", title(parent.projectId()));
+            lookup.notice("mods.notice.external", lookup.title(parent.projectId()));
             return null;
         }
+        // Authors often name just the version that was current then, so any installed one that fits is kept.
         if (isPresent(project)) {
             return null;
         }
-        List<ModVersion> candidates = pinned != null && pinned.projectId().equals(project) && pinned.file() != null
-                && pinned.fits(target) ? List.of(pinned) : catalog.versions(project, target);
+        List<ModVersion> candidates = lookup.candidates(project, dependency);
         if (candidates.isEmpty()) {
-            throw new UserException("error.mods.dependency", title(parent.projectId()), title(project),
+            throw new UserException("error.mods.dependency", lookup.title(parent.projectId()), lookup.title(project),
                     target.gameVersion());
         }
         for (ModVersion candidate : candidates) {
@@ -100,7 +93,7 @@ final class InstallPlanner {
                 return candidate;
             }
         }
-        notice("mods.notice.client-only", title(parent.projectId()), title(project));
+        lookup.notice("mods.notice.client-only", lookup.title(parent.projectId()), lookup.title(project));
         return null;
     }
 
@@ -119,8 +112,8 @@ final class InstallPlanner {
                 for (ModVersion other : all) {
                     boolean isNew = planned.containsValue(version) || planned.containsValue(other);
                     if (isNew && other != version && excluded.matches(other)) {
-                        throw new UserException("error.mods.incompatible", title(version.projectId()),
-                                title(other.projectId()));
+                        throw new UserException("error.mods.incompatible", lookup.title(version.projectId()),
+                                lookup.title(other.projectId()));
                     }
                 }
             }
@@ -129,24 +122,6 @@ final class InstallPlanner {
 
     private List<InstalledMod> replaced(ModVersion version) {
         return installed.stream().filter(mod -> mod.isProject(version.projectId())).toList();
-    }
-
-    private void notice(String key, String... arguments) {
-        Notice notice = new Notice(key, List.of(arguments));
-        if (!notices.contains(notice)) {
-            notices.add(notice);
-        }
-    }
-
-    private String title(String project) throws IOException, InterruptedException, UserException {
-        loadTitles(Set.of(project));
-        return titles.get(project);
-    }
-
-    private void loadTitles(Set<String> projects) throws IOException, InterruptedException, UserException {
-        Set<String> missing = projects.stream().filter(id -> !titles.containsKey(id)).collect(Collectors.toSet());
-        Map<String, ModProject> loaded = catalog.projects(missing);
-        missing.forEach(id -> titles.put(id, loaded.containsKey(id) ? loaded.get(id).title() : id));
     }
 
 }

@@ -5,6 +5,7 @@
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -13,9 +14,10 @@
     <HBox spacing="8" alignment="CENTER_LEFT">
         <MFXButton fx:id="addButton" text="%mods.add" onAction="#add" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-plus" size="14"/></graphic></MFXButton>
         <MFXButton fx:id="updateButton" text="%mods.update-all" onAction="#updateAll" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-circle-up" size="14"/></graphic></MFXButton>
-        <MFXButton fx:id="reloadButton" text="%action.reload" onAction="#reload" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-rotate-right" size="14"/></graphic></MFXButton>
-        <Label fx:id="status" styleClass="muted"/>
+        <MFXButton fx:id="syncButton" text="%mods.sync" onAction="#sync" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-laptop" size="14"/></graphic></MFXButton>
+        <MFXButton fx:id="reloadButton" text="" accessibleText="%action.reload" onAction="#reload" minWidth="-Infinity"><tooltip><Tooltip text="%action.reload"/></tooltip><graphic><MFXFontIcon description="fas-rotate-right" size="14"/></graphic></MFXButton>
     </HBox>
+    <Label fx:id="status" styleClass="muted" wrapText="true" minHeight="-Infinity"/>
     <Label fx:id="notice" styleClass="notice" wrapText="true" maxWidth="Infinity" minHeight="-Infinity"/>
     <HBox fx:id="progressRow" spacing="8" alignment="CENTER_LEFT">
         <MFXProgressBar fx:id="progress" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>

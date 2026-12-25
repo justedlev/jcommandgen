@@ -4,6 +4,7 @@ import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.materialfx.controls.MFXProgressBar;
 import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -14,12 +15,16 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.DirectoryChooser;
+import spawnkeeper.mods.catalog.ClientSync;
 import spawnkeeper.mods.catalog.InstallPlan;
 import spawnkeeper.mods.catalog.InstalledMod;
 import spawnkeeper.mods.catalog.ServerMods;
 import spawnkeeper.mods.catalog.ServerMods.Overview;
 import spawnkeeper.server.Server;
 
+import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
@@ -39,10 +44,12 @@ public class ModsController {
     private boolean idle = true;
     private boolean changing;
     private Runnable onCancel;
+    private File lastClientFolder;
 
     @FXML private MFXButton addButton;
     @FXML private MFXButton updateButton;
     @FXML private MFXButton reloadButton;
+    @FXML private MFXButton syncButton;
     @FXML private Label status;
     @FXML private Label notice;
     @FXML private HBox progressRow;
@@ -56,9 +63,10 @@ public class ModsController {
 
     @FXML
     void initialize() {
-        for (Node node : List.of(notice, progressRow)) {
+        for (Node node : List.of(status, notice, progressRow)) {
             node.managedProperty().bind(node.visibleProperty());
         }
+        status.visibleProperty().bind(status.textProperty().isNotEmpty());
         progressRow.setVisible(false);
         showNotice("");
         modList.setPlaceholder(new Label());
@@ -102,6 +110,7 @@ public class ModsController {
         addButton.setDisable(blocked || overview.problem() != null);
         updateButton.setDisable(blocked || overview.updates().isEmpty());
         reloadButton.setDisable(!idle);
+        syncButton.setDisable(!idle || overview == null || overview.problem() != null || overview.mods().isEmpty());
         // The buttons in the rows cannot be seen in this state, so they do not have to be updated one by one.
         boolean wasDisabled = modList.getProperties().containsKey("blocked");
         if (blocked != wasDisabled) {
@@ -158,11 +167,52 @@ public class ModsController {
             // The window keeps updating behind the dialog, so the user could select another server only before it.
             Server target = server;
             if (context.dialogs().confirm(texts.get("mods.confirm.title"), new InstallPlanPane(texts, plan),
-                    texts.get("mods.confirm.action"))) {
-                change("mods.installing", () -> context.mods().apply(target, plan,
-                        value -> Platform.runLater(() -> progress.setProgress(value))));
+                    texts.get("mods.confirm.action"), new SimpleBooleanProperty(false))) {
+                change("mods.installing", () -> context.mods().apply(target, plan, this::showProgress));
             }
         }, context.dialogs()::error);
+    }
+
+    private void showProgress(double value) {
+        Platform.runLater(() -> progress.setProgress(value));
+    }
+
+    /** Copies mods to a client. This only reads the server, so it can be running. */
+    @FXML
+    void sync() {
+        DirectoryChooser chooser = new DirectoryChooser();
+        chooser.setTitle(texts.get("mods.sync.choose"));
+        chooser.setInitialDirectory(clientFolder());
+        File chosen = chooser.showDialog(context.dialogs().owner());
+        if (chosen != null) {
+            lastClientFolder = chosen;
+            sync(chosen.toPath());
+        }
+    }
+
+    void sync(Path folder) {
+        Server target = server;
+        ClientSync service = context.mods().clientSync();
+        run("mods.sync.checking", () -> service.plan(target, folder), plan -> {
+            SyncPlanPane pane = new SyncPlanPane(texts, plan);
+            if (context.dialogs().confirm(texts.get("mods.sync.title"), pane, texts.get("mods.sync.action"),
+                    pane.emptyProperty())) {
+                List<ClientSync.Item> chosen = pane.chosen();
+                change("mods.sync.running", () -> service.apply(target, plan, chosen, this::showProgress),
+                        kept -> context.dialogs().info(kept == null ? texts.get("mods.sync.done", chosen.size())
+                                : texts.get("mods.sync.done.replaced", chosen.size(), kept)));
+            }
+        }, context.dialogs()::error);
+    }
+
+    /** Suggests the folder of the official launcher, because file dialogs often hide it. */
+    private File clientFolder() {
+        if (lastClientFolder != null && lastClientFolder.isDirectory()) {
+            return lastClientFolder;
+        }
+        String windows = System.getenv("APPDATA");
+        File usual = new File(windows == null ? System.getProperty("user.home") : windows, ".minecraft");
+        return usual.isDirectory() ? usual : null;
     }
 
     private void remove(InstalledMod mod) {
@@ -183,13 +233,20 @@ public class ModsController {
 
     /** Changes the mods and shows the result, also after an error, because the folder may have changed. */
     private void change(String messageKey, Change change) {
+        change(messageKey, () -> {
+            change.run();
+            return null;
+        }, result -> { });
+    }
+
+    private <T> void change(String messageKey, Callable<T> change, Consumer<T> onSuccess) {
         Server target = server;
         boolean[] cancelled = new boolean[1];
         onCancel = () -> cancelled[0] = true;
-        start(messageKey, () -> {
-            change.run();
-            return null;
-        }, (result, current) -> changed(target, current), (error, current) -> {
+        start(messageKey, change, (result, current) -> {
+            changed(target, current);
+            onSuccess.accept(result);
+        }, (error, current) -> {
             changed(target, current);
             if (!cancelled[0]) {
                 context.dialogs().error(error);

@@ -44,6 +44,10 @@ public final class ServerMods {
         return catalog;
     }
 
+    public ClientSync clientSync() {
+        return new ClientSync(catalog);
+    }
+
     public Overview load(Server server) throws IOException, InterruptedException, UserException {
         ModTarget target = ModTarget.detect(server.profile().jarPath());
         List<ModFolder.Entry> entries = folder(server).list();

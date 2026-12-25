@@ -117,6 +117,27 @@ You can also copy files to the `mods` folder yourself. To recognize them, Spawnk
 Modrinth, but not the files or their names. Mods that Modrinth does not know are shown with their file name, and are not
 updated.
 
+### Copy mods to your client
+
+To join a server with mods, your own game usually needs some of them too, in the same versions.
+
+1. Install Fabric for the same Minecraft version in your launcher, and close the game. Spawnkeeper does not do this for
+   you and does not check it.
+2. In the **Mods** tab, click **Copy to client** and choose the folder of the client. For the official launcher this is
+   `.minecraft`. Other launchers have a separate folder for each instance.
+3. Check the list. Nothing changes until you click **Apply**.
+
+| Group | What it means |
+|---|---|
+| Needed to join the server | Selected for you, together with the mods that they require |
+| Optional | Work without the client. Select them if you want them in the game too. |
+| Not known if the client needs them | Modrinth does not say it, or does not know the mod. See the page of the mod. |
+| Skipped | Only the server needs them |
+
+If the client has another version of a mod, or another file with the same name, it is not selected. If you select it, the
+old file moves to a `mods-replaced-...` folder next to `mods`. Spawnkeeper never deletes mods of the client, and does not
+remove those that you have removed from the server.
+
 ## Application menu
 
 The button in the upper-left corner of the window opens the application menu.
