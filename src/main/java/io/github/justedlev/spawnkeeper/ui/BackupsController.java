@@ -1,5 +1,6 @@
 package io.github.justedlev.spawnkeeper.ui;
 
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.Backups;
 import io.github.justedlev.spawnkeeper.files.Backups.Backup;
 import io.github.justedlev.spawnkeeper.files.Backups.Kind;
@@ -59,6 +60,8 @@ public class BackupsController {
     private int refreshes;
     private boolean loading;
     private AutomaticBackups.Result shownResult;
+    /** Whether automatic backups work with the type of the server. True until it is known. */
+    private boolean automaticPossible;
 
     @FXML private MFXButton createButton;
     @FXML private MFXButton restoreButton;
@@ -137,6 +140,8 @@ public class BackupsController {
         time.setVisible(chosen == Mode.DAILY || chosen == Mode.WEEKLY);
         days.setVisible(chosen == Mode.WEEKLY);
         keep.setDisable(chosen == Mode.OFF);
+        // An existing schedule can still be turned off.
+        mode.setDisable(!automaticPossible && chosen == Mode.OFF);
         // At least one day must stay.
         Set<DayOfWeek> selected = selectedDays();
         dayBoxes.forEach((day, box) -> box.setDisable(selected.equals(Set.of(day))));
@@ -177,6 +182,7 @@ public class BackupsController {
 
     void show(Server newServer) {
         server = newServer;
+        automaticPossible = true;
         status.setText("");
         showSchedule();
         showResult(server.automaticBackups().result());
@@ -192,6 +198,14 @@ public class BackupsController {
         }
         // An older refresh can finish later, and would bring back what has been deleted since.
         int current = ++refreshes;
+        context.background().run(server::allowsBackupWhileRunning, possible -> {
+            if (current == refreshes) {
+                automaticPossible = possible;
+                showMode();
+                showResult(server.automaticBackups().result());
+                refreshState();
+            }
+        }, AppLog::error);
         Path directory = server.profile().directoryPath();
         context.background().run(() -> Backups.list(directory), found -> {
             if (current == refreshes) {
@@ -234,6 +248,11 @@ public class BackupsController {
 
     private void showResult(AutomaticBackups.Result result) {
         shownResult = result;
+        if (!automaticPossible) {
+            problem.setVisible(true);
+            problem.setText(texts.get("backups.auto.folia"));
+            return;
+        }
         boolean failed = result != null && result.error() != null;
         problem.setVisible(failed);
         problem.setText(failed ? texts.get(
@@ -242,6 +261,9 @@ public class BackupsController {
     }
 
     private String describeNext(AutomaticBackups automatic) {
+        if (!automaticPossible) {
+            return "";
+        }
         if (automatic.isWorking()) {
             return texts.get("backups.auto.running");
         }
