@@ -12,6 +12,7 @@ A desktop manager for Minecraft servers, for Windows and Linux.
 - **Live console.** Start, stop, and restart servers, send commands, and restart automatically after a crash.
 - **Players.** See who is online, and kick, ban, or promote them.
 - **Settings without text files.** Edit `server.properties`, memory limits, and the Java version of each server.
+- **Mods.** Find mods on Modrinth and install them on a Fabric server, with the mods they need.
 - **World backups.** Back up while the server is running, and restore a world when you need it.
 - **Start scripts.** Create a `.cmd` or `.sh` file that runs a server without Spawnkeeper.
 - **English and Russian.**

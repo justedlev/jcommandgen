@@ -11,6 +11,8 @@ import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import spawnkeeper.download.VersionCatalog;
 import spawnkeeper.files.AppStorage;
+import spawnkeeper.mods.catalog.ModCatalog;
+import spawnkeeper.mods.catalog.ServerMods;
 import spawnkeeper.server.ServerManager;
 import spawnkeeper.ui.Background;
 import spawnkeeper.ui.Dialogs;
@@ -27,6 +29,7 @@ public class SpawnkeeperApplication extends Application {
 
     private final AppStorage storage = AppStorage.create();
     private final VersionCatalog catalog = new VersionCatalog();
+    private final ServerMods mods = new ServerMods(new ModCatalog());
     private final Background background = new Background();
     private ServerManager manager;
     private MainController controller;
@@ -77,7 +80,7 @@ public class SpawnkeeperApplication extends Application {
             controller.dispose();
         }
         Texts texts = new Texts(language);
-        UiContext context = new UiContext(manager, storage.serversDirectory(), catalog, background, texts,
+        UiContext context = new UiContext(manager, storage.serversDirectory(), catalog, mods, background, texts,
                 new Dialogs(stage, texts), uri -> getHostServices().showDocument(uri), this::changeLanguage,
                 settings.shortcuts(), this::saveShortcuts);
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/main.fxml"), texts.bundle());

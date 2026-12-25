@@ -7,6 +7,7 @@
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
 - [Backups](#backups)
+- [Mods](#mods)
 - [Application menu](#application-menu)
 - [Where your data is](#where-your-data-is)
 - [Portable version](#portable-version)
@@ -39,7 +40,7 @@ that start from a `run` script are not supported yet.
   save are lost.
 
 If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
-it. If a world is being backed up or restored, Spawnkeeper finishes that before it closes.
+it. If a world is being backed up or restored, or mods are being changed, Spawnkeeper finishes that before it closes.
 
 ## Console and players
 
@@ -92,6 +93,30 @@ moves to a `before-restore-...` folder inside `backups`.
 Spawnkeeper does not make backups on a schedule and does not delete old ones. Remove the ones you don't need to free
 up space, and copy important ones to another disk.
 
+## Mods
+
+The **Mods** tab installs, updates, and removes mods from [Modrinth](https://modrinth.com). It works with Fabric servers
+that you have added with **Add existing**. Forge, NeoForge, and Quilt are not supported yet.
+
+Spawnkeeper reads the Minecraft version from the files of the server. If it cannot determine the loader or the version
+for certain, it says so and does not install anything.
+
+1. Stop the server and back up its world. Backups do not contain mods.
+2. Click **Add mods**, search, and select one or more mods. The list contains only mods that have a version for your
+   server.
+3. Click **Continue** and check the changes. Mods that the chosen ones require are added.
+4. Click **Install**. Spawnkeeper downloads all files and checks that they are not damaged before it changes the server.
+
+Spawnkeeper prefers releases over test versions. If an update is available, the mod shows it, and the button with the
+arrow installs it. **Update all** installs all of them. The previous file is deleted.
+
+Spawnkeeper finds required mods in the information on Modrinth, which authors sometimes leave incomplete. If the server
+does not start and its console names a missing mod, install that one too. Many mods need **Fabric API**.
+
+You can also copy files to the `mods` folder yourself. To recognize them, Spawnkeeper sends their checksums to
+Modrinth, but not the files or their names. Mods that Modrinth does not know are shown with their file name, and are not
+updated.
+
 ## Application menu
 
 The button in the upper-left corner of the window opens the application menu.
@@ -111,7 +136,7 @@ The button in the upper-left corner of the window opens the application menu.
 | Ctrl+N | Create a server |
 | Ctrl+O | Add an existing server |
 | Ctrl+S | Save the changes in the open tab |
-| Ctrl+1 to Ctrl+4 | Open a tab |
+| Ctrl+1 to Ctrl+5 | Open a tab |
 | F1 | Show and change the shortcuts |
 | F11 | Full screen |
 | Ctrl+Q | Exit |

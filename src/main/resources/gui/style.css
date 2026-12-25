@@ -176,3 +176,4 @@
 
 .dialog-pane { -fx-background-color: -sk-surface; }
 .dialog-pane > .button-bar > .container { -fx-padding: 8 16 16 16; }
+.plain-scroll, .plain-scroll > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }

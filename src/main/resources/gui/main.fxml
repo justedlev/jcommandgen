@@ -135,6 +135,7 @@
                     <Tab fx:id="propertiesTab" text="%tab.properties"><graphic><MFXFontIcon description="fas-earth-americas" size="14"/></graphic><fx:include fx:id="properties" source="properties.fxml"/></Tab>
                     <Tab fx:id="settingsTab" text="%tab.settings"><graphic><MFXFontIcon description="fas-sliders" size="14"/></graphic><fx:include fx:id="settings" source="settings.fxml"/></Tab>
                     <Tab fx:id="backupsTab" text="%tab.backups"><graphic><MFXFontIcon description="fas-box-archive" size="14"/></graphic><fx:include fx:id="backups" source="backups.fxml"/></Tab>
+                    <Tab fx:id="modsTab" text="%tab.mods"><graphic><MFXFontIcon description="fas-puzzle-piece" size="14"/></graphic><fx:include fx:id="mods" source="mods.fxml"/></Tab>
                 </TabPane>
             </VBox>
         </StackPane>

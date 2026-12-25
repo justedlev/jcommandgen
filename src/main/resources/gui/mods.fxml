@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.palexdev.materialfx.controls.MFXButton?>
+<?import io.github.palexdev.materialfx.controls.MFXProgressBar?>
+<?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="spawnkeeper.ui.ModsController" styleClass="page" spacing="12">
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <MFXButton fx:id="addButton" text="%mods.add" onAction="#add" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-plus" size="14"/></graphic></MFXButton>
+        <MFXButton fx:id="updateButton" text="%mods.update-all" onAction="#updateAll" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-circle-up" size="14"/></graphic></MFXButton>
+        <MFXButton fx:id="reloadButton" text="%action.reload" onAction="#reload" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-rotate-right" size="14"/></graphic></MFXButton>
+        <Label fx:id="status" styleClass="muted"/>
+    </HBox>
+    <Label fx:id="notice" styleClass="notice" wrapText="true" maxWidth="Infinity" minHeight="-Infinity"/>
+    <HBox fx:id="progressRow" spacing="8" alignment="CENTER_LEFT">
+        <MFXProgressBar fx:id="progress" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+        <MFXButton text="%action.cancel" onAction="#cancel" minWidth="-Infinity"/>
+    </HBox>
+    <ListView fx:id="modList" VBox.vgrow="ALWAYS"/>
+    <Label text="%mods.hint" styleClass="muted" wrapText="true" minHeight="-Infinity"/>
+</VBox>

@@ -76,7 +76,7 @@ public final class ServerManager {
         return servers.stream().anyMatch(server -> server.process().state().isActive());
     }
 
-    /** Whether any server is running, or its world is being backed up or restored. */
+    /** Whether any server is running, or reserved for work on its files. */
     public boolean hasUnfinishedWork() {
         return hasActiveServers() || servers.stream().anyMatch(Server::isBusy);
     }

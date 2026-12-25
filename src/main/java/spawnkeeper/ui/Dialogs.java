@@ -71,6 +71,21 @@ public final class Dialogs {
                 .showAndWait().filter(accept::equals).isPresent();
     }
 
+    /** Shows details before an action. Closing the dialog cancels it. */
+    boolean confirm(String title, Node content, String action) {
+        ButtonType accept = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle(title);
+        dialog.setHeaderText(null);
+        dialog.setResizable(true);
+        dialog.getDialogPane().setContent(content);
+        dialog.getDialogPane().getButtonTypes().setAll(accept,
+                new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE));
+        style(dialog);
+        dialog.getDialogPane().lookupButton(accept).getStyleClass().add("primary");
+        return dialog.showAndWait().filter(accept::equals).isPresent();
+    }
+
     public boolean acceptEula(Runnable openAgreement) {
         ButtonType accept = new ButtonType(texts.get("eula.accept"), ButtonBar.ButtonData.OK_DONE);
         ButtonType reject = new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
