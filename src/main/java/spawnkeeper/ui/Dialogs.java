@@ -47,6 +47,19 @@ public final class Dialogs {
         alert(Alert.AlertType.INFORMATION, "Spawnkeeper", message, close()).showAndWait();
     }
 
+    /** Asks what to do with unsaved changes. Closing the dialog keeps them. */
+    UnsavedChanges.Choice askToSave(String message) {
+        ButtonType save = new ButtonType(texts.get("action.save"), ButtonBar.ButtonData.OK_DONE);
+        ButtonType discard = new ButtonType(texts.get("unsaved.discard"), ButtonBar.ButtonData.NO);
+        ButtonType stay = new ButtonType(texts.get("unsaved.stay"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType answer = alert(Alert.AlertType.CONFIRMATION, "Spawnkeeper", message, save, discard, stay)
+                .showAndWait().orElse(stay);
+        if (answer == save) {
+            return UnsavedChanges.Choice.SAVE;
+        }
+        return answer == discard ? UnsavedChanges.Choice.DISCARD : UnsavedChanges.Choice.STAY;
+    }
+
     /** Shows a dialog with a button to close it. */
     void show(String title, Node content) {
         Dialog<Void> dialog = new Dialog<>();
@@ -82,19 +95,6 @@ public final class Dialogs {
         link.setOnAction(event -> openAgreement.run());
         alert.getDialogPane().setContent(new VBox(8, text, link));
         return alert.showAndWait().filter(accept::equals).isPresent();
-    }
-
-    /** Asks what to do with unsaved changes. Closing the dialog keeps them. */
-    UnsavedChanges.Choice askToSave(String message) {
-        ButtonType save = new ButtonType(texts.get("action.save"), ButtonBar.ButtonData.OK_DONE);
-        ButtonType discard = new ButtonType(texts.get("unsaved.discard"), ButtonBar.ButtonData.NO);
-        ButtonType stay = new ButtonType(texts.get("unsaved.stay"), ButtonBar.ButtonData.CANCEL_CLOSE);
-        ButtonType answer = alert(Alert.AlertType.CONFIRMATION, "Spawnkeeper", message, save, discard, stay)
-                .showAndWait().orElse(stay);
-        if (answer == save) {
-            return UnsavedChanges.Choice.SAVE;
-        }
-        return answer == discard ? UnsavedChanges.Choice.DISCARD : UnsavedChanges.Choice.STAY;
     }
 
     void style(Dialog<?> dialog) {
