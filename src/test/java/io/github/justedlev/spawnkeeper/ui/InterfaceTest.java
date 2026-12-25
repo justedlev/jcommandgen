@@ -1,0 +1,319 @@
+package io.github.justedlev.spawnkeeper.ui;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.github.justedlev.spawnkeeper.files.AppStorage;
+import io.github.justedlev.spawnkeeper.files.Eula;
+import io.github.justedlev.spawnkeeper.files.PropertiesFile;
+import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.server.FakeServer;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.layout.HeaderBar;
+import javafx.scene.layout.Region;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.io.TempDirDeletionStrategy;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Uses the main window like a user does. */
+@ExtendWith(JavaFxExtension.class)
+@Timeout(180)
+class InterfaceTest {
+
+    // The application may keep a file open until the process ends, and Windows cannot delete open files.
+    @TempDir(deletionStrategy = TempDirDeletionStrategy.IgnoreFailures.class)
+    Path home;
+
+    @TempDir
+    Path servers;
+
+    /** Writes the saved files directly, so a new setting only matters here if a test uses it. */
+    private TestWindow open(String language, String... names) throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        ArrayNode profiles = mapper.createArrayNode();
+        for (String name : names) {
+            Path directory = Files.createDirectory(servers.resolve(name));
+            ObjectNode profile = mapper.valueToTree(ServerProfile.create(name, FakeServer.createJar(directory)));
+            profiles.add(profile.put("minRamMb", 512).put("maxRamMb", 512));
+            Eula.setAccepted(directory, true);
+            PropertiesFile.update(directory.resolve("server.properties"), Map.of("motd", "Welcome to " + name));
+        }
+        Path data = Files.createDirectory(home.resolve(".spawnkeeper"));
+        // The tests must not use the internet, for example to look for new releases.
+        mapper.writeValue(data.resolve("settings.json").toFile(), Map.of("language", language, "checkReleases", false));
+        mapper.writeValue(data.resolve("servers.json").toFile(), profiles);
+        return TestWindow.open(home);
+    }
+
+    private ServerProfile savedServer() throws Exception {
+        return AppStorage.inHome(home).loadServers().get(0);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void opensEveryTab(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First")) {
+            window.awaitText("serverName", "First");
+            window.awaitText("stateLabel", texts.get("state.STOPPED"));
+            List<String> tabs = window.read("tabs", TabPane.class,
+                    pane -> pane.getTabs().stream().map(tab -> tab.getId()).toList());
+            assertTrue(tabs.containsAll(List.of("consoleTab", "propertiesTab", "settingsTab", "backupsTab")));
+            for (String tab : tabs) {
+                window.selectTab(tab);
+                window.await("tabs", TabPane.class, pane -> pane.getSelectionModel().getSelectedItem().getContent()
+                        instanceof Region content && content.getWidth() > 0 && content.getHeight() > 0);
+            }
+            window.selectTab("consoleTab");
+            window.awaitText("playersTitle", texts.get("console.players", 0));
+            window.selectTab("propertiesTab");
+            window.awaitProperty("motd", "Welcome to First");
+            window.selectTab("settingsTab");
+            window.await("name", TextInputControl.class, field -> field.getText().equals("First"));
+            window.selectTab("backupsTab");
+            window.await("backups", ListView.class,
+                    list -> ((Label) list.getPlaceholder()).getText().equals(texts.get("backups.none")));
+        }
+    }
+
+    @Test
+    void opensWithoutServers() throws Exception {
+        try (TestWindow window = open("en")) {
+            window.await("emptyPane", Region.class, pane -> pane.getHeight() > 0);
+            assertFalse(window.isShown("serverPane"));
+        }
+    }
+
+    /** Without a header bar at the top, users could not move the window. */
+    @Test
+    void hasMenuInTitleBar() throws Exception {
+        try (TestWindow window = open("en")) {
+            window.await("appMenu", MenuButton.class, menu -> menu.getParent() instanceof HeaderBar bar
+                    && bar.localToScene(0, 0).getY() == 0 && bar.getWidth() == menu.getScene().getWidth());
+        }
+    }
+
+    /** The dialog opens before its list of versions is loaded, so this does not need the internet. */
+    @Test
+    void opensNewServerDialogWithoutServers() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en")) {
+            window.fireMenuItem("createServer");
+            TestWindow.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
+        }
+    }
+
+    /** Closing the window fails if the canceled dialog left an exception behind. */
+    @Test
+    void cancelsNewServerDialog() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en")) {
+            window.fireMenuItem("createServer");
+            TestWindow.answer(texts.get("create.title"), texts.get("action.cancel"));
+            TestWindow.awaitNoDialog(texts.get("create.title"));
+            assertTrue(window.isShown("emptyPane"));
+            assertEquals(List.of(), AppStorage.inHome(home).loadServers());
+        }
+    }
+
+    @Test
+    void changesLanguageWithoutServers() throws Exception {
+        try (TestWindow window = open("en")) {
+            var russian = window.menuItem(item -> Texts.languages().get("ru").equals(item.getText()));
+            TestWindow.onInterface(() -> {
+                russian.fire();
+                return null;
+            });
+            TestWindow.awaitTrue("The language did not change",
+                    () -> AppStorage.inHome(home).loadSettings().language().equals("ru"));
+            window.await("emptyPane", Region.class, pane -> pane.getHeight() > 0);
+        }
+    }
+
+    @Test
+    void forgetsDiscardedChangesOfRemovedServer() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("settingsTab");
+            window.type("name", "Survival");
+            window.fireMenuItem("removeServer");
+            TestWindow.answer("Spawnkeeper", texts.get("settings.remove"));
+            TestWindow.answer("Spawnkeeper", texts.get("unsaved.discard"));
+            window.await("emptyPane", Region.class, pane -> pane.getHeight() > 0);
+
+            window.fireMenuItem("createServer");
+            TestWindow.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
+        }
+    }
+
+    @Test
+    void changesLanguage() throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.awaitText("stateLabel", new Texts("en").get("state.STOPPED"));
+            var russian = window.menuItem(item -> Texts.languages().get("ru").equals(item.getText()));
+            TestWindow.onInterface(() -> {
+                russian.fire();
+                return null;
+            });
+            window.awaitText("stateLabel", new Texts("ru").get("state.STOPPED"));
+            window.awaitText("serverName", "First");
+            assertEquals("ru", AppStorage.inHome(home).loadSettings().language());
+        }
+    }
+
+    @Test
+    void showsSelectedServer() throws Exception {
+        try (TestWindow window = open("en", "First", "Second")) {
+            window.awaitText("serverName", "First");
+            window.selectServer("Second");
+            window.awaitText("serverName", "Second");
+            window.selectTab("settingsTab");
+            window.await("name", TextInputControl.class, field -> field.getText().equals("Second"));
+            window.selectTab("propertiesTab");
+            window.awaitProperty("motd", "Welcome to Second");
+        }
+    }
+
+    @Test
+    void savesLaunchSettings() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("settingsTab");
+            assertTrue(window.isDisabled("saveButton"));
+
+            window.type("name", "Survival");
+            window.type("maxRam", "1024");
+            window.awaitText("status", texts.get("unsaved"));
+            assertEquals("First", savedServer().name());
+
+            window.click("saveButton");
+            window.awaitText("status", texts.get("properties.saved"));
+            window.awaitText("serverName", "Survival");
+            assertTrue(window.isDisabled("saveButton"));
+            assertEquals("Survival", savedServer().name());
+            assertEquals(1024, savedServer().maxRamMb());
+        }
+    }
+
+    @Test
+    void savesServerProperties() throws Exception {
+        Texts texts = new Texts("ru");
+        try (TestWindow window = open("ru", "First")) {
+            Path file = servers.resolve("First").resolve("server.properties");
+            window.selectTab("propertiesTab");
+            assertTrue(window.isDisabled("saveButton"));
+
+            window.typeProperty("motd", "Привет");
+            window.typeProperty("max-players", "7");
+            window.awaitText("status", texts.get("unsaved"));
+            assertEquals("Welcome to First", PropertiesFile.read(file).get("motd"));
+
+            window.click("saveButton");
+            window.awaitText("status", texts.get("properties.saved"));
+            assertTrue(window.isDisabled("saveButton"));
+            assertEquals("Привет", PropertiesFile.read(file).get("motd"));
+            assertEquals("7", PropertiesFile.read(file).get("max-players"));
+        }
+    }
+
+    @Test
+    void buttonsFollowServerState() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            assertStopped(window, texts);
+
+            window.click("startButton");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            window.awaitHidden("startButton");
+            assertFalse(window.isDisabled("stopButton"));
+            assertFalse(window.isDisabled("restartButton"));
+            assertFalse(window.isShown("killButton"));
+            assertTrue(window.isMenuItemDisabled("start"));
+            assertFalse(window.isMenuItemDisabled("stop"));
+            assertFalse(window.isMenuItemDisabled("restart"));
+            assertTrue(window.isMenuItemDisabled("removeServer"));
+            window.selectTab("settingsTab");
+            assertTrue(window.isDisabled("removeButton"));
+
+            window.selectTab("consoleTab");
+            window.type("command", "/say hello");
+            window.click("sendButton");
+            window.await("lines", ListView.class, list -> ((ListView<?>) list).getItems().stream()
+                    .anyMatch(line -> line.toString().endsWith("INFO]: say hello")));
+
+            window.click("stopButton");
+            assertStopped(window, texts);
+        }
+    }
+
+    @Test
+    void overviewFollowsServer() throws Exception {
+        String unknown = "\u2013";
+        try (TestWindow window = open("en", "First", "Second")) {
+            PropertiesFile.update(servers.resolve("Second").resolve("server.properties"),
+                    Map.of("server-port", "25570", "max-players", "7"));
+            window.awaitText("portValue", "25565");
+            window.selectServer("Second");
+            window.awaitText("portValue", "25570");
+            for (String value : List.of("playersValue", "uptimeValue", "cpuValue", "downloadValue", "uploadValue")) {
+                window.awaitText(value, unknown);
+            }
+            window.awaitText("memoryValue", unknown + " / 512 MB");
+
+            window.click("startButton");
+            window.awaitText("playersValue", "0 / 7");
+            window.await("uptimeValue", Label.class, label -> label.getText().matches("0:00:\\d\\d"));
+            window.await("memoryValue", Label.class, label -> label.getText().matches("\\d+ / 512 MB"));
+
+            window.selectServer("First");
+            window.awaitText("playersValue", unknown);
+            window.awaitText("memoryValue", unknown + " / 512 MB");
+        }
+    }
+
+    @Test
+    void keepsRunningIfExitIsCanceled() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            window.click("startButton");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            window.fireMenuItem("exit");
+            TestWindow.answer("Spawnkeeper", texts.get("action.cancel"));
+            window.click("stopButton");
+            assertStopped(window, texts);
+        }
+    }
+
+    private static void assertStopped(TestWindow window, Texts texts) throws Exception {
+        window.awaitText("stateLabel", texts.get("state.STOPPED"));
+        assertFalse(window.isDisabled("startButton"));
+        for (String button : List.of("stopButton", "restartButton", "killButton")) {
+            assertFalse(window.isShown(button), button);
+        }
+        assertFalse(window.isMenuItemDisabled("start"));
+        assertTrue(window.isMenuItemDisabled("stop"));
+        assertTrue(window.isMenuItemDisabled("restart"));
+        assertFalse(window.isMenuItemDisabled("removeServer"));
+        window.selectTab("settingsTab");
+        assertFalse(window.isDisabled("removeButton"));
+        window.selectTab("consoleTab");
+        assertTrue(window.isDisabled("command"));
+        assertTrue(window.isDisabled("sendButton"));
+    }
+
+}

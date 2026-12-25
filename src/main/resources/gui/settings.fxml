@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <MFXScrollPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="spawnkeeper.ui.SettingsController" fitToWidth="true">
+            fx:controller="io.github.justedlev.spawnkeeper.ui.SettingsController" fitToWidth="true">
     <VBox styleClass="page" spacing="16">
         <VBox styleClass="card" maxWidth="820">
             <GridPane hgap="16" vgap="12">
