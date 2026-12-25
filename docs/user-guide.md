@@ -351,6 +351,7 @@ The button in the upper-left corner of the window opens the application menu.
 | Server | Start, stop, back up, remove, or delete the selected server, and more |
 | Window | Minimize and maximize |
 | Language | The available languages |
+| Theme | The look of Spawnkeeper: **System**, **Light**, or **Dark** |
 | Help | This guide, keyboard shortcuts, releases, the check for new versions, problem reports, third-party software, and a description of Spawnkeeper with its version |
 
 | Shortcut | Action |
@@ -368,6 +369,17 @@ To change a shortcut, choose **Help** > **Keyboard shortcuts**, click the shortc
 give one to actions that have none, such as **Start**. The shortcuts in the **Edit** menu cannot be changed.
 
 Changing the language does not affect running servers.
+
+### Theme
+
+Spawnkeeper is dark until you choose another look in the **Theme** menu:
+
+- **System** is light or dark like your operating system, and changes together with it. On Linux, this depends on the GTK
+  theme. If your desktop is dark but Spawnkeeper is light, choose **Dark**.
+- **Light** is easier to read in bright light.
+- **Dark** is the look that Spawnkeeper had before it had themes.
+
+The theme changes at once. Unsaved changes stay in their fields, and running servers are not affected.
 
 ## New versions
 
@@ -387,7 +399,7 @@ Spawnkeeper** shows the version you have.
 
 | Data | Installed version | Portable version |
 |---|---|---|
-| List of servers, language, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
+| List of servers, language, theme, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | Log files with the errors of Spawnkeeper | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |

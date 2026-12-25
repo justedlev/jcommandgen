@@ -4,6 +4,7 @@ import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.files.Eula;
 import io.github.justedlev.spawnkeeper.files.FolderOpener;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.server.Server;
 import io.github.justedlev.spawnkeeper.server.ServerPorts;
 import io.github.justedlev.spawnkeeper.server.ServerState;
@@ -40,6 +41,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
 
 public class MainController {
 
@@ -81,6 +83,7 @@ public class MainController {
     @FXML private MenuItem removeItem;
     @FXML private MenuItem deleteItem;
     @FXML private Menu languageMenu;
+    @FXML private Menu themeMenu;
     @FXML private CheckMenuItem checkReleasesItem;
     @FXML private Hyperlink newVersionLink;
     @FXML private VBox emptyPane;
@@ -133,6 +136,8 @@ public class MainController {
         serverMenu.disableProperty().bind(serverPane.visibleProperty().not());
         ToggleGroup languages = new ToggleGroup();
         Texts.languages().forEach((code, name) -> addLanguage(code, name, languages));
+        ToggleGroup themes = new ToggleGroup();
+        Stream.of(Theme.values()).forEach(theme -> addTheme(theme, themes));
         shortcuts = new Shortcuts(appMenu.getItems(), context.shortcuts());
 
         showNewVersion();
@@ -211,6 +216,15 @@ public class MainController {
             group.getToggles().stream().filter(item -> texts.language().equals(item.getUserData()))
                     .forEach(group::selectToggle);
         }
+    }
+
+    private void addTheme(Theme theme, ToggleGroup group) {
+        RadioMenuItem item = new RadioMenuItem(texts.get("theme." + theme));
+        item.setToggleGroup(group);
+        item.setUserData(theme);
+        item.setSelected(theme == context.themes().theme());
+        item.setOnAction(event -> context.themes().choose(theme));
+        themeMenu.getItems().add(item);
     }
 
     /** Stops updating this window. Called before it is replaced by one in another language. */

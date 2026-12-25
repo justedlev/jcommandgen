@@ -256,7 +256,23 @@ layouts of Windows 11. `TitleBars` sets this up.
 - The title bar of the main window is a `HeaderBar` in `main.fxml` and contains the application menu.
 - Dialogs get theirs from `Dialogs.style`, so every dialog must go through it. JavaFX shows no title text in this style,
   so the title bar contains a label.
+- The window buttons do not follow the stylesheet. `Themes` tells `TitleBars` whether they are on a light or a dark title
+  bar.
 - Where the system does not support the style, windows keep the title bar of the system.
+
+## Themes
+
+`style.css` contains the shapes and sizes, but no colors. It uses variables, which each theme defines in its own file:
+`theme-dark.css` and `theme-light.css`. `Themes` adds the file of the chosen theme to every window and replaces it when
+the choice or the colors of the system change. Dialogs get it from `Dialogs.style`.
+
+- Never write a fixed color in `style.css`. Add a variable to every theme instead. `ThemesTest` checks this, and that
+  texts have enough contrast in each theme. If you write a text on a new background, add the pair to the test.
+- Name a variable after its purpose, not its color. Buttons have variables of their own (`-sk-button`, `-sk-primary`, and
+  so on), so a theme can change them without changing other areas.
+- To add a theme, add its file, a value in `Theme` with a text `theme.<NAME>`, and its case in `Themes`. The name is
+  saved in `settings.json`. A version that does not know it uses the dark theme.
+- Popups, such as menus, get the stylesheets from the content of their window, not from its scene.
 
 ## MaterialFX
 

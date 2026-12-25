@@ -4,6 +4,7 @@ import io.github.justedlev.spawnkeeper.download.ReleaseCheck;
 import io.github.justedlev.spawnkeeper.download.VersionCatalog;
 import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.AppStorage;
+import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.mods.catalog.ModCatalog;
 import io.github.justedlev.spawnkeeper.mods.catalog.ServerMods;
 import io.github.justedlev.spawnkeeper.server.BackupScheduler;
@@ -15,6 +16,7 @@ import io.github.justedlev.spawnkeeper.ui.Dialogs;
 import io.github.justedlev.spawnkeeper.ui.MainController;
 import io.github.justedlev.spawnkeeper.ui.ReleaseNotice;
 import io.github.justedlev.spawnkeeper.ui.Texts;
+import io.github.justedlev.spawnkeeper.ui.Themes;
 import io.github.justedlev.spawnkeeper.ui.TitleBars;
 import io.github.justedlev.spawnkeeper.ui.UiContext;
 import io.github.palexdev.materialfx.controls.MFXButton;
@@ -34,6 +36,7 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class SpawnkeeperApplication extends Application {
@@ -50,6 +53,7 @@ public class SpawnkeeperApplication extends Application {
     private UsageMonitor usage;
     private MainController controller;
     private ReleaseNotice releaseNotice;
+    private Themes themes;
     private Stage stage;
     private AppStorage.Settings settings;
 
@@ -65,11 +69,12 @@ public class SpawnkeeperApplication extends Application {
             AppLog.error(e);
             // Continuing with an empty list would overwrite the saved servers.
             Texts texts = new Texts("en");
-            new Dialogs(null, texts).error(texts.get("error.startup", e.getMessage()));
+            new Dialogs(null, texts, createThemes(Theme.DARK)).error(texts.get("error.startup", e.getMessage()));
             Platform.exit();
             return;
         } catch (UserException e) {
-            new Dialogs(null, new Texts(savedLanguage())).error(e);
+            AppStorage.Settings saved = savedSettings();
+            new Dialogs(null, new Texts(saved.language()), createThemes(saved.theme())).error(e);
             Platform.exit();
             return;
         }
@@ -83,6 +88,7 @@ public class SpawnkeeperApplication extends Application {
         }
         releaseNotice = new ReleaseNotice(new ReleaseCheck(configuration), background, settings.checkReleases(),
                 enabled -> saveOrShowError(settings.withCheckReleases(enabled)));
+        themes = createThemes(settings.theme());
         TitleBars.extend(stage);
         // Still shown in the task bar.
         stage.setTitle("Spawnkeeper");
@@ -111,9 +117,15 @@ public class SpawnkeeperApplication extends Application {
         }, result -> { }, error -> { });
     }
 
-    /** The language for errors that appear before the settings are loaded. */
-    private String savedLanguage() {
-        return Try.of(() -> storage.loadSettings().language()).recover(IOException.class, e -> "en").get();
+    /** The language and the theme for errors that appear before the settings are loaded. */
+    private AppStorage.Settings savedSettings() {
+        return Try.of(storage::loadSettings).recover(IOException.class,
+                e -> new AppStorage.Settings("en", Map.of(), true, Theme.DARK)).get();
+    }
+
+    private Themes createThemes(Theme theme) {
+        return new Themes(theme, Platform.getPreferences().colorSchemeProperty(),
+                chosen -> saveOrShowError(settings.withTheme(chosen)));
     }
 
     private void show(String language) throws IOException {
@@ -122,9 +134,9 @@ public class SpawnkeeperApplication extends Application {
         }
         Texts texts = new Texts(language);
         UiContext context = new UiContext(configuration, manager, storage.serversDirectory(), catalog, mods,
-                background, texts, new Dialogs(stage, texts),
+                background, texts, new Dialogs(stage, texts, themes),
                 uri -> getHostServices().showDocument(uri), this::changeLanguage, settings.shortcuts(),
-                shortcuts -> saveOrShowError(settings.withShortcuts(shortcuts)), releaseNotice);
+                shortcuts -> saveOrShowError(settings.withShortcuts(shortcuts)), themes, releaseNotice);
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/main.fxml"), texts.bundle());
         loader.setControllerFactory(type -> create(type, context));
         Parent root = loader.load();
@@ -134,6 +146,7 @@ public class SpawnkeeperApplication extends Application {
         } else {
             stage.getScene().setRoot(root);
         }
+        themes.apply(stage);
     }
 
     private void changeLanguage(String language) {
@@ -142,7 +155,7 @@ public class SpawnkeeperApplication extends Application {
             show(language);
         } catch (IOException e) {
             Texts texts = new Texts(language);
-            new Dialogs(stage, texts).error(texts.describe(e));
+            new Dialogs(stage, texts, themes).error(texts.describe(e));
         }
     }
 
@@ -150,7 +163,7 @@ public class SpawnkeeperApplication extends Application {
         try {
             save(changed);
         } catch (IOException e) {
-            new Dialogs(stage, new Texts(settings.language())).error(e);
+            new Dialogs(stage, new Texts(settings.language()), themes).error(e);
         }
     }
 
@@ -163,6 +176,9 @@ public class SpawnkeeperApplication extends Application {
     public void stop() {
         if (usage != null) {
             usage.close();
+        }
+        if (themes != null) {
+            themes.close();
         }
         if (controller != null) {
             controller.dispose();
