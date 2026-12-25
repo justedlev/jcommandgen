@@ -5,6 +5,7 @@ import spawnkeeper.UserException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.FileSystemLoopException;
 import java.nio.file.FileVisitOption;
 import java.nio.file.FileVisitResult;
@@ -32,37 +33,83 @@ import java.util.zip.ZipOutputStream;
  * Zips and restores the world directories of a server.
  *
  * <p>A backup follows links, so it contains the files that the server sees. A restore never does: it moves links like
- * any other file and does not touch what they lead to.
+ * any other file and does not touch what they lead to. Measuring and deleting do not follow links either.
  */
 public final class Backups {
 
     public static final String DIRECTORY = "backups";
+    /** Bukkit-based servers keep the other dimensions in separate directories. */
+    private static final List<String> DIMENSION_SUFFIXES = List.of("", "_nether", "_the_end");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
+    private static final String REPLACED_PREFIX = "before-restore-";
+    private static final Pattern REPLACED_WORLD =
+            Pattern.compile(REPLACED_PREFIX + "\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?");
     private static final String EXTRACTED_PREFIX = ".spawnkeeper-restore-";
     private static final Pattern UNFINISHED_BACKUP =
             Pattern.compile("world-\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?\\.zip\\.tmp");
 
-    public record Backup(Path file, long size, Instant created) {
+    public enum Kind {
+        /** A zip file that can be restored. */
+        ARCHIVE,
+        /** A directory with the world that a restore replaced. */
+        REPLACED_WORLD
+    }
+
+    /** @param size the bytes that the backup itself uses, without files that links lead to */
+    public record Backup(Path file, Kind kind, long size, Instant created) {
     }
 
     private Backups() {
     }
 
-    /** Returns the existing backups, newest first. */
+    /** Returns the existing backups, newest first. This can be slow, because it measures the replaced worlds. */
     public static List<Backup> list(Path serverDirectory) throws IOException {
         Path directory = serverDirectory.resolve(DIRECTORY);
         if (!Files.isDirectory(directory)) {
             return List.of();
         }
         List<Backup> backups = new ArrayList<>();
-        try (Stream<Path> files = Files.list(directory)) {
-            for (Path file : (Iterable<Path>) files.filter(path -> path.toString().endsWith(".zip"))::iterator) {
-                backups.add(new Backup(file, Files.size(file), Files.getLastModifiedTime(file).toInstant()));
+        for (Path file : children(directory)) {
+            try {
+                BasicFileAttributes attributes = attributes(file);
+                Kind kind = kind(file, attributes);
+                if (kind != null) {
+                    long size = kind == Kind.ARCHIVE ? attributes.size() : size(file);
+                    backups.add(new Backup(file, kind, size, attributes.lastModifiedTime().toInstant()));
+                }
+            } catch (NoSuchFileException e) {
+                // It was deleted after the directory was read.
             }
         }
         backups.sort(Comparator.comparing(Backup::created).reversed());
         return backups;
+    }
+
+    /**
+     * Deletes a backup permanently. Links in it are deleted themselves, but not what they lead to. Deletes as much as
+     * possible, and fails if something is left.
+     */
+    public static void delete(Path serverDirectory, Path backup) throws IOException, UserException {
+        Kind kind;
+        try {
+            kind = serverDirectory.resolve(DIRECTORY).equals(backup.getParent())
+                    ? kind(backup, attributes(backup)) : null;
+        } catch (NoSuchFileException e) {
+            // Something else has deleted it, which is just as good.
+            return;
+        }
+        if (kind == null) {
+            throw new UserException("error.backup.unknown", backup);
+        }
+        if (kind == Kind.REPLACED_WORLD && containsCurrentWorld(serverDirectory, backup)) {
+            throw new UserException("error.backup.in-use", backup);
+        }
+        List<Path> failed = new ArrayList<>();
+        delete(backup, failed);
+        if (!failed.isEmpty()) {
+            throw new UserException("error.backup.delete", failed.size(), failed.get(0));
+        }
     }
 
     /** Backs up the world. Fails rather than leaving out something because a link cannot be followed. */
@@ -116,7 +163,7 @@ public final class Backups {
                 throw new UserException("error.backup.empty");
             }
             Path previous = Files.createDirectory(
-                    unused(directory, "before-restore-" + LocalDateTime.now().format(TIMESTAMP), ""));
+                    unused(directory, REPLACED_PREFIX + LocalDateTime.now().format(TIMESTAMP), ""));
             List<Path> replaced = new ArrayList<>(existingWorlds(serverDirectory));
             for (Path world : restored) {
                 Path current = serverDirectory.resolve(world.getFileName().toString());
@@ -147,11 +194,7 @@ public final class Backups {
 
     /** Returns the world directories, including links to them and broken links in their place. */
     private static List<Path> existingWorlds(Path serverDirectory) throws IOException, UserException {
-        String name = PropertiesFile.read(serverDirectory.resolve("server.properties"))
-                .getOrDefault("level-name", "world").trim();
-        if (name.isEmpty()) {
-            name = "world";
-        }
+        String name = levelName(serverDirectory);
         Path world;
         try {
             world = serverDirectory.resolve(name).normalize();
@@ -162,11 +205,86 @@ public final class Backups {
         if (!serverDirectory.normalize().equals(world.getParent()) || world.endsWith(DIRECTORY)) {
             throw new UserException("error.backup.level-name", name);
         }
-        // Bukkit-based servers keep the other dimensions in separate directories.
-        return Stream.of("", "_nether", "_the_end")
+        return DIMENSION_SUFFIXES.stream()
                 .map(suffix -> world.resolveSibling(world.getFileName() + suffix))
                 .filter(path -> Files.isDirectory(path) || isBrokenLink(path))
                 .toList();
+    }
+
+    private static String levelName(Path serverDirectory) throws IOException {
+        String name = PropertiesFile.read(serverDirectory.resolve("server.properties"))
+                .getOrDefault("level-name", "").trim();
+        return name.isEmpty() ? "world" : name;
+    }
+
+    /** Whether the server uses a world in this directory, through a link or through its {@code level-name}. */
+    private static boolean containsCurrentWorld(Path serverDirectory, Path directory) throws IOException {
+        Path real = directory.toRealPath();
+        String name = levelName(serverDirectory);
+        for (String suffix : DIMENSION_SUFFIXES) {
+            try {
+                if (serverDirectory.resolve(name + suffix).toRealPath().startsWith(real)) {
+                    return true;
+                }
+            } catch (NoSuchFileException | InvalidPathException e) {
+                // There is no such world.
+            }
+        }
+        return false;
+    }
+
+    /** Returns what kind of backup this is, or null if it is something else. */
+    private static Kind kind(Path file, BasicFileAttributes attributes) {
+        String name = file.getFileName().toString();
+        if (name.endsWith(".zip") && (attributes.isRegularFile() || attributes.isSymbolicLink())) {
+            return Kind.ARCHIVE;
+        }
+        return REPLACED_WORLD.matcher(name).matches() && isRealDirectory(attributes) ? Kind.REPLACED_WORLD : null;
+    }
+
+    private static BasicFileAttributes attributes(Path path) throws IOException {
+        return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+    }
+
+    /** Whether this is a directory and not a link to one. Java reports Windows junctions as "other" directories. */
+    private static boolean isRealDirectory(BasicFileAttributes attributes) {
+        return attributes.isDirectory() && !attributes.isOther();
+    }
+
+    /** Measures a directory without following links. Leaves out what cannot be read. */
+    private static long size(Path directory) throws IOException {
+        long[] size = new long[1];
+        Files.walkFileTree(directory, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attributes) {
+                return isRealDirectory(attributes) ? FileVisitResult.CONTINUE : FileVisitResult.SKIP_SUBTREE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+                size[0] += attributes.size();
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path file, IOException e) {
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path dir, IOException e) {
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        return size[0];
+    }
+
+    private static List<Path> children(Path directory) throws IOException {
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.toList();
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
+        }
     }
 
     private static Path unused(Path directory, String name, String extension) {
@@ -297,6 +415,26 @@ public final class Backups {
             } catch (IOException e) {
                 // It only takes up space, which is no reason to refuse a new backup. The next one tries again.
             }
+        }
+    }
+
+    /** Deletes a file, a link, or a directory with its contents, and collects what could not be deleted. */
+    private static void delete(Path path, List<Path> failed) {
+        try {
+            if (isRealDirectory(attributes(path))) {
+                int before = failed.size();
+                for (Path child : children(path)) {
+                    delete(child, failed);
+                }
+                if (failed.size() > before) {
+                    return;
+                }
+            }
+            Files.deleteIfExists(path);
+        } catch (NoSuchFileException e) {
+            // Something else has deleted it, which is just as good.
+        } catch (IOException e) {
+            failed.add(path);
         }
     }
 
