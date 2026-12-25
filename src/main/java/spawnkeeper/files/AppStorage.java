@@ -10,7 +10,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -78,12 +77,8 @@ public final class AppStorage {
     /** Folders that hold more than one server. Neither they nor the folders around them can be deleted as a server. */
     public List<Path> protectedFolders() {
         Path home = portableRoot == null ? directory.getParent() : Path.of(System.getProperty("user.home"));
-        List<Path> folders = new ArrayList<>(List.of(directory, serversDirectory, home,
-                home.resolve("Desktop"), home.resolve("Documents"), home.resolve("Downloads")));
-        if (portableRoot != null) {
-            folders.add(portableRoot);
-        }
-        return folders;
+        return List.of(directory, serversDirectory, portableRoot == null ? home : portableRoot, home,
+                home.resolve("Desktop"), home.resolve("Documents"), home.resolve("Downloads"));
     }
 
     /** Fails if the portable version is in a folder where it cannot save anything. */

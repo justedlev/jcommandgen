@@ -50,22 +50,23 @@ messages, or players could fake them.
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
-**Slow work.** Downloads, backups, and deletions run through `Background`, which returns results on the JavaFX thread.
+**Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
 are copied, the backup is discarded.
+
+**Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
+from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
+leave the server without its world.
 
 **Deleting a server.** `ServerFiles` deletes only names it knows, because an added server can be in a folder with other
 things. Add names there if servers begin to use new ones; anything unknown stays. Most names only count next to
 `server.properties`, which is therefore deleted last. `ServerManager` refuses folders that contain another server or
 that `AppStorage` protects, and checks everything again after the user has confirmed. The files do not go to the system
 trash: Java does not support it on Linux, and on Windows it silently deletes what does not fit there, so the application
-could not promise that a deletion can be undone.
-
-**Reserved worlds.** During a backup, restore, or deletion, `ServerProcess` is reserved. The server cannot be started or removed
-from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
-leave the server without its world.
+could not promise that a deletion can be undone. The deletion runs through `Background`, and the server is reserved
+meanwhile, as during a backup.
 
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.
