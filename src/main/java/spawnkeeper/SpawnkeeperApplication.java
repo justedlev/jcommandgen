@@ -1,6 +1,9 @@
 package spawnkeeper;
 
 import io.github.palexdev.materialfx.controls.MFXButton;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -11,6 +14,8 @@ import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import spawnkeeper.download.VersionCatalog;
 import spawnkeeper.files.AppStorage;
+import spawnkeeper.server.BackupScheduler;
+import spawnkeeper.server.Server;
 import spawnkeeper.server.ServerManager;
 import spawnkeeper.ui.Background;
 import spawnkeeper.ui.Dialogs;
@@ -19,6 +24,7 @@ import spawnkeeper.ui.Texts;
 import spawnkeeper.ui.UiContext;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -28,6 +34,7 @@ public class SpawnkeeperApplication extends Application {
     private final AppStorage storage = AppStorage.create();
     private final VersionCatalog catalog = new VersionCatalog();
     private final Background background = new Background();
+    private final BackupScheduler scheduler = new BackupScheduler(Clock.systemDefaultZone());
     private ServerManager manager;
     private MainController controller;
     private Stage stage;
@@ -70,6 +77,19 @@ public class SpawnkeeperApplication extends Application {
         });
         show(language);
         stage.show();
+        // Runs independently of the window content, which is replaced when the language changes.
+        Timeline backups = new Timeline(new KeyFrame(javafx.util.Duration.seconds(10), event -> checkBackups()));
+        backups.setCycleCount(Animation.INDEFINITE);
+        backups.play();
+    }
+
+    private void checkBackups() {
+        List<Server> servers = manager.servers();
+        // Failures are kept in the servers, where the window finds them.
+        background.run(() -> {
+            scheduler.check(servers);
+            return null;
+        }, result -> { }, error -> { });
     }
 
     private void show(String language) throws IOException {

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import spawnkeeper.UserException;
+import spawnkeeper.model.BackupSchedule;
 import spawnkeeper.model.ServerProfile;
 
 import java.io.File;
@@ -27,6 +28,8 @@ public final class AppStorage {
     /** Set by {@code packaging/build-installer.sh} to the application folder, only in the portable version. */
     private static final String PORTABLE_PROPERTY = "spawnkeeper.portable";
     private static final String SERVERS = "servers.json";
+    /** Separate from the servers, so that an older version, which does not know these settings, keeps them. */
+    private static final String BACKUPS = "backups.json";
     private static final String SETTINGS = "settings.json";
 
     /**
@@ -102,6 +105,17 @@ public final class AppStorage {
     public void saveServers(List<ServerProfile> servers) throws IOException {
         write(SERVERS, portableRoot == null ? servers : servers.stream()
                 .map(server -> withPaths(server, this::toPortable)).toList());
+    }
+
+    /** Returns the settings of the automatic backups by server ID. Servers without an entry have none. */
+    public Map<String, BackupSchedule> loadBackupSchedules() throws IOException {
+        Path file = directory.resolve(BACKUPS);
+        return Files.exists(file) ? MAPPER.readValue(file.toFile(), new TypeReference<>() {
+        }) : Map.of();
+    }
+
+    public void saveBackupSchedules(Map<String, BackupSchedule> schedules) throws IOException {
+        write(BACKUPS, schedules);
     }
 
     private static ServerProfile withPaths(ServerProfile server, UnaryOperator<String> change) {

@@ -3,6 +3,7 @@ package spawnkeeper.server;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.model.ServerProfile;
+import spawnkeeper.model.BackupSchedule;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -16,7 +17,13 @@ public final class ServerManager {
 
     public ServerManager(AppStorage storage) throws IOException {
         this.storage = storage;
-        storage.loadServers().forEach(profile -> servers.add(new Server(profile)));
+        var schedules = storage.loadBackupSchedules();
+        for (ServerProfile profile : storage.loadServers()) {
+            Server server = new Server(profile);
+            BackupSchedule schedule = schedules.get(profile.id());
+            server.automaticBackups().setSchedule(schedule == null ? BackupSchedule.OFF : schedule);
+            servers.add(server);
+        }
     }
 
     public List<Server> servers() {
@@ -50,6 +57,19 @@ public final class ServerManager {
             save();
         } catch (IOException e) {
             server.setProfile(previous);
+            throw e;
+        }
+    }
+
+    /** Changes the automatic backups of a server. Existing backups are not touched until the next one is made. */
+    public void updateBackups(Server server, BackupSchedule schedule) throws IOException {
+        AutomaticBackups automatic = server.automaticBackups();
+        BackupSchedule previous = automatic.schedule();
+        automatic.setSchedule(schedule);
+        try {
+            storage.saveBackupSchedules(AutomaticBackups.schedules(servers));
+        } catch (IOException e) {
+            automatic.setSchedule(previous);
             throw e;
         }
     }

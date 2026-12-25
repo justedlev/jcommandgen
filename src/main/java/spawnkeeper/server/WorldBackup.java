@@ -2,16 +2,24 @@ package spawnkeeper.server;
 
 import spawnkeeper.UserException;
 import spawnkeeper.files.Backups;
+import spawnkeeper.model.BackupSchedule;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDateTime;
 
 /** Creates, restores, and deletes backups in coordination with the server process. */
 public final class WorldBackup {
 
     private static final Duration SAVE_TIMEOUT = Duration.ofSeconds(60);
+
+    @FunctionalInterface
+    private interface Copy {
+        Path create(Path serverDirectory) throws IOException, UserException;
+    }
 
     private WorldBackup() {
     }
@@ -20,20 +28,60 @@ public final class WorldBackup {
     public static Path create(Server server) throws IOException, UserException, InterruptedException {
         server.process().reserve(false);
         try {
-            return createReserved(server);
+            return server.process().state().isActive()
+                    ? createRunning(server, Backups::create)
+                    : Backups.create(server.profile().directoryPath());
         } finally {
             server.process().release();
         }
     }
 
-    private static Path createReserved(Server server) throws IOException, UserException, InterruptedException {
+    /**
+     * Backs up the world of a running server for its schedule, and then deletes the automatic backups that are too many.
+     *
+     * @return the result, or null if there is no backup because the server is busy or not running
+     */
+    static AutomaticBackups.Result createAutomatic(Server server, Clock clock)
+            throws IOException, UserException, InterruptedException {
         ServerProcess process = server.process();
-        Path directory = server.profile().directoryPath();
-        ServerState state = process.state();
-        if (!state.isActive()) {
-            return Backups.create(directory);
+        if (!process.reserveRunning()) {
+            return null;
         }
-        if (state != ServerState.RUNNING) {
+        AutomaticBackups automatic = server.automaticBackups();
+        automatic.setWorking(true);
+        try {
+            Path created;
+            try {
+                created = createRunning(server,
+                        directory -> Backups.createAutomatic(directory, LocalDateTime.now(clock)));
+            } catch (IOException | UserException e) {
+                // A server that was stopped meanwhile is not a problem. It is backed up when it runs again.
+                if (process.state() != ServerState.RUNNING) {
+                    return null;
+                }
+                throw e;
+            }
+            Throwable error = null;
+            // The user may have changed the schedule meanwhile, for example to keep more backups.
+            BackupSchedule schedule = automatic.schedule();
+            if (schedule.enabled()) {
+                try {
+                    Backups.deleteOldAutomatic(server.profile().directoryPath(), created, schedule.keep());
+                } catch (IOException | UserException e) {
+                    error = e;
+                }
+            }
+            return new AutomaticBackups.Result(clock.instant(), created, error);
+        } finally {
+            automatic.setWorking(false);
+            process.release();
+        }
+    }
+
+    private static Path createRunning(Server server, Copy copy)
+            throws IOException, UserException, InterruptedException {
+        ServerProcess process = server.process();
+        if (process.state() != ServerState.RUNNING) {
             throw new UserException("error.backup.busy");
         }
         process.send("save-off");
@@ -41,7 +89,7 @@ public final class WorldBackup {
             if (!process.save(SAVE_TIMEOUT)) {
                 throw new UserException("error.backup.save");
             }
-            Path backup = Backups.create(directory);
+            Path backup = copy.create(server.profile().directoryPath());
             // A server that stops writes to the world, so the copied files may not belong together.
             if (process.state() != ServerState.RUNNING) {
                 Files.delete(backup);

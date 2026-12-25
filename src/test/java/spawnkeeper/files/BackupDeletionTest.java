@@ -18,6 +18,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -56,6 +57,31 @@ class BackupDeletionTest {
         assertEquals(8, found.get(0).size());
         assertEquals(archive, found.get(1).file());
         assertEquals(Files.size(archive), found.get(1).size());
+    }
+
+    @Test
+    void recognizesOnlyExactNamesAsAutomatic() throws Exception {
+        write(server.resolve("world/level.dat"), "123");
+        LocalDateTime time = LocalDateTime.of(2026, 1, 2, 3, 4, 5);
+        Path first = Backups.createAutomatic(server, time);
+        Path second = Backups.createAutomatic(server, time);
+        assertEquals("auto-2026-01-02_03-04-05-2.zip", second.getFileName().toString());
+        Path manual = Backups.create(server);
+        List<Path> others = List.of(manual,
+                write(backups.resolve("auto-.zip"), "zip"),
+                write(backups.resolve("auto-2026-99-02_03-04-05.zip"), "zip"),
+                write(backups.resolve("my auto-2026-01-02_03-04-05.zip"), "zip"),
+                write(backups.resolve("auto-2026-01-02_03-04-05 keep.zip"), "zip"));
+        write(backups.resolve("auto-2020-01-02_03-04-05.zip/file"), "a folder");
+
+        for (Backup backup : Backups.list(server)) {
+            assertEquals(others.contains(backup.file()) ? Kind.ARCHIVE : Kind.AUTOMATIC, backup.kind());
+        }
+        Backups.deleteOldAutomatic(server, second, 1);
+        assertFalse(Files.exists(first));
+        assertTrue(Files.exists(second));
+        assertTrue(others.stream().allMatch(Files::exists));
+        assertTrue(Files.exists(backups.resolve("auto-2020-01-02_03-04-05.zip/file")));
     }
 
     @Test

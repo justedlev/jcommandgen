@@ -65,6 +65,13 @@ folders directly in the server's `backups` folder. It never follows links, inclu
 reports as directories. It refuses a folder that contains the current world. `WorldBackup.delete` reserves the server
 meanwhile. Listing measures whole folders, so it also runs through `Background`.
 
+**Automatic backups.** Every 10 seconds, `SpawnkeeperApplication` lets `BackupScheduler` check in the background which
+running servers are due. The time of the last backup comes from the file names, so it survives a restart of the
+application. The name is also the mark: only names that match `auto-<date>_<time>.zip` exactly may be deleted
+automatically, so never give such a name to anything else. `AutomaticBackups` holds the settings and the last result of
+a server, which the window polls instead of opening dialogs. The settings are in `backups.json`, not in `servers.json`,
+because an older version would remove them there.
+
 **Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
 from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
 leave the server without its world.

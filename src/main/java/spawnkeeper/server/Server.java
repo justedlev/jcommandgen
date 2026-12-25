@@ -10,6 +10,7 @@ public final class Server {
 
     private final ServerProcess process = new ServerProcess();
     private volatile ServerProfile profile;
+    private final AutomaticBackups automaticBackups = new AutomaticBackups();
 
     Server(ServerProfile profile) {
         this.profile = profile;
@@ -38,6 +39,10 @@ public final class Server {
 
     public void restart() {
         process.restart(profile);
+    }
+
+    public AutomaticBackups automaticBackups() {
+        return automaticBackups;
     }
 
 }

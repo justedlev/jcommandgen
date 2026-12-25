@@ -63,6 +63,7 @@
 .label.running { -fx-text-fill: -sk-grass; }
 .label.starting, .label.stopping { -fx-text-fill: -sk-warning; }
 .label.crashed { -fx-text-fill: -sk-danger; }
+.label.warning { -fx-text-fill: -sk-warning; }
 
 /* MaterialFX ships a light theme only, so its colors are replaced here. */
 .mfx-button, .mfx-button:armed, .mfx-button:focused, .dialog-pane .button {
