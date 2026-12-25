@@ -68,6 +68,7 @@ public class OverviewController {
     @FXML private UsageChart cpuChart;
     @FXML private UsageChart memoryChart;
     @FXML private UsageChart networkChart;
+    @FXML private DetailsController detailsController;
 
     public OverviewController(UiContext context) {
         this.context = context;
@@ -123,6 +124,7 @@ public class OverviewController {
      * @param visible whether the dashboard is shown, because drawing hidden charts would be wasted work
      */
     void refresh(Server server, boolean visible) {
+        detailsController.refresh(server, visible);
         if (server == null || !visible) {
             charted = null;
             addresses = null;

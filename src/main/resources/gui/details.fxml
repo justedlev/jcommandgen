@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The first and the last column show dates, which are the longest values. -->
+<GridPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+          fx:controller="io.github.justedlev.spawnkeeper.ui.DetailsController" hgap="12">
+    <columnConstraints>
+        <ColumnConstraints percentWidth="27"/>
+        <ColumnConstraints percentWidth="23"/>
+        <ColumnConstraints percentWidth="23"/>
+        <ColumnConstraints percentWidth="27"/>
+    </columnConstraints>
+    <VBox styleClass="card, details" minWidth="0">
+        <Label text="%overview.group.status" styleClass="section"/>
+        <VBox><Label text="%overview.last-start" styleClass="caption"/><Label fx:id="lastStart" styleClass="detail-value"/></VBox>
+        <VBox><Label text="%overview.crashes" styleClass="caption"/><Label fx:id="crashes" styleClass="detail-value"/></VBox>
+        <VBox><Label text="%overview.restarts" styleClass="caption"/><Label fx:id="automaticRestarts" styleClass="detail-value"/></VBox>
+    </VBox>
+    <VBox styleClass="card, details" minWidth="0" GridPane.columnIndex="1">
+        <Label text="%overview.group.server" styleClass="section"/>
+        <VBox><Label text="%overview.type" styleClass="caption"/><Label fx:id="serverType" styleClass="detail-value"/></VBox>
+        <VBox><Label text="%overview.minecraft" styleClass="caption"/><Label fx:id="minecraftVersion" styleClass="detail-value"/></VBox>
+        <VBox><Label text="%overview.java" styleClass="caption"/><Label fx:id="javaVersion" styleClass="detail-value"/></VBox>
+    </VBox>
+    <VBox styleClass="card, details" minWidth="0" GridPane.columnIndex="2">
+        <Label text="%overview.group.storage" styleClass="section"/>
+        <VBox><Label text="%overview.worlds" styleClass="caption"/><Label fx:id="worldsSize" styleClass="detail-value"/></VBox>
+        <VBox><Label text="%overview.backups" styleClass="caption"/><Label fx:id="backupsSize" styleClass="detail-value"/></VBox>
+        <VBox><Label text="%overview.total" styleClass="caption"/><Label fx:id="totalSize" styleClass="detail-value"/></VBox>
+        <VBox><Label text="%overview.free" styleClass="caption"/><Label fx:id="freeSpace" styleClass="detail-value"/></VBox>
+    </VBox>
+    <VBox styleClass="card, details" minWidth="0" GridPane.columnIndex="3">
+        <Label text="%overview.group.backups" styleClass="section"/>
+        <VBox><Label text="%overview.last-backup" styleClass="caption"/><Label fx:id="lastBackup" styleClass="detail-value"/></VBox>
+        <VBox><Label text="%overview.backup-result" styleClass="caption"/><Label fx:id="backupResult" styleClass="detail-value"/></VBox>
+        <VBox><Label text="%overview.next-backup" styleClass="caption"/><Label fx:id="nextBackup" styleClass="detail-value"/></VBox>
+    </VBox>
+</GridPane>

@@ -150,6 +150,22 @@ way. Only physical adapters count, because the traffic of virtual ones also pass
 has more measurements than a chart has pixels, so `ChartLines` combines those that are close and keeps the highest one.
 Charts are only updated while the dashboard is visible.
 
+**Details on the dashboard.** `DetailsController` shows the groups of `details.fxml`, which is a part of `overview.fxml`.
+What comes from files is read by `LatestValue` in the background: when the dashboard opens, after the server was busy, and
+one minute after the previous reading has ended. It stops while the dashboard is hidden or the server is busy, because
+Windows cannot delete files and folders that are being read. For the same reason, `FileTree.size` keeps only one folder
+open at a time.
+
+- `StorageUse` measures a server without following links. The size of a world that is a link is unknown, not zero.
+- `ServerSoftware` adds the servers with plugins to what `ServerSetup.detectCertain` knows. To support another one based
+  on Paper, add the name that its file has in `META-INF/versions.list`.
+- `JavaVersion` reads the file `release` of a Java installation. It does not run the program, because opening the
+  dashboard must not start anything.
+- `ServerProcess` counts crashes and restarts only in memory.
+
+Ticks per second (TPS) and the time per tick (MSPT) are missing on purpose. Only commands such as `tps` or `tick query`
+tell them, and servers write each answer to the console and to `logs/latest.log`. Asking regularly would fill both.
+
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
 **Server sources.** Each service that provides servers has its own class, which implements `ServerSource`:

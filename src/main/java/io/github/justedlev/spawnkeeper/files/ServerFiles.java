@@ -83,17 +83,14 @@ public final class ServerFiles {
             }
         }
         boolean used = Files.isRegularFile(ServerLayout.properties(folder));
-        String world = ServerLayout.worldName(folder);
-        Set<String> worldNames = Set.of(world, world + "_nether", world + "_the_end");
+        Set<String> worldNames = ServerLayout.worldNames(folder);
 
         List<Path> worlds = new ArrayList<>();
         List<Path> others = new ArrayList<>();
         List<Path> kept = new ArrayList<>();
         for (Path entry : FileTree.children(folder)) {
             String name = entry.getFileName().toString();
-            // Servers with plugins can have more worlds than the ones named in server.properties.
-            if (used && (worldNames.contains(name)
-                    || FileTree.isRealDirectory(entry) && Files.exists(entry.resolve("level.dat")))) {
+            if (used && ServerLayout.isWorld(entry, worldNames)) {
                 checkUnused(entry);
                 worlds.add(entry);
             } else if (used && name.equals(Backups.DIRECTORY)) {

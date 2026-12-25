@@ -1167,6 +1167,52 @@ class InterfaceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "ru"})
+    void dashboardShowsDetails(String language) throws Exception {
+        Texts texts = new Texts(language);
+        String unknown = "\u2013";
+        try (TestWindow window = open(language, "First", "Second")) {
+            Path directory = servers.resolve("First");
+            Files.write(Files.createDirectories(directory.resolve("world")).resolve("level.dat"),
+                    new byte[3 * 1024 * 1024]);
+            window.click("dashboardButton");
+            // Known without a running server.
+            window.awaitText("worldsSize", texts.get("unit.mb", language.equals("ru") ? "3,0" : "3.0"));
+            window.awaitText("backupsSize", texts.get("unit.mb", language.equals("ru") ? "0,0" : "0.0"));
+            for (String size : List.of("totalSize", "freeSpace")) {
+                window.await(size, Label.class, label -> !label.getText().equals(unknown));
+            }
+            window.await("javaVersion", Label.class, label -> Runtime.version().toString().startsWith(label.getText()));
+            // The type of the test server is not known, and nothing has happened yet.
+            for (String value : List.of("serverType", "minecraftVersion", "lastStart", "crashes", "automaticRestarts",
+                    "lastBackup", "backupResult")) {
+                window.awaitText(value, unknown);
+            }
+            window.awaitText("nextBackup", texts.get("overview.backup.next.off"));
+
+            window.fireMenuItem("backUp");
+            window.await("backups", ListView.class, list -> !list.getItems().isEmpty());
+            window.click("startButton");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            window.type("command", "crash");
+            window.click("sendButton");
+            window.awaitText("stateLabel", texts.get("state.CRASHED"));
+            window.click("dashboardButton");
+            window.awaitText("backupResult", texts.get("overview.backup.successful"));
+            window.awaitText("crashes", "1");
+            window.awaitText("automaticRestarts", "0");
+            for (String time : List.of("lastStart", "lastBackup")) {
+                window.await(time, Label.class, label -> !label.getText().equals(unknown));
+            }
+
+            window.selectServer("Second");
+            for (String value : List.of("worldsSize", "lastStart", "crashes", "lastBackup")) {
+                window.awaitText(value, unknown);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
     void copiesAddress(String language) throws Exception {
         Texts texts = new Texts(language);
         String previous = TestWindow.onInterface(() -> Clipboard.getSystemClipboard().getString());

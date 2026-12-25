@@ -113,7 +113,7 @@ public final class ServerSetup {
         return version.isEmpty() ? "" : new ObjectMapper().readTree(version.get()).path("id").asText();
     }
 
-    private static Properties load(byte[] content) throws IOException {
+    static Properties load(byte[] content) throws IOException {
         Properties properties = new Properties();
         properties.load(new ByteArrayInputStream(content));
         return properties;
