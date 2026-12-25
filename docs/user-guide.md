@@ -65,6 +65,8 @@ and then only **Launch settings** counts. If an option is in both places, **Laun
 
 ## Start and stop
 
+The buttons next to the server name show only icons. Point to a button to see its name.
+
 - **Start** asks you to accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) the first time.
 - **Stop** lets the server save the world and close.
 - **Force stop** appears while the server is stopping. Use it only if the server hangs: world changes since the last

@@ -110,10 +110,10 @@
                         <Label fx:id="serverName" styleClass="title" minWidth="0"/>
                         <Label fx:id="stateLabel" styleClass="pill" minWidth="-Infinity"/>
                     </HBox>
-                    <MFXButton fx:id="startButton" text="%action.start" onAction="#start" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-play" size="14"/></graphic></MFXButton>
-                    <MFXButton fx:id="stopButton" text="%action.stop" onAction="#stop" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-stop" size="14"/></graphic></MFXButton>
-                    <MFXButton fx:id="restartButton" text="%action.restart" onAction="#restart" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-rotate-right" size="14"/></graphic></MFXButton>
-                    <MFXButton fx:id="killButton" text="%action.kill" onAction="#kill" minWidth="-Infinity" styleClass="button, mfx-button, danger"><graphic><MFXFontIcon description="fas-power-off" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="startButton" text="" accessibleText="%action.start" onAction="#start" minWidth="-Infinity" styleClass="button, mfx-button, primary"><tooltip><Tooltip text="%action.start"/></tooltip><graphic><MFXFontIcon description="fas-play" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="stopButton" text="" accessibleText="%action.stop" onAction="#stop" minWidth="-Infinity"><tooltip><Tooltip text="%action.stop"/></tooltip><graphic><MFXFontIcon description="fas-stop" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="restartButton" text="" accessibleText="%action.restart" onAction="#restart" minWidth="-Infinity"><tooltip><Tooltip text="%action.restart"/></tooltip><graphic><MFXFontIcon description="fas-rotate-right" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="killButton" text="" accessibleText="%action.kill" onAction="#kill" minWidth="-Infinity" styleClass="button, mfx-button, danger"><tooltip><Tooltip text="%action.kill"/></tooltip><graphic><MFXFontIcon description="fas-power-off" size="14"/></graphic></MFXButton>
                     <MFXButton text="" accessibleText="%action.folder" onAction="#openFolder" minWidth="-Infinity"><tooltip><Tooltip text="%action.folder"/></tooltip><graphic><MFXFontIcon description="fas-folder-open" size="14"/></graphic></MFXButton>
                 </HBox>
                 <HBox styleClass="stats" spacing="12">
