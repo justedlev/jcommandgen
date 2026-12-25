@@ -113,11 +113,11 @@ public final class ClientSync {
         }
         clientMods.stream().filter(mod -> mod.isKnown() && mod.version().fits(target))
                 .forEach(mod -> settled.add(mod.version().projectId()));
-        addDependencies(drafts, settled, lookup);
+        addDependencies(drafts, settled, target, lookup);
         requireDependencies(drafts);
 
         List<Item> items = new ArrayList<>();
-        drafts.forEach((key, draft) -> items.add(item(key, draft, clientMods)));
+        drafts.forEach((key, draft) -> items.add(item(key, draft, clientMods, target)));
         addWarnings(items, clientMods, target, lookup);
         if (!Files.isDirectory(folder)) {
             lookup.notice("catalog.sync.no-folder");
@@ -137,7 +137,8 @@ public final class ClientSync {
     }
 
     /** Adds mods that are needed only in the game, so the server does not have them. */
-    private void addDependencies(Map<String, Draft> drafts, Set<String> settled, ModLookup lookup)
+    private void addDependencies(Map<String, Draft> drafts, Set<String> settled, ModTarget target,
+                                 ModLookup lookup)
             throws IOException, InterruptedException, UserException {
         Deque<Draft> open = new ArrayDeque<>(drafts.values());
         while (!open.isEmpty()) {
@@ -152,10 +153,17 @@ public final class ClientSync {
                     continue;
                 }
                 String project = known.get();
-                if (drafts.containsKey(project)) {
-                    draft.requires.add(project);
-                } else if (!settled.contains(project)) {
-                    Optional<ModVersion> added = lookup.candidates(project, dependency).stream()
+                Optional<String> chosen = drafts.keySet().stream().filter(key -> key.equals(project)
+                        || QuiltLibraries.replaces(target, key, project)).findFirst();
+                if (chosen.isPresent()) {
+                    draft.requires.add(chosen.get());
+                } else if (settled.stream().noneMatch(id -> id.equals(project)
+                        || QuiltLibraries.replaces(target, id, project))) {
+                    // The library of Quilt cannot be next to the one of Fabric that the server uses.
+                    boolean excluded = drafts.keySet().stream()
+                            .anyMatch(key -> QuiltLibraries.exclude(target, key, project));
+                    Optional<ModVersion> added = excluded ? Optional.empty()
+                            : lookup.candidates(project, dependency).stream()
                             .filter(version -> version.side().clientNeed() != ClientNeed.NONE).findFirst();
                     if (added.isEmpty()) {
                         lookup.notice("catalog.sync.dependency", draft.title, lookup.title(project));
@@ -185,12 +193,13 @@ public final class ClientSync {
         }
     }
 
-    private static Item item(String key, Draft draft, List<InstalledMod> clientMods) {
+    private static Item item(String key, Draft draft, List<InstalledMod> clientMods, ModTarget target) {
         String checksum = draft.source != null ? draft.source.sha512() : draft.version.file().sha512();
         String name = draft.source != null ? draft.source.fileName() : draft.version.file().name();
         boolean present = clientMods.stream().anyMatch(mod -> mod.entry().sha512().equals(checksum));
         List<InstalledMod> replaced = present ? List.of() : clientMods.stream()
-                .filter(mod -> draft.version != null && mod.isProject(draft.version.projectId())
+                .filter(mod -> draft.version != null && mod.isKnown() && (mod.isProject(draft.version.projectId())
+                        || QuiltLibraries.exclude(target, mod.version().projectId(), draft.version.projectId()))
                         || mod.entry().fileName().equalsIgnoreCase(name)).toList();
         State state = present ? State.PRESENT : replaced.isEmpty() ? State.NEW : State.CONFLICT;
         return new Item(key, draft.title, draft.source, draft.version, draft.need, state, replaced,

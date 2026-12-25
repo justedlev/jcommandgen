@@ -377,6 +377,14 @@ which reads only the chosen server file and what it starts, and fails if they ar
 guesses from other files in the folder, which is only good enough for warnings. To support another loader, `ServerSetup`
 must recognize it, and `ModTarget.SUPPORTED` must contain it. Its name in `Loader` must be the one that Modrinth uses.
 
+**Quilt** also loads mods for Fabric. `ModTarget.loaderIds` therefore has two loaders for it, and versions made for
+Quilt come first. An installed version for Quilt is only updated to another one for Quilt. Quilted Fabric API contains
+Fabric API under the same id, and the loader refuses to start if both files are there. It also has no version for
+Minecraft 26.1 and later. So the planner installs the library that a mod names, unless the server has the one of Quilt
+already, and replaces the one of Fabric if a mod needs the one of Quilt. `QuiltLibraries` contains these pairs. Quilt
+starts the official server from `server.jar` or the file named in `quilt-server-launcher.properties`, so `ServerSetup`
+reads the Minecraft version there.
+
 `ModCatalog` is the only class that talks to Modrinth. It treats the answers as untrusted: it checks ids, accepts files
 only from Modrinth's own file server and with a SHA-512 checksum, and checks again that a version fits the server.
 `InstallPlanner` adds dependencies without changing anything, so the interface can show the plan first. `ServerMods`

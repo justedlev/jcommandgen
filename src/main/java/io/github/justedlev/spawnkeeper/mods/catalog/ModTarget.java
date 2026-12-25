@@ -7,6 +7,7 @@ import io.github.justedlev.spawnkeeper.mods.local.Loader;
 import io.github.justedlev.spawnkeeper.mods.local.ServerSetup;
 
 import java.nio.file.Files;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -14,7 +15,7 @@ import java.util.regex.Pattern;
 /** The server that mods must fit. */
 public record ModTarget(Loader loader, String gameVersion) {
 
-    private static final Set<Loader> SUPPORTED = Set.of(Loader.FABRIC, Loader.FORGE, Loader.NEOFORGE);
+    private static final Set<Loader> SUPPORTED = Set.of(Loader.FABRIC, Loader.QUILT, Loader.FORGE, Loader.NEOFORGE);
 
     private static final Pattern VERSION = Pattern.compile("[\\w.+-][\\w.+ -]{0,63}");
 
@@ -33,8 +34,12 @@ public record ModTarget(Loader loader, String gameVersion) {
         return new ModTarget(setup.loader(), setup.minecraftVersion());
     }
 
-    /** The name of the loader on Modrinth. */
-    String loaderId() {
+    /** The names on Modrinth of the loaders whose mods the server can load, the preferred one first. */
+    List<String> loaderIds() {
+        return loader == Loader.QUILT ? List.of(id(Loader.QUILT), id(Loader.FABRIC)) : List.of(id(loader));
+    }
+
+    private static String id(Loader loader) {
         return loader.name().toLowerCase(Locale.ROOT);
     }
 

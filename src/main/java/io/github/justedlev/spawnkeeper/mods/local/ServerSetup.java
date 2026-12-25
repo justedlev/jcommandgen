@@ -80,7 +80,10 @@ public final class ServerSetup {
             }
             String mainClass = Archives.manifestValue(jar, Attributes.Name.MAIN_CLASS);
             if (mainClass.startsWith("net.fabricmc.loader.")) {
-                return new GameSetup(Loader.FABRIC, fabricGameVersion(profile.directoryPath()));
+                return new GameSetup(Loader.FABRIC, startedGameVersion(profile, "fabric-server-launcher.properties"));
+            }
+            if (mainClass.startsWith("org.quiltmc.loader.")) {
+                return new GameSetup(Loader.QUILT, startedGameVersion(profile, "quilt-server-launcher.properties"));
             }
             return new GameSetup(mainClass.startsWith("net.minecraft.") ? Loader.NONE : Loader.UNKNOWN,
                     gameVersion(jar));
@@ -89,9 +92,14 @@ public final class ServerSetup {
         }
     }
 
-    /** The Fabric installer can also create a server that starts the official one from another file. */
-    private static String fabricGameVersion(Path directory) {
-        Path settings = directory.resolve("fabric-server-launcher.properties");
+    /**
+     * The installers of Fabric and Quilt create a server that starts the official one from another file.
+     *
+     * @param settingsName the file that can name the official server. The loader creates it on the first start.
+     */
+    private static String startedGameVersion(ServerProfile profile, String settingsName) {
+        Path directory = profile.directoryPath();
+        Path settings = directory.resolve(settingsName);
         try {
             String name = "server.jar";
             if (Files.isRegularFile(settings)) {

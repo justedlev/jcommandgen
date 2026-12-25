@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -102,6 +103,115 @@ class ServerModsTest {
         String facets = modrinth.searches.get(0).get("facets");
         assertTrue(facets.contains("[\"categories:" + loader.name().toLowerCase(Locale.ROOT) + "\"]"), facets);
         assertTrue(facets.contains("[\"versions:1.21.1\"]"), facets);
+    }
+
+    @Test
+    void searchesForModsOfQuiltAndFabric() throws Exception {
+        modrinth.version("a1", "A");
+        service.catalog().search(new ModTarget(Loader.QUILT, "1.21.1"), "");
+        String facets = modrinth.searches.get(0).get("facets");
+        assertTrue(facets.contains("[\"categories:quilt\",\"categories:fabric\"]"), facets);
+    }
+
+    @Test
+    void prefersReleasesForQuilt() throws Exception {
+        useQuilt("1.21.1");
+        modrinth.version("a1", "A").with("loaders", List.of("quilt"));
+        modrinth.version("a2", "A").with("loaders", List.of("fabric", "quilt")).needs("required", "B", null);
+        modrinth.version("a3", "A");
+        modrinth.version("b1", "B").with("loaders", List.of("quilt")).with("version_type", "beta");
+        modrinth.version("b2", "B");
+        modrinth.version("b3", "B").with("loaders", List.of("forge"));
+        modrinth.version("c1", "C").with("loaders", List.of("neoforge"));
+
+        InstallPlan plan = install("A");
+        assertEquals(List.of("a2", "b2"), ids(plan));
+        service.apply(server, plan, value -> { });
+        assertEquals(List.of("A-a2.jar", "B-b2.jar"), ModFolderTest.names(mods));
+        UserException missing = assertThrows(UserException.class, () -> install("C"));
+        assertEquals(List.of("Mod C", "Quilt", "1.21.1"), List.of(missing.arguments()));
+    }
+
+    @Test
+    void updatesModsOfQuilt() throws Exception {
+        useQuilt("1.21.1");
+        put("a1", modrinth.version("a1", "A").with("loaders", List.of("quilt")).content);
+        modrinth.version("a2", "A");
+        modrinth.version("b0", "B").with("loaders", List.of("quilt"));
+        put("b1", modrinth.version("b1", "B").content);
+        modrinth.version("b2", "B");
+        put("c1", modrinth.version("c1", "C").content);
+        modrinth.version("c2", "C").with("loaders", List.of("quilt"));
+        modrinth.version("c3", "C");
+        put("d1", modrinth.version("d1", "D").content);
+        modrinth.version("d2", "D").with("loaders", List.of("quilt")).with("version_type", "beta");
+
+        // A stays with the version for Quilt. The one of B is older than the installed file, and the one of D a beta.
+        assertEquals(Set.of("b2", "c2"), updates());
+        modrinth.version("a3", "A").with("loaders", List.of("quilt"));
+        assertEquals(Set.of("a3", "b2", "c2"), updates());
+    }
+
+    @Test
+    void replacesModsOfQuiltThatDoNotFitServer() throws Exception {
+        useQuilt("1.21.1");
+        put("a1", modrinth.version("a1", "A").with("loaders", List.of("quilt"))
+                .with("game_versions", List.of("1.20.1")).content);
+        modrinth.version("a2", "A");
+        assertEquals(Set.of("a2"), updates());
+    }
+
+    @ParameterizedTest
+    @CsvSource({QuiltLibraries.FABRIC_API + ", " + QuiltLibraries.QUILTED_FABRIC_API,
+            QuiltLibraries.FABRIC_KOTLIN + ", " + QuiltLibraries.QUILT_KOTLIN})
+    void neverInstallsLibraryOfFabricAndQuiltTogether(String fabric, String quilt) throws Exception {
+        useQuilt("1.21.1");
+        modrinth.version("f1", fabric);
+        modrinth.version("q1", quilt).with("loaders", List.of("quilt"));
+        modrinth.version("a1", "A").needs("required", fabric, null);
+        modrinth.version("b1", "B").with("loaders", List.of("quilt")).needs("required", quilt, null);
+        modrinth.version("c1", "C").needs("required", fabric, null);
+
+        assertEquals(List.of("a1", "f1"), ids(install("A")));
+        assertEquals(List.of("a1", "b1", "q1"), ids(install("A", "B")));
+        assertEquals(List.of("b1", "a1", "q1"), ids(install("B", "A")));
+        assertProblem("error.catalog.incompatible", () -> install(fabric, quilt));
+        assertProblem("error.catalog.incompatible", () -> install(fabric, "B"));
+
+        service.apply(server, install("A"), value -> { });
+        InstallPlan plan = install("B");
+        assertEquals(List.of("b1", "q1"), ids(plan));
+        assertEquals(List.of("Mod " + fabric),
+                plan.changes().get(1).replaced().stream().map(InstalledMod::title).toList());
+        service.apply(server, plan, value -> { });
+        assertEquals(Stream.of("A-a1.jar", "B-b1.jar", quilt + "-q1.jar").sorted().toList(),
+                ModFolderTest.names(mods).stream().sorted().toList());
+
+        assertEquals(List.of("c1"), ids(install("C")));
+        assertProblem("error.catalog.incompatible", () -> install(fabric));
+        Overview overview = service.load(server);
+        InstalledMod library = overview.mods().stream().filter(mod -> mod.isProject(quilt)).findFirst().orElseThrow();
+        assertEquals(List.of("Mod A", "Mod B"), ServerMods.dependents(overview, library).stream()
+                .map(InstalledMod::title).toList());
+    }
+
+    @Test
+    void replacesLibraryOfQuiltForOtherMinecraftVersion() throws Exception {
+        useQuilt("1.21.1");
+        put("q1", modrinth.version("q1", QuiltLibraries.QUILTED_FABRIC_API).with("loaders", List.of("quilt"))
+                .with("game_versions", List.of("1.20.1")).content);
+        modrinth.version("f1", QuiltLibraries.FABRIC_API);
+        modrinth.version("a1", "A").needs("required", QuiltLibraries.FABRIC_API, null);
+        service.apply(server, install("A"), value -> { });
+        assertEquals(List.of("A-a1.jar", QuiltLibraries.FABRIC_API + "-f1.jar"), ModFolderTest.names(mods));
+    }
+
+    /** Only Quilt has this rule. */
+    @Test
+    void keepsLibrariesOfOtherLoaders() throws Exception {
+        modrinth.version("f1", QuiltLibraries.FABRIC_API);
+        modrinth.version("q1", QuiltLibraries.QUILTED_FABRIC_API);
+        assertEquals(List.of("f1", "q1"), ids(install(QuiltLibraries.FABRIC_API, QuiltLibraries.QUILTED_FABRIC_API)));
     }
 
     @ParameterizedTest
@@ -270,6 +380,19 @@ class ServerModsTest {
     private void useForge(String version) throws Exception {
         Path script = ModTargetTest.forge(directory.resolve("server"), version);
         manager.update(server, ServerProfile.create("Test", script));
+    }
+
+    private void useQuilt(String version) throws Exception {
+        Path launcher = ModTargetTest.quilt(directory.resolve("server"), version);
+        manager.update(server, ServerProfile.create("Test", launcher));
+    }
+
+    private static List<String> ids(InstallPlan plan) {
+        return plan.changes().stream().map(change -> change.version().id()).toList();
+    }
+
+    private Set<String> updates() throws Exception {
+        return service.load(server).updates().values().stream().map(ModVersion::id).collect(Collectors.toSet());
     }
 
     private InstallPlan install(String... projects) throws Exception {
