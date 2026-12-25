@@ -123,12 +123,23 @@ a running server fails instead of being incomplete.
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
-**Resource usage.** `UsageMonitor` measures the selected server regularly, by default once a second, on its own thread,
-and the window only reads the last result. `UsageReader` gets the counters from [OSHI](https://github.com/oshi/oshi), and
+**Dashboard and tabs.** The dashboard, `overview.fxml`, and the tabs are in the same place, and only one of them is
+visible. A tab stays selected while the dashboard hides it, so `MainController` opens tabs with `openTab` and checks them
+with `isOpen` instead of using the selection of the `TabPane` directly.
+
+**Resource usage.** `UsageMonitor` measures all running servers regularly, by default once a second, on its own thread,
+so the charts have no gaps after switching to another server. The results are in the `UsageHistory` of each server, which
+keeps one hour in memory, and the window only reads them. The monitor belongs to `SpawnkeeperApplication`, not to the
+window, so the history survives a change of the language. `UsageReader` gets the counters from
+[OSHI](https://github.com/oshi/oshi), and
 `UsageSample` calculates usage from two samples. Java can read the processor time of another process but not its memory,
 and on Windows that needs native code, so a library is simpler than code for each system. Neither system has a simple
 counter for the network traffic of one process, so the traffic is that of the whole computer and must be labeled that
 way. Only physical adapters count, because the traffic of virtual ones also passes a physical one.
+
+**Charts.** `UsageChart` draws its own lines, because the charts of JavaFX create several objects for each value. An hour
+has more measurements than a chart has pixels, so `ChartLines` combines those that are close and keeps the highest one.
+Charts are only updated while the dashboard is visible.
 
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
@@ -291,9 +302,9 @@ process, and `VersionCatalogTest` uses a local web server.
 
 ### Interface tests
 
-`InterfaceTest` starts the real application with its data in a temporary home folder. It opens every tab in English and
-Russian, selects a server, saves settings, and starts and stops a server. It does not check how the window looks or most
-dialogs, so check changes to those by hand in both languages.
+`InterfaceTest` starts the real application with its data in a temporary home folder. It opens the dashboard and
+every tab in English and Russian, selects a server, saves settings, and starts and stops a server. It does not check how
+the window looks or most dialogs, so check changes to those by hand in both languages.
 
 The tests open windows for a few seconds. On Linux, they need a display:
 

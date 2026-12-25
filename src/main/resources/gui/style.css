@@ -32,7 +32,7 @@
 .sidebar { -fx-background-color: #11140f; -fx-padding: 12 16 16 16; -fx-spacing: 10; }
 .brand { -fx-padding: 0 0 14 4; }
 .header { -fx-padding: 20 24 16 24; }
-.stats { -fx-padding: 0 24 14 24; }
+.dashboard { -fx-padding: 0 24 20 24; -fx-spacing: 12; }
 .page { -fx-padding: 16 24 20 24; }
 .card { -fx-background-color: -sk-surface; -fx-background-radius: 14; -fx-padding: 16; }
 .rows { -fx-spacing: 14; -fx-padding: 0 14 0 0; }
@@ -130,6 +130,25 @@
     -thumb-color: #465040;
     -thumb-hover-color: #65715c;
 }
+
+/* Charts */
+.usage-chart { -fx-min-height: 130; -fx-pref-height: 130; }
+.usage-chart .chart-grid { -fx-stroke: -sk-line; -fx-stroke-width: 1; }
+.usage-chart .chart-limit { -fx-stroke: -sk-muted; -fx-stroke-width: 1.5; -fx-stroke-dash-array: 6 4; }
+.usage-chart .chart-line { -fx-fill: null; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.series-0 { -fx-stroke: -sk-grass; }
+.series-1 { -fx-stroke: #3987e5; }
+.usage-chart .chart-cursor { -fx-stroke: -sk-muted; -fx-stroke-width: 1; }
+.usage-chart .chart-tip { -fx-background-color: -sk-raised; -fx-background-radius: 7; -fx-font-size: 11px; -fx-padding: 4 8 4 8; }
+.chart-key { -fx-stroke-width: 2; -fx-stroke-line-cap: round; }
+
+/* The dashboard and the tabs */
+.switch { -fx-background-color: -sk-surface; -fx-background-radius: 10; }
+.switch .radio-button { -fx-background-color: transparent; -fx-background-radius: 10; -fx-border-color: transparent; -fx-border-radius: 10; -fx-label-padding: 0; -fx-padding: 8 14 8 14; -fx-text-fill: -sk-muted; }
+.switch .radio-button:hover { -fx-text-fill: -sk-text; }
+.switch .radio-button:selected { -fx-background-color: -sk-raised; -fx-text-fill: -sk-text; }
+.switch .radio-button:focused { -fx-border-color: -sk-grass; }
+.switch .radio-button > .radio, .switch .radio-button > .radio > .dot { -fx-background-color: transparent; -fx-padding: 0; }
 
 /* Standard JavaFX controls */
 .app-menu { -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 10; -fx-border-color: transparent; -fx-border-radius: 10; -fx-padding: 0; }

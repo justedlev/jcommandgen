@@ -3,6 +3,7 @@ package io.github.justedlev.spawnkeeper.ui;
 import io.github.justedlev.spawnkeeper.SpawnkeeperApplication;
 import io.github.justedlev.spawnkeeper.server.Server;
 import javafx.application.Platform;
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
@@ -14,6 +15,8 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
@@ -145,6 +148,15 @@ final class TestWindow implements AutoCloseable {
         read("tabs", TabPane.class, tabs -> {
             tabs.getSelectionModel().select(tabs.getTabs().stream()
                     .filter(tab -> id.equals(tab.getId())).findFirst().orElseThrow());
+            return null;
+        });
+    }
+
+    /** Presses a key together with Ctrl, as a user does while the window has the focus. */
+    void pressShortcut(KeyCode key) throws Exception {
+        onInterface(() -> {
+            Event.fireEvent(stage.getScene(),
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, false, true, false, false));
             return null;
         });
     }

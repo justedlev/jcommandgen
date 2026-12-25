@@ -16,6 +16,7 @@ public final class Server {
     private final ServerProcess process;
     private volatile ServerProfile profile;
     private final AutomaticBackups automaticBackups = new AutomaticBackups();
+    private final UsageHistory usage = new UsageHistory();
 
     Server(ServerProfile profile, Configuration configuration) {
         this.profile = profile;
