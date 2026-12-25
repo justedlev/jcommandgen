@@ -9,8 +9,10 @@ import spawnkeeper.model.ServerProfile;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -31,6 +33,7 @@ public final class AppStorage {
     /** Separate from the servers, so that an older version, which does not know these settings, keeps them. */
     private static final String BACKUPS = "backups.json";
     private static final String SETTINGS = "settings.json";
+    private static final String LOCK = "spawnkeeper.lock";
 
     /**
      * @param language  language tag, for example {@code en}
@@ -50,6 +53,8 @@ public final class AppStorage {
     private final Path serversDirectory;
     /** The folder of the portable version, or null if the application is installed. */
     private final Path portableRoot;
+    /** Kept for as long as this object exists, because an unreachable channel is closed and loses its lock. */
+    private FileChannel lockChannel;
 
     private AppStorage(Path directory, Path serversDirectory, Path portableRoot) {
         this.directory = directory;
@@ -95,6 +100,35 @@ public final class AppStorage {
             Files.delete(Files.createTempFile(directory, "check", ".tmp"));
         } catch (IOException e) {
             throw new UserException("error.portable.read-only", portableRoot);
+        }
+    }
+
+    /**
+     * Reserves the data for this copy of the application until its process ends. Call it once, before reading any data.
+     *
+     * <p>The operating system releases the lock, also after a crash. The file itself stays: if it were deleted, two
+     * copies could lock different files with the same name.
+     *
+     * @throws UserException if another copy uses the data, or if the lock file cannot be created
+     */
+    public void lock() throws UserException {
+        FileChannel channel;
+        try {
+            Files.createDirectories(directory);
+            channel = FileChannel.open(directory.resolve(LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        } catch (IOException e) {
+            throw new UserException("error.data.read-only", directory);
+        }
+        lockChannel = channel;
+        boolean locked;
+        try {
+            locked = channel.tryLock() != null;
+        } catch (IOException e) {
+            // Some network drives do not support locks. Refusing to start there would lock users out of their servers.
+            locked = true;
+        }
+        if (!locked) {
+            throw new UserException("error.already-open", directory);
         }
     }
 
