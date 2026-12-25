@@ -269,6 +269,11 @@ Linux. Use `UiContext.openDocument` only for web links, because on Windows JavaF
 user's changes, which are saved in `settings.json` by item `id`, so do not rename one. Each `id` needs a description:
 `shortcut.<id>` in the text files.
 
+**Console.** Each line is a cell of a `ListView`. Wrapped lines have different heights, which the list only estimates
+until it shows them, so its position is not exact. `ConsoleScroll` corrects it after the layouts that follow a change. It
+also remembers whether the console follows new lines. Call `beforeChange` before changing the lines or their heights, and
+do not read the scroll bar to find out whether the end is shown.
+
 **Checked settings.** `PropertyRules` contains the allowed ranges for known numbers in `server.properties`. The ranges
 follow the Minecraft server's own code. `PropertiesController` checks only the settings that the user changed.
 

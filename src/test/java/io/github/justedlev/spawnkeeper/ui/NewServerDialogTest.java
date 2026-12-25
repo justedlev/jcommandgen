@@ -108,7 +108,8 @@ class NewServerDialogTest {
             Themes themes = new Themes(Theme.DARK, new SimpleObjectProperty<>(ColorScheme.DARK), theme -> { });
             dialog = new NewServerDialog(new UiContext(configuration, null, servers,
                     new VersionCatalog(configuration), null, new Background(), texts, new Dialogs(null, texts, themes),
-                    address -> { }, language -> { }, Map.of(), shortcuts -> { }, themes, null));
+                    address -> { }, language -> { }, Map.of(), shortcuts -> { }, true, wrap -> { },
+                    themes, null));
             dialog.show();
             return null;
         });

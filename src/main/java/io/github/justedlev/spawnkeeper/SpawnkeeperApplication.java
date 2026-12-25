@@ -120,7 +120,7 @@ public class SpawnkeeperApplication extends Application {
     /** The language and the theme for errors that appear before the settings are loaded. */
     private AppStorage.Settings savedSettings() {
         return Try.of(storage::loadSettings).recover(IOException.class,
-                e -> new AppStorage.Settings("en", Map.of(), true, Theme.DARK)).get();
+                e -> new AppStorage.Settings("en", Map.of(), true, Theme.DARK, true)).get();
     }
 
     private Themes createThemes(Theme theme) {
@@ -136,7 +136,8 @@ public class SpawnkeeperApplication extends Application {
         UiContext context = new UiContext(configuration, manager, storage.serversDirectory(), catalog, mods,
                 background, texts, new Dialogs(stage, texts, themes),
                 uri -> getHostServices().showDocument(uri), this::changeLanguage, settings.shortcuts(),
-                shortcuts -> saveOrShowError(settings.withShortcuts(shortcuts)), themes, releaseNotice);
+                shortcuts -> saveOrShowError(settings.withShortcuts(shortcuts)), settings.wrapLines(),
+                wrap -> saveOrShowError(settings.withWrapLines(wrap)), themes, releaseNotice);
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/main.fxml"), texts.bundle());
         loader.setControllerFactory(type -> create(type, context));
         Parent root = loader.load();
