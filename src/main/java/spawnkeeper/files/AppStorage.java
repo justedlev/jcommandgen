@@ -77,6 +77,13 @@ public final class AppStorage {
         return serversDirectory;
     }
 
+    /** Folders that hold more than one server. Neither they nor the folders around them can be deleted as a server. */
+    public List<Path> protectedFolders() {
+        Path home = portableRoot == null ? directory.getParent() : Path.of(System.getProperty("user.home"));
+        return List.of(directory, serversDirectory, portableRoot == null ? home : portableRoot, home,
+                home.resolve("Desktop"), home.resolve("Documents"), home.resolve("Downloads"));
+    }
+
     /** Fails if the portable version is in a folder where it cannot save anything. */
     public void checkWritable() throws UserException {
         if (portableRoot == null) {

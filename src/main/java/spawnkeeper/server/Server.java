@@ -33,7 +33,7 @@ public final class Server {
         process.start(profile);
     }
 
-    /** Whether the world files are being backed up or restored. */
+    /** Whether the server's files are being backed up, restored, or deleted. */
     public boolean isBusy() {
         return process.isReserved();
     }

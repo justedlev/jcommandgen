@@ -34,7 +34,7 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 |---|---|
 | `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments |
 | `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
-| `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, and backups |
+| `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, backups, and deleting a server |
 | `spawnkeeper.download` | Mojang's version list and server downloads |
 | `spawnkeeper.mods.catalog` | Finding mods on Modrinth, installing them on a server, and copying them to a client |
 | `spawnkeeper.mods.local` | Reading mod files of clients and servers, and copying mods to a server |
@@ -105,6 +105,14 @@ because an older version would remove them there.
 **Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
 from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
 leave the server without its world.
+
+**Deleting a server.** `ServerFiles` deletes only names it knows, because an added server can be in a folder with other
+things. Add names there if servers begin to use new ones; anything unknown stays. Most names only count next to
+`server.properties`, which is therefore deleted last. `ServerManager` refuses folders that contain another server or
+that `AppStorage` protects, and checks everything again after the user has confirmed. The files do not go to the system
+trash: Java does not support it on Linux, and on Windows it silently deletes what does not fit there, so the application
+could not promise that a deletion can be undone. The deletion runs through `Background`, and the server is reserved
+meanwhile, as during a backup.
 
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.

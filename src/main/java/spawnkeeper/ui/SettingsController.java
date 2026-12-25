@@ -9,6 +9,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.stage.FileChooser;
 import spawnkeeper.UserException;
+import spawnkeeper.files.ServerFiles;
 import spawnkeeper.files.StartScript;
 import spawnkeeper.model.ServerProfile;
 import spawnkeeper.server.LaunchCommand;
@@ -17,13 +18,17 @@ import spawnkeeper.server.Server;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** Edits how a server is launched. */
 public class SettingsController {
 
     private static final long SYSTEM_RAM_MB = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean.class)
             .getTotalMemorySize() / (1024 * 1024);
+
+    private static final int LISTED_FILES = 10;
 
     private final UiContext context;
     private final Texts texts;
@@ -32,6 +37,7 @@ public class SettingsController {
     private Runnable onRemoved;
     private Server server;
     private boolean loading;
+    private boolean deleting;
 
     @FXML private MFXTextField name;
     @FXML private MFXTextField minRam;
@@ -176,6 +182,57 @@ public class SettingsController {
         } catch (UserException | IOException e) {
             context.dialogs().error(e);
         }
+    }
+
+    /** Deletes the server with its files. {@link MainController} notices when it has left the list. */
+    void delete() {
+        if (deleting) {
+            return;
+        }
+        deleting = true;
+        Server target = server;
+        context.background().run(() -> context.manager().inspectFiles(target), contents -> {
+            if (context.dialogs().confirmIrreversible(describe(target, contents), texts.get("delete.action"))) {
+                delete(target, contents);
+            } else {
+                deleting = false;
+            }
+        }, error -> {
+            deleting = false;
+            context.dialogs().error(error);
+        });
+    }
+
+    private void delete(Server target, ServerFiles.Contents contents) {
+        if (server == target) {
+            status.setText(texts.get("delete.running"));
+        }
+        context.background().run(() -> {
+            context.manager().delete(target, contents);
+            return null;
+        }, result -> deleting = false, error -> {
+            deleting = false;
+            if (server == target) {
+                status.setText("");
+            }
+            context.dialogs().error(error);
+        });
+    }
+
+    private String describe(Server target, ServerFiles.Contents contents) {
+        String question = texts.get("delete.confirm", target.profile().name(), contents.folder());
+        if (contents.kept().isEmpty()) {
+            return question + "\n\n" + texts.get("delete.confirm.all");
+        }
+        return question + "\n\n" + texts.get("delete.confirm.deleted", names(contents.deleted()))
+                + "\n\n" + texts.get("delete.confirm.kept", names(contents.kept()));
+    }
+
+    private String names(List<Path> files) {
+        String names = files.stream().limit(LISTED_FILES).map(file -> file.getFileName().toString())
+                .collect(Collectors.joining(", "));
+        int more = files.size() - LISTED_FILES;
+        return more > 0 ? texts.get("delete.more", names, more) : names;
     }
 
     private ServerProfile read() throws UserException {
