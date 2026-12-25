@@ -42,6 +42,10 @@ class ServerSoftwareTest {
                 "version.json", "{\"id\": \"1.21.8\"}")));
         assertEquals(new ServerSoftware("Fabric", "1.20.1"),
                 ServerSoftware.detect(ServerProfile.create("A", fabricServer(directory, "1.20.1"))));
+        write(directory.resolve("quilt/server.jar"), jar(Map.of("version.json", "{\"id\": \"1.20.1\"}")));
+        Path quilt = write(directory.resolve("quilt/quilt-server-launch.jar"), jar(Map.of("META-INF/MANIFEST.MF",
+                manifest("org.quiltmc.loader.impl.launch.server.QuiltServerLauncher"))));
+        assertEquals(new ServerSoftware("Quilt", "1.20.1"), ServerSoftware.detect(ServerProfile.create("A", quilt)));
         assertEquals(new ServerSoftware("Forge", "1.16.5"),
                 ServerSoftware.detect(ServerProfile.create("A", directory.resolve("forge-1.16.5-36.2.34.jar"))));
     }

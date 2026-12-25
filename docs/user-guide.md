@@ -371,17 +371,26 @@ backup is planned.
 ## Mods
 
 The **Mods** tab installs, updates, and removes mods from [Modrinth](https://modrinth.com). It works with Fabric,
-Forge, and NeoForge servers, both those that you create in Spawnkeeper and those that you add with **Add existing**.
-Quilt is not supported yet.
+Quilt, Forge, and NeoForge servers, both those that you create in Spawnkeeper and those that you add with **Add
+existing**.
+
+On a Quilt server, Spawnkeeper offers mods for Quilt and for Fabric, because Quilt can load both:
+
+- Most mods for Fabric work with Quilt, but not all. If the server does not start after you add one, remove it again.
+- If a mod has a release for Quilt, Spawnkeeper installs that one, even if there is a newer one only for Fabric.
+- Many mods need **Fabric API**, which also works with Quilt. For older versions of Minecraft, Quilt has a replacement,
+  **Quilted Fabric API**, and a few mods need exactly that one. The server does not start with both, so Spawnkeeper
+  never installs them together. If a mod needs the replacement, the plan shows that it replaces Fabric API. The same
+  applies to **Fabric Language Kotlin** and **Quilt Kotlin Libraries**.
 
 On a NeoForge server, Spawnkeeper only offers mods that their authors marked for NeoForge, not those for Forge. NeoForge
 for Minecraft 1.20.1 is different: it runs mods for Forge, so Spawnkeeper offers those. For test versions of NeoForge
 that are made for snapshots of Minecraft, it cannot determine the Minecraft version and does not install mods.
 
 Spawnkeeper reads the mod loader and the Minecraft version from the server file that is chosen in **Launch settings**.
-If it cannot determine them for certain, it says so and does not install anything. For Forge and NeoForge, the
-server file must be the one that the installer created: `run.sh` or `run.bat`, or for older versions of Forge the `.jar`
-file whose name starts with `forge-`.
+If it cannot determine them for certain, it says so and does not install anything. The server file must be the one that
+the installer created. For Quilt, this is `quilt-server-launch.jar`. For Forge and NeoForge, it is `run.sh` or
+`run.bat`, or for older versions of Forge the `.jar` file whose name starts with `forge-`.
 
 1. Stop the server and back up its world. Backups do not contain mods.
 2. Click **Add mods**, search, and select one or more mods. The list contains only mods that have a version for your
@@ -403,8 +412,8 @@ updated.
 
 To join a server with mods, your own game usually needs some of them too, in the same versions.
 
-1. Install the mod loader of the server, Fabric, Forge, or NeoForge, for the same Minecraft version in your launcher, and
-   close the game. Spawnkeeper does not do this for you and does not check it.
+1. Install the mod loader of the server, Fabric, Quilt, Forge, or NeoForge, for the same Minecraft version in your
+   launcher, and close the game. Spawnkeeper does not do this for you and does not check it.
 2. In the **Mods** tab, click **Copy to client** and choose the client. Spawnkeeper suggests clients with mods in the
    usual places. For others, click **Browse** and choose the game folder.
 3. Check the list. Nothing changes until you click **Apply**.
@@ -423,7 +432,7 @@ remove those that you have removed from the server.
 ## Add mods from your client
 
 If you already play with mods, Spawnkeeper can copy the ones that the server needs too. The server must have a mod
-loader, such as Fabric. An official Mojang server ignores mods.
+loader, such as Fabric. An official Mojang server ignores mods. A Quilt server can also use mods for Fabric.
 
 1. Stop the server, open the application menu, and choose **Server** > **Add mods from a client**.
 2. Choose the folder of your Minecraft client. Spawnkeeper suggests the usual places of the official launcher, Prism
