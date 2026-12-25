@@ -244,8 +244,8 @@ public final class ModCatalog {
     }
 
     /**
-     * Returns the primary file, or the first one if none is marked, as Modrinth recommends. Returns nothing if this file
-     * cannot be verified.
+     * Returns the primary file, or the first one if none is marked, as Modrinth recommends. Returns nothing if this
+     * file cannot be verified.
      */
     private Optional<ModVersion.File> file(JsonNode nodes) {
         JsonNode selected = nodes.valueStream().filter(node -> node.path("primary").asBoolean()).findFirst()

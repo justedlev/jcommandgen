@@ -43,6 +43,39 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
 and the texts are in `src/main/resources/i18n`.
 
+## Code style
+
+The code uses a functional style where it makes the code clearer, not everywhere.
+
+**Optional.** A method returns `Optional` if it may find nothing. Fields, parameters, and record components do not use
+it: they can be null, and their comment says so.
+
+**Streams.** They replace loops that only filter, map, or collect. Keep a loop if its body throws a checked exception,
+stops early to report a problem, or tracks several values. Close streams over files, such as those of `Files.list`.
+`Collectors.toMap` fails if a key appears twice, for example when a server has two copies of the same mod.
+
+**Lombok.** `@NoArgsConstructor(access = AccessLevel.PRIVATE)` is for classes with only static methods, and
+`@RequiredArgsConstructor` for constructors that only assign fields. `@Getter` creates accessors with names like those
+of records, such as `title()`, because of `lombok.config`. That file also forbids `@SneakyThrows`. Do not use
+`@UtilityClass`: Lombok advises against it, because it breaks static imports. Data classes are records. Lombok is only
+needed to compile, so it is not part of the application. On JDK 24 and later, it prints a warning about
+`sun.misc.Unsafe` during the build. IntelliJ IDEA supports it without a plugin, and other editors may need one.
+
+**Vavr.** It has one purpose: a default value for one type of exception.
+
+```java
+return Try.of(() -> ForgeFiles.memory(directory))
+        .recover(IOException.class, e -> new ForgeFiles.Memory(null, null)).get();
+```
+
+`get` throws every other exception again, as `catch (IOException e)` would. Do not use `getOrElse` or `toJavaOptional`,
+which hide all of them. `Try.withResources` closes what it opens. The compiler does not check the exceptions inside a
+`Try`, so use `try`/`catch` for several types, for several steps, and if the caller has to handle an error.
+
+**Exceptions to this style.** Saving, copying, deleting, backing up, and restoring files must stop at the first error or
+undo their work, so this code has plain loops and `try`/`catch`. The same applies to classes that several threads use,
+such as `ServerProcess`.
+
 ## Forge and NeoForge servers
 
 Since Minecraft 1.17, these servers start from argument files in `libraries`. The profile
