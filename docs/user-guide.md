@@ -48,7 +48,10 @@ it. If a world is being backed up or restored, Spawnkeeper finishes that before 
 Type a command and press Enter. A leading `/` is optional. Press the up and down arrow keys to repeat earlier commands.
 
 The console shows the last 5,000 lines. To copy some, select them and press Ctrl+C. The complete log is in the `logs`
-folder of the server.
+folder of the server, or in `server.log` for Minecraft 1.6 and earlier.
+
+Before Minecraft 1.6, a player whom you kick or ban stays in the list until the server stops or they join and leave
+again.
 
 Right-click a player to kick or ban them, or to make them an operator.
 
@@ -249,7 +252,8 @@ port in **World & rules**. Every server that runs at the same time needs its own
 firewall must allow it. Spawnkeeper does not set this up.
 
 **"The server did not confirm that the world was saved."** The server took longer than 60 seconds to save. Try again
-later, or stop the server and back it up then.
+later, or stop the server and back it up then. Servers older than Minecraft 1.5.2, and CraftBukkit for 1.6 and earlier,
+never confirm it reliably. Always stop them before a backup.
 
 **Spawnkeeper could not read its saved data.** One of the files in the `.spawnkeeper` folder, or in `data` for the
 portable version, is damaged. Move `servers.json`, `backups.json`, and `settings.json` out of that folder, start Spawnkeeper, and add

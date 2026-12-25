@@ -48,6 +48,13 @@ and the texts are in `src/main/resources/i18n`.
 lines appear in the log, such as `Done (4.1s)! For help`. `LogEvents` contains these patterns. They must not match chat
 messages, or players could fake them.
 
+Minecraft 1.6 and earlier use a different format, `2013-10-01 12:00:00 [INFO] `, and partly different messages. They do
+not log players who are kicked or banned before 1.6, so these stay in the list until they join and leave again.
+
+Before Minecraft 1.5.2, a server confirms a save while it may still be writing. CraftBukkit for 1.6 and earlier logs the
+same message, and nothing shows that its writing has ended. `LogEvents` ignores these confirmations, so a backup of such
+a running server fails instead of being incomplete.
+
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
