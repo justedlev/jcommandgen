@@ -116,6 +116,44 @@ class ServerDeletionTest {
         assertEquals(List.of("world"), names(manager.inspectFiles(add(folder)).kept()));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"minecraftforge/forge/1.21.1-52.1.22", "neoforged/neoforge/21.1.200"})
+    void deletesStartFilesOfForge(String version) throws Exception {
+        Path folder = createFiles("a");
+        write(folder.resolve("libraries/net/" + version + "/unix_args.txt"));
+        write(folder.resolve("forge-1.21.1-52.1.22-shim.jar"));
+        write(folder.resolve("user_jvm_args.txt"));
+        Files.writeString(folder.resolve("run.sh"),
+                "#!/usr/bin/env sh\njava @user_jvm_args.txt @libraries/net/" + version + "/unix_args.txt \"$@\"\n");
+        Files.writeString(folder.resolve("run.bat"),
+                "java @user_jvm_args.txt @libraries/net/" + version + "/win_args.txt %*\r\npause\r\n");
+        Server server = add(folder);
+        manager.delete(server, manager.inspectFiles(server));
+        assertFalse(Files.exists(folder));
+    }
+
+    @Test
+    void keepsOwnScriptsAndForgeInstaller() throws Exception {
+        Path folder = createFiles("a");
+        Files.writeString(folder.resolve("run.sh"), "java -jar server.jar\n");
+        write(folder.resolve("run.bat"));
+        write(folder.resolve("forge-1.21.1-52.1.22-installer.jar"));
+        Server server = add(folder);
+        manager.delete(server, manager.inspectFiles(server));
+        assertEquals(List.of("forge-1.21.1-52.1.22-installer.jar", "run.bat", "run.sh"), list(folder));
+    }
+
+    @Test
+    void doesNotGuessForgeFilesWithoutServerProperties() throws Exception {
+        Path folder = temporary.resolve("a");
+        write(folder.resolve("server.jar"));
+        write(folder.resolve("user_jvm_args.txt"));
+        write(folder.resolve("forge-1.21.1-52.1.22-shim.jar"));
+        Server server = add(folder);
+        manager.delete(server, manager.inspectFiles(server));
+        assertEquals(List.of("forge-1.21.1-52.1.22-shim.jar", "user_jvm_args.txt"), list(folder));
+    }
+
     @Test
     void refusesRunningServer() throws Exception {
         Path folder = Files.createDirectory(temporary.resolve("a"));

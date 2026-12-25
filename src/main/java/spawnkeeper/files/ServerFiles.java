@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
@@ -16,6 +17,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -37,7 +39,16 @@ public final class ServerFiles {
             "usernamecache.json", "ops.txt", "white-list.txt", "banned-players.txt", "banned-ips.txt",
             "server.log", "server-icon.png", "start.cmd", "start.sh", "fabric-server-launcher.properties",
             "bukkit.yml", "spigot.yml", "paper.yml", "purpur.yml", "commands.yml", "help.yml", "permissions.yml",
-            "wepif.yml", "version_history.json", ".console_history");
+            "wepif.yml", "version_history.json", ".console_history", "user_jvm_args.txt");
+
+    /** The small file with which current versions of Forge start. */
+    private static final Pattern FORGE_STARTER = Pattern.compile("forge-.+-shim\\.jar");
+
+    /** Forge and NeoForge create these, but users also give their own scripts such names. */
+    private static final Set<String> RUN_SCRIPTS = Set.of("run.sh", "run.bat");
+    private static final Pattern FORGE_ARGUMENTS =
+            Pattern.compile("@\"?libraries[/\\\\]net[/\\\\](?:minecraftforge|neoforged)[/\\\\]");
+    private static final int MAX_SCRIPT_SIZE = 64 * 1024;
 
     /** Files of the game itself, whose folder has the same names as a server but different worlds and mods. */
     private static final List<String> GAME = List.of("options.txt", "launcher_profiles.json");
@@ -93,7 +104,7 @@ public final class ServerFiles {
             } else if (used && name.equals(Backups.DIRECTORY)) {
                 others.add(0, entry);
             } else if (OWN.contains(name) || entry.getFileName().equals(Path.of(jarName))
-                    || used && COMMON.contains(name)) {
+                    || used && (COMMON.contains(name) || isForgeFile(entry, name))) {
                 others.add(entry);
             } else {
                 kept.add(entry);
@@ -104,6 +115,16 @@ public final class ServerFiles {
             throw new UserException("error.delete.nothing", folder);
         }
         return new Contents(folder, worlds, kept);
+    }
+
+    /** Scripts are recognized by their content, so this still works after a deletion that was not completed. */
+    private static boolean isForgeFile(Path file, String name) throws IOException {
+        if (!RUN_SCRIPTS.contains(name)) {
+            return FORGE_STARTER.matcher(name).matches();
+        }
+        // ISO 8859-1 accepts every byte, so the encoding of the script does not matter.
+        return Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) && Files.size(file) <= MAX_SCRIPT_SIZE
+                && FORGE_ARGUMENTS.matcher(Files.readString(file, StandardCharsets.ISO_8859_1)).find();
     }
 
     /** Deletes as much as possible, and fails if something is left that should have been deleted. */

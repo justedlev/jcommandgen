@@ -88,6 +88,8 @@ permanently: they do not go to the recycle bin or trash. Copy the backups you ne
 - **Other files stay.** Spawnkeeper deletes only what it recognizes as server files, such as worlds, plugins, mods, and
   logs. If the folder contains anything else, the confirmation lists what will be deleted and what will stay. If it
   does not, the folder is deleted too.
+- **Start scripts:** `run.sh` and `run.bat` are only deleted if they start Forge or NeoForge. Scripts you wrote yourself
+  and downloaded installers stay.
 - **Links are not followed.** A symbolic link in the folder is deleted, but not the files it points to.
 - **Some folders are refused:** a folder that contains another server from the list, that is itself a link, or that is
   also used for other things, such as your home folder, `Downloads`, a whole drive, or the folder of the game.
