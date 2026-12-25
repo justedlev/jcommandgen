@@ -13,9 +13,10 @@ import java.util.function.Consumer;
  *
  * @param serversDirectory where new servers are created by default
  * @param shortcuts        changed keyboard shortcuts by menu item
+ * @param releaseNotice    tells about a newer version of the application
  */
 public record UiContext(ServerManager manager, Path serversDirectory, VersionCatalog catalog, ServerMods mods,
                         Background background, Texts texts, Dialogs dialogs, Consumer<String> openDocument,
                         Consumer<String> changeLanguage, Map<String, String> shortcuts,
-                        Consumer<Map<String, String>> saveShortcuts) {
+                        Consumer<Map<String, String>> saveShortcuts, ReleaseNotice releaseNotice) {
 }

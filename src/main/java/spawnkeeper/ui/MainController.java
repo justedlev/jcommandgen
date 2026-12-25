@@ -5,8 +5,12 @@ import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -86,6 +90,8 @@ public class MainController {
     @FXML private MenuItem removeItem;
     @FXML private MenuItem deleteItem;
     @FXML private Menu languageMenu;
+    @FXML private CheckMenuItem checkReleasesItem;
+    @FXML private Hyperlink newVersionLink;
     @FXML private VBox emptyPane;
     @FXML private VBox serverPane;
     @FXML private Label serverName;
@@ -139,6 +145,7 @@ public class MainController {
         Texts.languages().forEach((code, name) -> addLanguage(code, name, languages));
         shortcuts = new Shortcuts(appMenu.getItems(), context.shortcuts());
 
+        showNewVersion();
         serverList.setCellFactory(list -> new ServerCell());
         serverList.getSelectionModel().selectedItemProperty().addListener((property, old, server) -> select(server));
         tabs.getSelectionModel().selectedItemProperty().addListener((property, old, tab) -> {
@@ -164,6 +171,16 @@ public class MainController {
         Platform.runLater(serverList::requestFocus);
         refresh.setCycleCount(Timeline.INDEFINITE);
         refresh.play();
+    }
+
+    private void showNewVersion() {
+        ReadOnlyStringProperty version = context.releaseNotice().newVersion();
+        newVersionLink.textProperty().bind(Bindings.createStringBinding(
+                () -> version.get() == null ? "" : texts.get("sidebar.new-version", version.get()), version));
+        newVersionLink.visibleProperty().bind(version.isNotNull());
+        newVersionLink.managedProperty().bind(newVersionLink.visibleProperty());
+        checkReleasesItem.setSelected(context.releaseNotice().isEnabled());
+        context.releaseNotice().start();
     }
 
     private void addLanguage(String code, String name, ToggleGroup group) {
@@ -375,6 +392,16 @@ public class MainController {
     @FXML
     void openReleases() {
         context.openDocument().accept(PROJECT + "/releases");
+    }
+
+    @FXML
+    void openNewVersion() {
+        context.openDocument().accept(PROJECT + "/releases/tag/v" + context.releaseNotice().newVersion().get());
+    }
+
+    @FXML
+    void changeReleaseCheck() {
+        context.releaseNotice().setEnabled(checkReleasesItem.isSelected());
     }
 
     @FXML

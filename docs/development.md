@@ -163,6 +163,11 @@ them. The server in the forms is `selected()`, not the selection in the list, wh
 **Third-party software.** Maven writes the runtime dependencies and their versions to `third-party.txt`. If you add a
 library from a new group, add its license to `ThirdParty` and `NOTICE`. `ThirdPartyTest` fails until you do.
 
+**New versions.** `ReleaseCheck`, in `spawnkeeper.download`, reads the list of releases from GitHub's public API. It
+does not use the address of the latest release, because that one ignores prereleases, and beta versions are prereleases.
+Only tags such as `v1.2.3` count. The request must not contain anything about the user or the computer. `ReleaseNotice`
+checks once per start and ignores errors. A build that is not packaged has no version and does not check.
+
 ## MaterialFX
 
 Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), with two exceptions to its usual setup:

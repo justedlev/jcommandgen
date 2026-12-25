@@ -2,6 +2,8 @@
 
 <?import io.github.palexdev.materialfx.controls.MFXButton?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import javafx.scene.control.CheckMenuItem?>
+<?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.Menu?>
@@ -75,6 +77,7 @@
                             <MenuItem id="openGuide" text="%help.guide" onAction="#openGuide"/>
                             <MenuItem id="showShortcuts" text="%help.shortcuts" accelerator="F1" onAction="#showShortcuts"/>
                             <MenuItem id="openReleases" text="%help.releases" onAction="#openReleases"/>
+                            <CheckMenuItem fx:id="checkReleasesItem" id="checkReleases" text="%help.check-releases" onAction="#changeReleaseCheck"/>
                             <MenuItem id="reportProblem" text="%help.report" onAction="#reportProblem"/>
                             <SeparatorMenuItem/>
                             <MenuItem id="showThirdParty" text="%help.third-party" onAction="#showThirdParty"/>
@@ -89,6 +92,7 @@
                 </VBox>
             </HBox>
             <ListView fx:id="serverList" VBox.vgrow="ALWAYS"/>
+            <Hyperlink fx:id="newVersionLink" onAction="#openNewVersion" maxWidth="Infinity" alignment="CENTER"/>
             <MFXButton text="%sidebar.create" onAction="#createServer" maxWidth="Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-plus" size="14"/></graphic></MFXButton>
             <MFXButton text="%sidebar.import" onAction="#importServer" maxWidth="Infinity"><graphic><MFXFontIcon description="fas-file-import" size="14"/></graphic></MFXButton>
         </VBox>
