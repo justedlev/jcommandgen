@@ -1,5 +1,6 @@
 package spawnkeeper.ui;
 
+import lombok.Getter;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppLog;
 
@@ -27,7 +28,9 @@ public final class Texts {
     private static final Pattern FILE = Pattern.compile("(?:.*/)?messages(?:_(\\w+))?\\.properties");
     private static final SortedMap<String, String> LANGUAGES = findLanguages();
 
+    @Getter
     private final String language;
+    @Getter
     private final ResourceBundle bundle;
 
     /** Uses the closest available language, or English if there is none. */
@@ -41,14 +44,6 @@ public final class Texts {
     /** The codes of the languages that have a text file, with their names in that language. */
     public static SortedMap<String, String> languages() {
         return LANGUAGES;
-    }
-
-    public String language() {
-        return language;
-    }
-
-    public ResourceBundle bundle() {
-        return bundle;
     }
 
     public String get(String key, Object... arguments) {

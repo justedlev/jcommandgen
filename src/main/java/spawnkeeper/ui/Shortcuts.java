@@ -1,5 +1,6 @@
 package spawnkeeper.ui;
 
+import io.vavr.control.Try;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.input.KeyCombination;
@@ -48,10 +49,10 @@ final class Shortcuts {
      */
     Optional<MenuItem> assign(String id, KeyCombination combination) {
         if (combination != null) {
-            for (MenuItem item : items.values()) {
-                if (!item.getId().equals(id) && combination.equals(item.getAccelerator())) {
-                    return Optional.of(item);
-                }
+            Optional<MenuItem> user = items.values().stream()
+                    .filter(item -> !item.getId().equals(id) && combination.equals(item.getAccelerator())).findFirst();
+            if (user.isPresent()) {
+                return user;
             }
         }
         KeyCombination standard = defaults.get(id);
@@ -115,11 +116,8 @@ final class Shortcuts {
 
     /** The saved file can be edited by hand, so a combination may be wrong. */
     private static Optional<KeyCombination> parse(String name) {
-        try {
-            return Optional.of(KeyCombination.valueOf(name));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
+        return Try.of(() -> Optional.of(KeyCombination.valueOf(name)))
+                .recover(IllegalArgumentException.class, e -> Optional.empty()).get();
     }
 
 }

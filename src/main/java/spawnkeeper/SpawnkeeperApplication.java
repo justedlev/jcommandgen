@@ -1,6 +1,7 @@
 package spawnkeeper;
 
 import io.github.palexdev.materialfx.controls.MFXButton;
+import io.vavr.control.Try;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -18,9 +19,9 @@ import spawnkeeper.files.AppLog;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.mods.catalog.ModCatalog;
 import spawnkeeper.mods.catalog.ServerMods;
-import spawnkeeper.server.ServerManager;
 import spawnkeeper.server.BackupScheduler;
 import spawnkeeper.server.Server;
+import spawnkeeper.server.ServerManager;
 import spawnkeeper.ui.Background;
 import spawnkeeper.ui.Dialogs;
 import spawnkeeper.ui.MainController;
@@ -105,11 +106,7 @@ public class SpawnkeeperApplication extends Application {
 
     /** The language for errors that appear before the settings are loaded. */
     private String savedLanguage() {
-        try {
-            return storage.loadSettings().language();
-        } catch (IOException e) {
-            return "en";
-        }
+        return Try.of(() -> storage.loadSettings().language()).recover(IOException.class, e -> "en").get();
     }
 
     private void show(String language) throws IOException {
