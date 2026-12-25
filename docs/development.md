@@ -50,8 +50,7 @@ messages, or players could fake them.
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
-**Slow work.** Downloads, backups, and opening folders run through `Background`, which returns results on the JavaFX
-thread.
+**Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
@@ -67,13 +66,13 @@ their technical message.
 **Files.** `SafeFiles` writes to a temporary file and then replaces the original, so an interrupted write does not
 damage it.
 
-**Opening folders.** `FolderOpener` starts the file manager: `explorer.exe` on Windows, and `xdg-open` or `gio` on
-Linux. Use `UiContext.openDocument` only for web links, because on Windows JavaFX opens every address in the browser.
-
 **Portable version.** The launcher of the portable version sets `spawnkeeper.portable` to the application folder.
 `AppStorage` then saves data there instead of the home folder, and saves paths inside that folder as relative paths. The
 rest of the application only sees absolute paths. To try it from source, add
 `-Dspawnkeeper.portable=/tmp/spawnkeeper-portable` to the `java` command.
+
+**Opening folders.** `FolderOpener` starts the file manager: `explorer.exe` on Windows, and `xdg-open` or `gio` on
+Linux. Use `UiContext.openDocument` only for web links, because on Windows JavaFX opens every address in the browser.
 
 **Shortcuts.** Menu items in `main.fxml` have an `id` and, if needed, a default `accelerator`. `Shortcuts` applies the
 user's changes, which are saved in `settings.json` by item `id`, so do not rename one. Each `id` needs a description:
