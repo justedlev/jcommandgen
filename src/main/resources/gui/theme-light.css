@@ -36,13 +36,12 @@
     -sk-danger-back: #f9dad5;
 
     /* Buttons */
-    -sk-button: #dbe3d3;
-    -sk-button-hover: #cdd8c3;
-    -sk-button-text: #1b2017;
-    -sk-button-outline: transparent;
-    -sk-primary: #35701a;
-    -sk-primary-hover: #2a5a14;
-    -sk-primary-text: #ffffff;
+    -sk-button: #e8e8e8;
+    -sk-button-text: #000000;
+    -sk-button-outline: #000000;
+    -sk-button-base: #000000;
+    -sk-primary: #86c84f;
+    -sk-danger-button: #f0897b;
 
     /* Charts */
     -sk-first-line: #35701a;

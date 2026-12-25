@@ -59,6 +59,8 @@ final class ThirdParty {
                     "third-party.included-font", List.of()),
             new Component("Comfortaa", FONT, "https://github.com/googlefonts/comfortaa",
                     "third-party.included-font", List.of()),
+            new Component("Button by Voxybuns", MIT, "https://uiverse.io/Voxybuns/lucky-fireant-71",
+                    "third-party.button", List.of()),
             new Component("Eclipse Temurin", GPL, "https://adoptium.net/", "third-party.java", List.of()));
 
     /**
