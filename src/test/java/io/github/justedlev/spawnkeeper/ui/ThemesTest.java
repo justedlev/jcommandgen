@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,7 +39,7 @@ class ThemesTest {
     private static final Pattern FIXED_COLOR = Pattern.compile(
             "#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsba?)\\(|(?<![-\\w])(?:white|black|gr[ae]y|red|green|blue|yellow)\\b");
 
-    /** What is written on what. Buttons inside the console and menus have the color of the area behind them. */
+    /** What is written on what. Buttons use the same text on each of their colors. */
     private static final Map<String, List<String>> TEXTS = Map.ofEntries(
             Map.entry("-sk-text", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
                     "-sk-field", "-sk-console", "-fx-accent")),
@@ -50,10 +51,9 @@ class ThemesTest {
             Map.entry("-sk-warning", List.of("-fx-background", "-sk-surface", "-sk-raised", "-sk-console",
                     "-sk-warning-back")),
             Map.entry("-sk-danger", List.of("-fx-background", "-sk-surface", "-sk-raised", "-sk-console",
-                    "-sk-danger-back", "-sk-button", "-sk-button-hover")),
+                    "-sk-danger-back")),
             Map.entry("-sk-notice-text", List.of("-sk-warning-back")),
-            Map.entry("-sk-button-text", List.of("-sk-button", "-sk-button-hover", "-sk-console")),
-            Map.entry("-sk-primary-text", List.of("-sk-primary", "-sk-primary-hover")));
+            Map.entry("-sk-button-text", List.of("-sk-button", "-sk-primary", "-sk-danger-button")));
 
     @Test
     void followsSystemOnlyIfChosen() throws Exception {
@@ -114,8 +114,7 @@ class ThemesTest {
     /**
      * The limits are from WCAG 2.2, level AA: 4.5 for text, and 3 for graphics. It has none for disabled controls.
      *
-     * <p>The dark theme is slightly below for selected text and for the red button below the mouse. It keeps the look
-     * of the versions without themes.
+     * <p>The dark theme is slightly below for selected text. It keeps the look of the versions without themes.
      */
     @ParameterizedTest
     @CsvSource({"theme-dark.css, 3.7", "theme-light.css, 4.5"})
@@ -127,6 +126,15 @@ class ThemesTest {
                 Stream.of("-sk-first-line", "-sk-second-line", "-sk-muted")
                         .flatMap(line -> check(variables, line, "-sk-surface", 3))).toList();
         assertEquals(List.of(), weak);
+    }
+
+    /** Otherwise nobody sees that a button stands above its base. */
+    @ParameterizedTest
+    @ValueSource(strings = {"theme-dark.css", "theme-light.css"})
+    void baseOfButtonsIsVisible(String theme) throws Exception {
+        Map<String, String> variables = variables(theme);
+        assertEquals(List.of(), Stream.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-console")
+                .flatMap(area -> check(variables, "-sk-button-base", area, 3)).toList());
     }
 
     private static Stream<String> check(Map<String, String> variables, String front, String back, double limit) {

@@ -335,6 +335,25 @@ the choice or the colors of the system change. Dialogs get it from `Dialogs.styl
   saved in `settings.json`. A version that does not know it uses the dark theme.
 - Popups, such as menus, get the stylesheets from the content of their window, not from its scene.
 
+## Buttons
+
+The buttons are [a design by Voxybuns](https://uiverse.io/Voxybuns/lucky-fireant-71), adapted to JavaFX. Keep the credit
+in `style.css`. A button has two parts:
+
+- **The base** is the control itself, with `-sk-button-base` as its color. It never moves, so nothing around it moves.
+- **The face** is a `ButtonFace` with the style class `button-face`. `style.css` moves it with `-fx-translate-y`, and the
+  text and the icon follow it. The space for its highest position is part of the button, so a container cannot cut it
+  off.
+
+`RaisedButtonSkin` adds the face. `style.css` sets this skin with `-fx-skin` for every `MFXButton` and for the standard
+buttons of dialogs, so new buttons need no extra code. It replaces the skin of MaterialFX and therefore also its ripple
+effect. `RaisedToggleButtonSkin` does the same for the toggle buttons of the console, which stay down while they are
+selected.
+
+Add the style class `primary` or `danger` to change the color of the face. The base is black in the light theme, as in
+the original, but light in the dark theme, where black cannot be seen. `ButtonFaceTest` checks the positions and that
+the layout stays in place.
+
 ## MaterialFX
 
 Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), with three exceptions to its usual setup:
