@@ -22,6 +22,7 @@ class ServerCoreTest {
     @ValueSource(strings = {
             "[12:00:00] [Server thread/INFO]: Steve joined the game",
             "[12:00:00 INFO]: Steve joined the game",
+            "[12:00:00] [Folia Region Scheduler Thread #3/INFO]: Steve joined the game",
             "[24Dec2026 12:00:00.000] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Steve joined the game"})
     void recognizesJoins(String line) {
         assertEquals("Steve", LogEvents.playerChange(line).orElseThrow().name());
@@ -45,6 +46,8 @@ class ServerCoreTest {
     @ValueSource(strings = {
             "[12:00:00] [Server thread/INFO]: <Steve> Bob joined the game",
             "[12:00:00] [Server thread/INFO]: <Steve> ]: Bob joined the game",
+            "[12:00:00] [Folia Region Scheduler Thread #3/INFO]: <Steve> Bob joined the game",
+            "[12:00:00 INFO]: <Steve> [12:00:00 INFO]: Bob joined the game",
             "[12:00:00] [Server thread/INFO]: [Steve] Bob joined the game",
             "[12:00:00] [Server thread/INFO]: * Steve joined the game",
             "[12:00:00] [Server thread/INFO]: <Steve> Bob (formerly known as Rob) joined the game",
@@ -59,6 +62,7 @@ class ServerCoreTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "[12:00:00] [Server thread/INFO]: Done (3.211s)! For help, type \"help\"",
+            "[12:00:00 INFO]: Done (3.211s)! For help, type \"help\"",
             "2011-05-11 19:36:46 [INFO] Done (20852111327ns)! For help, type \"help\" or \"?\"",
             "2013-06-18 13:51:50 [INFO] Done (1,443s)! For help, type \"help\" or \"?\"",
             "13:51:50 [INFO] Done (1.443s)! For help, type \"help\" or \"?\""})

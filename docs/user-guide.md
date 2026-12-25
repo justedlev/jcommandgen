@@ -24,6 +24,8 @@
 2. Enter a name and choose the server type:
    - **Vanilla** is the official server from Mojang.
    - **Paper** supports plugins. It comes from [PaperMC](https://papermc.io).
+   - **Folia** is a version of Paper for servers with many players spread over the world. It also comes from PaperMC.
+     Many Paper plugins [do not work with it](#folia).
    - **Purpur** is based on Paper, has more settings, and also supports plugins. It comes from
      [PurpurMC](https://purpurmc.org).
    - **Fabric** supports mods. It comes from [FabricMC](https://fabricmc.net).
@@ -31,8 +33,8 @@
    - **NeoForge** supports mods. It comes from [NeoForged](https://neoforged.net).
 3. Choose a version. At first, the list only has stable versions. To see others, turn on the switch below the list:
    - For Vanilla and Fabric, it adds snapshots. For Vanilla, it also adds very old versions.
-   - For Paper, it adds versions that only have experimental builds, such as a Minecraft version that was just released.
-     Experimental builds can damage worlds, so make a backup first.
+   - For Paper and Folia, it adds versions that only have experimental builds, such as a Minecraft version that was just
+     released. Experimental builds can damage worlds, so make a backup first.
    - For Purpur, it adds versions that are newer than the one Purpur currently recommends. They are experimental too, so
      make a backup first.
    - For Forge, it adds versions without a recommended build. Spawnkeeper then installs the latest build.
@@ -42,8 +44,8 @@
 5. Click **Download and create**.
 
 Spawnkeeper downloads the server directly from Mojang, PaperMC, PurpurMC, FabricMC, Forge, or NeoForged. It compares
-all files except those of Fabric with the checksum that their authors publish. For Paper and NeoForge, it chooses
-the newest stable build of the version. For Purpur, it chooses the newest successful build.
+all files except those of Fabric with the checksum that their authors publish. For Paper, Folia, and NeoForge, it
+chooses the newest stable build of the version. For Purpur, it chooses the newest successful build.
 
 Fabric servers are different in two ways:
 
@@ -62,6 +64,12 @@ Forge and NeoForge servers need an installation, which can take several minutes:
   1.20.1 runs the same mods as Forge, so create a Forge server instead. For other versions, run the installer
   yourself and [add the server](#forge-and-neoforge).
 
+<a id="folia"></a>Folia servers have two limits:
+
+- Folia runs parts of the world at the same time, so it only loads plugins whose authors marked them as compatible.
+- Folia does not have the command that saves the world on request. Therefore, Spawnkeeper cannot back up a Folia server
+  while it is running, and automatic backups fail. Stop the server, then [make a backup](#backups).
+
 If there is no connection or the download stops, click **Try again**.
 
 If the version needs a newer Java than the one Spawnkeeper uses, a message tells you which one to install. Then choose
@@ -75,7 +83,7 @@ other than 25565 to the address, for example `192.168.1.5:25566`. The dashboard 
 
 Click **Add existing** and choose the server's `.jar` file. The files stay where they are.
 
-Servers that start from one `.jar` file should work, including Vanilla, Paper, Purpur, and Fabric.
+Servers that start from one `.jar` file should work, including Vanilla, Paper, Folia, Purpur, and Fabric.
 
 ### Forge and NeoForge
 
@@ -279,8 +287,8 @@ cannot be brought back. Close the programs that use the rest and try again.
 ![The Backups tab with one backup](images/backups.png)
 
 **Back up now** saves the world as a `.zip` file in the server's `backups` folder. It also works while the server is
-running, but if the server stops or crashes meanwhile, no backup is made. A backup contains the Overworld, the Nether,
-and the End, but not plugins, mods, or settings.
+running, except for [Folia](#folia), but if the server stops or crashes meanwhile, no backup is made. A backup contains
+the Overworld, the Nether, and the End, but not plugins, mods, or settings.
 
 To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
 moves to a `before-restore-...` folder inside `backups`.
@@ -495,7 +503,7 @@ Some values that rarely need a change are not in the window. To change them:
 | Setting | Default | Meaning |
 |---|---|---|
 | `service.mojang.url` | Mojang's version list | Address of the list of Minecraft versions |
-| `service.paper.url` | `https://fill.papermc.io/` | Address of the Paper downloads service |
+| `service.paper.url` | `https://fill.papermc.io/` | Address of the PaperMC downloads service, for Paper and Folia |
 | `service.purpur.url` | `https://api.purpurmc.org/` | Address of the Purpur downloads API |
 | `service.fabric.url` | `https://meta.fabricmc.net/` | Address of Fabric Meta |
 | `service.forge.url` | `https://maven.minecraftforge.net/` | Address of the Maven repository of Forge |
@@ -563,9 +571,9 @@ servers that it runs itself, not about other programs.
 firewall must allow it. Spawnkeeper does not set this up. See [Play over the internet](#play-over-the-internet).
 
 **"The server did not confirm that the world was saved."** The server took longer than 60 seconds to save. Try again
-later, stop the server and back it up then, or [allow more time](#technical-settings). Servers
-older than Minecraft 1.5.2, and CraftBukkit for 1.6 and earlier,
-never confirm it reliably. Always stop them before a backup.
+later, stop the server and back it up then, or [allow more time](#technical-settings). [Folia](#folia) never confirms
+it, and servers older than Minecraft 1.5.2, and CraftBukkit for 1.6 and earlier, do not confirm it reliably. Always
+stop them before a backup.
 
 **Spawnkeeper could not read its saved data.** One of the files in the `.spawnkeeper` folder, or in `data` for the
 portable version, is damaged. Move `servers.json`, `backups.json`, and `settings.json` out of that folder, start Spawnkeeper, and add
