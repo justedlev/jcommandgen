@@ -114,7 +114,7 @@ class InterfaceTest {
         Texts texts = new Texts("en");
         try (TestWindow window = open("en")) {
             window.fireMenuItem("createServer");
-            window.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
+            TestWindow.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
         }
     }
 
@@ -124,8 +124,8 @@ class InterfaceTest {
         Texts texts = new Texts("en");
         try (TestWindow window = open("en")) {
             window.fireMenuItem("createServer");
-            window.answer(texts.get("create.title"), texts.get("action.cancel"));
-            window.awaitNoDialog(texts.get("create.title"));
+            TestWindow.answer(texts.get("create.title"), texts.get("action.cancel"));
+            TestWindow.awaitNoDialog(texts.get("create.title"));
             assertTrue(window.isShown("emptyPane"));
             assertEquals(List.of(), AppStorage.inHome(home).loadServers());
         }
@@ -152,12 +152,12 @@ class InterfaceTest {
             window.selectTab("settingsTab");
             window.type("name", "Survival");
             window.fireMenuItem("removeServer");
-            window.answer("Spawnkeeper", texts.get("settings.remove"));
-            window.answer("Spawnkeeper", texts.get("unsaved.discard"));
+            TestWindow.answer("Spawnkeeper", texts.get("settings.remove"));
+            TestWindow.answer("Spawnkeeper", texts.get("unsaved.discard"));
             window.await("emptyPane", Region.class, pane -> pane.getHeight() > 0);
 
             window.fireMenuItem("createServer");
-            window.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
+            TestWindow.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
         }
     }
 
@@ -256,6 +256,44 @@ class InterfaceTest {
             window.await("lines", ListView.class, list -> ((ListView<?>) list).getItems().stream()
                     .anyMatch(line -> line.toString().endsWith("INFO]: say hello")));
 
+            window.click("stopButton");
+            assertStopped(window, texts);
+        }
+    }
+
+    @Test
+    void overviewFollowsServer() throws Exception {
+        String unknown = "\u2013";
+        try (TestWindow window = open("en", "First", "Second")) {
+            PropertiesFile.update(servers.resolve("Second").resolve("server.properties"),
+                    Map.of("server-port", "25570", "max-players", "7"));
+            window.awaitText("portValue", "25565");
+            window.selectServer("Second");
+            window.awaitText("portValue", "25570");
+            for (String value : List.of("playersValue", "uptimeValue", "cpuValue", "downloadValue", "uploadValue")) {
+                window.awaitText(value, unknown);
+            }
+            window.awaitText("memoryValue", unknown + " / 512 MB");
+
+            window.click("startButton");
+            window.awaitText("playersValue", "0 / 7");
+            window.await("uptimeValue", Label.class, label -> label.getText().matches("0:00:\\d\\d"));
+            window.await("memoryValue", Label.class, label -> label.getText().matches("\\d+ / 512 MB"));
+
+            window.selectServer("First");
+            window.awaitText("playersValue", unknown);
+            window.awaitText("memoryValue", unknown + " / 512 MB");
+        }
+    }
+
+    @Test
+    void keepsRunningIfExitIsCanceled() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            window.click("startButton");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            window.fireMenuItem("exit");
+            TestWindow.answer("Spawnkeeper", texts.get("action.cancel"));
             window.click("stopButton");
             assertStopped(window, texts);
         }

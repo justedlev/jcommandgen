@@ -179,13 +179,13 @@ final class TestWindow implements AutoCloseable {
     }
 
     /** Waits until a dialog with this title and button is open. */
-    void awaitDialog(String title, String button) throws Exception {
+    static void awaitDialog(String title, String button) throws Exception {
         awaitTrue("There is no dialog \"" + title + "\" with the button \"" + button + "\"",
                 () -> dialogButton(title, button).findFirst().isPresent());
     }
 
     /** Waits for a dialog and presses one of its buttons. */
-    void answer(String title, String button) throws Exception {
+    static void answer(String title, String button) throws Exception {
         awaitDialog(title, button);
         onInterface(() -> {
             dialogButton(title, button).findFirst().orElseThrow().fire();
@@ -193,7 +193,7 @@ final class TestWindow implements AutoCloseable {
         });
     }
 
-    void awaitNoDialog(String title) throws Exception {
+    static void awaitNoDialog(String title) throws Exception {
         awaitTrue("The dialog \"" + title + "\" is still open", () -> List.copyOf(Window.getWindows()).stream()
                 .noneMatch(window -> window instanceof Stage dialog && title.equals(dialog.getTitle())));
     }

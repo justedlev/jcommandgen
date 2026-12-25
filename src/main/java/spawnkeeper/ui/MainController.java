@@ -1,18 +1,15 @@
 package spawnkeeper.ui;
 
 import io.github.palexdev.materialfx.controls.MFXButton;
-import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
@@ -24,8 +21,6 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.KeyCombination;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
@@ -34,17 +29,13 @@ import spawnkeeper.UserException;
 import spawnkeeper.files.Eula;
 import spawnkeeper.files.FolderOpener;
 import spawnkeeper.model.ServerProfile;
-import spawnkeeper.server.ResourceUsage;
 import spawnkeeper.server.Server;
 import spawnkeeper.server.ServerPorts;
 import spawnkeeper.server.ServerState;
-import spawnkeeper.server.UsageMonitor;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
@@ -56,12 +47,9 @@ public class MainController {
     private final Texts texts;
     // Server threads update their own state; the window reads it at a fixed rate, however much a server logs.
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.millis(200), event -> refresh()));
-    private final UsageMonitor usage;
-    private final UsageTexts usageTexts;
+    private final ExitSteps exit;
     private List<ServerState> shownStates = List.of();
     private List<Boolean> shownBackupProblems = List.of();
-    private String maxPlayers = "";
-    private boolean exiting;
     /** The server in the forms. The selection in the list can differ until the user decides about unsaved changes. */
     private Server shown;
     private boolean reloading;
@@ -96,13 +84,6 @@ public class MainController {
     @FXML private VBox serverPane;
     @FXML private Label serverName;
     @FXML private Label stateLabel;
-    @FXML private Label playersValue;
-    @FXML private Label uptimeValue;
-    @FXML private Label memoryValue;
-    @FXML private Label portValue;
-    @FXML private Label cpuValue;
-    @FXML private Label downloadValue;
-    @FXML private Label uploadValue;
     @FXML private MFXButton startButton;
     @FXML private MFXButton stopButton;
     @FXML private MFXButton restartButton;
@@ -113,6 +94,7 @@ public class MainController {
     @FXML private Tab settingsTab;
     @FXML private Tab backupsTab;
     @FXML private Tab modsTab;
+    @FXML private OverviewController overviewController;
     @FXML private ConsoleController consoleController;
     @FXML private PropertiesController propertiesController;
     @FXML private SettingsController settingsController;
@@ -122,8 +104,7 @@ public class MainController {
     public MainController(UiContext context) {
         this.context = context;
         this.texts = context.texts();
-        this.usageTexts = new UsageTexts(texts);
-        this.usage = new UsageMonitor(context.configuration().usageInterval());
+        this.exit = new ExitSteps(context.manager(), context.dialogs(), texts, Platform::exit);
     }
 
     @FXML
@@ -147,7 +128,7 @@ public class MainController {
         shortcuts = new Shortcuts(appMenu.getItems(), context.shortcuts());
 
         showNewVersion();
-        serverList.setCellFactory(list -> new ServerCell());
+        serverList.setCellFactory(list -> new ServerCell(texts));
         serverList.getSelectionModel().selectedItemProperty().addListener((property, old, server) -> select(server));
         tabs.getSelectionModel().selectedItemProperty().addListener((property, old, tab) -> {
             if (tab == propertiesTab) {
@@ -163,7 +144,7 @@ public class MainController {
                 form(propertiesTab, propertiesController::canSave, propertiesController::save),
                 form(settingsTab, settingsController::canSave, settingsController::save));
         settingsController.onSaved(this::refreshProfile);
-        propertiesController.onLoaded(this::showProperties);
+        propertiesController.onLoaded(overviewController::showProperties);
         settingsController.setUnsavedChanges(unsavedChanges);
         settingsController.onRemoved(() -> reloadServers(null));
         emptyPane.managedProperty().bind(emptyPane.visibleProperty());
@@ -210,7 +191,7 @@ public class MainController {
     /** Stops updating this window. Called before it is replaced by one in another language. */
     public void dispose() {
         refresh.stop();
-        usage.close();
+        overviewController.close();
     }
 
     @FXML
@@ -426,25 +407,10 @@ public class MainController {
 
     /** Exits, after finishing backup work and stopping the running servers if the user agrees. */
     public void exit() {
-        if (!exiting && !unsavedChanges.canLeave()) {
-            return;
-        }
-        boolean active = context.manager().hasActiveServers();
-        if (!context.manager().hasUnfinishedWork()) {
-            Platform.exit();
-        } else if (!exiting) {
-            if (context.dialogs().confirm(texts.get(active ? "exit.confirm" : "exit.backup.confirm"),
-                    texts.get(active ? "exit.stop" : "exit.backup.finish"))) {
-                // The regular refresh stops the servers and exits when everything has finished.
-                exiting = true;
-                closeForms();
-                refresh();
-            }
-        } else if (!active) {
-            context.dialogs().info(texts.get("exit.backup.waiting"));
-        } else if (context.dialogs().confirm(texts.get("exit.waiting"), texts.get("exit.force"),
-                texts.get("exit.keep-waiting"))) {
-            context.manager().killAll();
+        if ((exit.isAccepted() || unsavedChanges.canLeave()) && exit.request()) {
+            // The regular refresh stops the servers and exits when everything has finished.
+            closeForms();
+            refresh();
         }
     }
 
@@ -499,7 +465,7 @@ public class MainController {
         Tab tab = tabs.getSelectionModel().getSelectedItem();
         saveItem.setDisable(server == null || !(tab == propertiesTab && propertiesController.canSave()
                 || tab == settingsTab && settingsController.canSave()));
-        startItem.setDisable(state.isActive() || exiting || busy);
+        startItem.setDisable(state.isActive() || exit.isAccepted() || busy);
         stopItem.setDisable(!canStop);
         restartItem.setDisable(!canStop);
         killItem.setDisable(state != ServerState.STOPPING);
@@ -601,11 +567,6 @@ public class MainController {
         serverList.refresh();
     }
 
-    private void showProperties(Map<String, String> properties) {
-        maxPlayers = properties.getOrDefault("max-players", "20");
-        portValue.setText(properties.getOrDefault("server-port", "25565"));
-    }
-
     private void show(Server server) {
         shown = server;
         emptyPane.setVisible(server == null);
@@ -622,13 +583,8 @@ public class MainController {
     }
 
     private void refresh() {
-        if (exiting) {
-            if (context.manager().hasUnfinishedWork()) {
-                context.manager().stopIdle();
-            } else if (!context.dialogs().isShowingError()) {
-                Platform.exit();
-                return;
-            }
+        if (exit.isAccepted() && exit.proceed()) {
+            return;
         }
         dropDeletedServers();
         List<ServerState> states = serverList.getItems().stream().map(item -> item.process().state()).toList();
@@ -644,28 +600,19 @@ public class MainController {
         }
         Server server = selected();
         updateMenu(server);
-        usage.watch(server == null ? null : server.process());
+        overviewController.refresh(server);
         if (server == null) {
             return;
         }
         ServerState state = server.process().state();
         stateLabel.setText(texts.get("state." + state));
-        stateLabel.getStyleClass().setAll("label", "pill", styleClass(state));
-        playersValue.setText(state.isActive() ? server.process().players().size() + " / " + maxPlayers : "\u2013");
-        java.time.Duration uptime = server.process().uptime();
-        uptimeValue.setText(state.isActive() ? String.format("%d:%02d:%02d",
-                uptime.toHours(), uptime.toMinutesPart(), uptime.toSecondsPart()) : "\u2013");
-        ResourceUsage used = usage.latest();
-        cpuValue.setText(usageTexts.cpu(used.cpu()));
-        memoryValue.setText(usageTexts.memory(used.memory(), server.profile().maxRamMb()));
-        downloadValue.setText(usageTexts.speed(used.computerDownload()));
-        uploadValue.setText(usageTexts.speed(used.computerUpload()));
+        stateLabel.getStyleClass().setAll("label", "pill", ServerCell.styleClass(state));
         boolean canStop = state == ServerState.STARTING || state == ServerState.RUNNING;
         setShown(startButton, !state.isActive());
         setShown(stopButton, canStop);
         setShown(restartButton, canStop);
         setShown(killButton, state == ServerState.STOPPING);
-        startButton.setDisable(exiting || server.isBusy());
+        startButton.setDisable(exit.isAccepted() || server.isBusy());
         consoleController.refresh();
         settingsController.refresh();
         backupsController.refreshState();
@@ -675,40 +622,6 @@ public class MainController {
     private static void setShown(MFXButton button, boolean shown) {
         button.setVisible(shown);
         button.setManaged(shown);
-    }
-
-    private static String styleClass(ServerState state) {
-        return state.name().toLowerCase(Locale.ROOT);
-    }
-
-    private final class ServerCell extends ListCell<Server> {
-
-        private final Label name = new Label();
-        private final Label status = new Label();
-        private final StackPane icon = new StackPane(new MFXFontIcon("fas-server", 14));
-        private final HBox content = new HBox(10, icon, new VBox(name, status));
-
-        private ServerCell() {
-            content.setAlignment(Pos.CENTER_LEFT);
-            name.getStyleClass().add("section");
-            setPrefWidth(0);
-        }
-
-        @Override
-        protected void updateItem(Server server, boolean empty) {
-            super.updateItem(server, empty);
-            setGraphic(empty ? null : content);
-            if (!empty) {
-                ServerState state = server.process().state();
-                name.setText(server.profile().name());
-                boolean backupProblem = server.automaticBackups().hasProblem();
-                String stateText = texts.get("state." + state);
-                status.setText(backupProblem ? texts.get("sidebar.backup-problem", stateText) : stateText);
-                status.getStyleClass().setAll("label", "caption", backupProblem ? "warning" : styleClass(state));
-                icon.getStyleClass().setAll("tile", styleClass(state));
-            }
-        }
-
     }
 
 }
