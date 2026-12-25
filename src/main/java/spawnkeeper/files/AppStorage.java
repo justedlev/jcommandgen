@@ -69,14 +69,14 @@ public final class AppStorage {
         return new AppStorage(root.resolve("data"), root.resolve("servers"), root);
     }
 
-    /** Where new servers are created unless the user chooses another place. */
-    public Path serversDirectory() {
-        return serversDirectory;
-    }
-
     /** Where {@link AppLog} writes its files. */
     public Path logDirectory() {
         return directory;
+    }
+
+    /** Where new servers are created unless the user chooses another place. */
+    public Path serversDirectory() {
+        return serversDirectory;
     }
 
     /** Fails if the portable version is in a folder where it cannot save anything. */
