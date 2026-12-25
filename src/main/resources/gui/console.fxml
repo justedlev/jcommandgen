@@ -16,8 +16,8 @@
     <HBox spacing="12" VBox.vgrow="ALWAYS">
         <HBox styleClass="console" HBox.hgrow="ALWAYS">
             <VBox styleClass="console-options" alignment="TOP_CENTER" spacing="2" minWidth="-Infinity">
-                <MFXButton fx:id="clearButton" text="" accessibleText="%console.clear" onAction="#clear" minWidth="-Infinity"><tooltip><Tooltip text="%console.clear.hint"/></tooltip><graphic><MFXFontIcon description="fas-eraser" size="14"/></graphic></MFXButton>
                 <ToggleButton fx:id="wrapButton" accessibleText="%console.wrap" onAction="#wrap" minWidth="-Infinity"><tooltip><Tooltip text="%console.wrap.hint"/></tooltip><graphic><MFXFontIcon description="fas-arrow-turn-down" size="14" rotate="90"/></graphic></ToggleButton>
+                <MFXButton fx:id="clearButton" text="" accessibleText="%console.clear" onAction="#clear" minWidth="-Infinity"><tooltip><Tooltip text="%console.clear.hint"/></tooltip><graphic><MFXFontIcon description="fas-eraser" size="14"/></graphic></MFXButton>
             </VBox>
             <ListView fx:id="lines" HBox.hgrow="ALWAYS"/>
         </HBox>
