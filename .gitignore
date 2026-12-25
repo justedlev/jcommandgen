@@ -3,7 +3,11 @@ target/
 !**/src/test/**/target/
 
 ### IntelliJ IDEA ###
-.idea
+.idea/*
+# Shared run configuration. The others are personal.
+!.idea/runConfigurations/
+.idea/runConfigurations/*
+!.idea/runConfigurations/Spawnkeeper.xml
 *.iws
 *.iml
 *.ipr

@@ -20,6 +20,10 @@ on the operating system it was made on.
 To start the application from an IDE, run `SpawnkeeperLauncher`, not `SpawnkeeperApplication`. JavaFX refuses to start
 an `Application` class from the class path.
 
+IntelliJ IDEA finds the shared run configuration `Spawnkeeper` in `.idea/runConfigurations`. It uses `target/test-home`
+as the home folder, so it does not touch your own servers. `./mvnw clean` deletes that folder, including the servers in
+it.
+
 To keep test data away from your own servers, use another home folder:
 
 <!-- x-release-please-start-version -->
