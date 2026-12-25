@@ -29,10 +29,11 @@ import java.util.function.Function;
  * @param stableUptime after this time without a crash, the automatic restarts are counted from the beginning
  * @param logFileSize  in bytes
  */
-public record Configuration(URI mojang, URI paper, URI fabric, URI modrinth, URI releases, Duration stallTimeout,
-                            Duration releaseCheckTimeout, Duration saveTimeout, Duration backupRetryDelay,
-                            int automaticRestarts, Duration stableUptime, int consoleLines, Duration usageInterval,
-                            Duration folderTimeout, int logFileSize, int logFiles) {
+public record Configuration(URI mojang, URI paper, URI fabric, URI forge, URI forgePromotions,
+                            URI modrinth, URI releases, Duration stallTimeout, Duration releaseCheckTimeout,
+                            Duration saveTimeout, Duration backupRetryDelay, int automaticRestarts,
+                            Duration stableUptime, int consoleLines, Duration usageInterval, Duration folderTimeout,
+                            int logFileSize, int logFiles) {
 
     public static final String FILE = "spawnkeeper.properties";
 
@@ -97,6 +98,8 @@ public record Configuration(URI mojang, URI paper, URI fabric, URI modrinth, URI
                     address("service.mojang.url"),
                     folder("service.paper.url"),
                     folder("service.fabric.url"),
+                    folder("service.forge.url"),
+                    address("service.forge-promotions.url"),
                     folder("service.modrinth.url"),
                     address("service.releases.url"),
                     Duration.ofSeconds(number("download.stall-timeout-seconds", 1, 3600)),

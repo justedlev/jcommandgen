@@ -99,7 +99,14 @@ public final class Downloader {
             throws IOException, InterruptedException, UserException {
         Files.createDirectories(directory);
         Path target = directory.resolve("server.jar");
-        Path temporary = directory.resolve("server.jar.tmp");
+        file(uri, target, size, check, progress);
+        return target;
+    }
+
+    /** Downloads a file, which appears only if it passes the check. The parameters are the same as for a server. */
+    void file(URI uri, Path target, long size, Check check, DoubleConsumer progress)
+            throws IOException, InterruptedException, UserException {
+        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         try {
             fetch(uri, temporary, size, progress);
             if (!check.passes(temporary)) {
@@ -109,7 +116,6 @@ public final class Downloader {
         } finally {
             Files.deleteIfExists(temporary);
         }
-        return target;
     }
 
     static Check checksum(String algorithm, String expected) {
@@ -150,6 +156,15 @@ public final class Downloader {
     }
 
     private JsonNode json(HttpRequest.Builder request) throws IOException, InterruptedException, UserException {
+        return MAPPER.readTree(content(request));
+    }
+
+    /** Reads a short answer that is not JSON. */
+    byte[] content(URI uri) throws IOException, InterruptedException, UserException {
+        return content(HttpRequest.newBuilder(uri));
+    }
+
+    private byte[] content(HttpRequest.Builder request) throws IOException, InterruptedException, UserException {
         ByteArrayOutputStream content = new ByteArrayOutputStream();
         fetch(request, part -> {
             if (content.size() + part.length > MAX_ANSWER) {
@@ -157,7 +172,7 @@ public final class Downloader {
             }
             content.write(part);
         });
-        return MAPPER.readTree(content.toByteArray());
+        return content.toByteArray();
     }
 
     private Body open(HttpRequest.Builder builder) throws IOException, InterruptedException, UserException {

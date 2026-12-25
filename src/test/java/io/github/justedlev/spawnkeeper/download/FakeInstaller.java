@@ -1,0 +1,69 @@
+package io.github.justedlev.spawnkeeper.download;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
+
+/** Imitates the installer of Forge. It is packed into a jar and run as a separate process. */
+public class FakeInstaller {
+
+    /** What the installer does. The name is part of its manifest. */
+    public enum Behavior { SUCCEED, FAIL, FORGET_FILES, WAIT }
+
+    /** The folder with the argument files, relative to the server's folder. */
+    static final String VERSION = "libraries/net/minecraftforge/forge/1.20.1-47.4.0";
+
+    public static void main(String[] args) throws Exception {
+        if (!args[0].equals("--installServer")) {
+            System.exit(2);
+        }
+        Files.writeString(Path.of("installer.jar.log"), "log");
+        Files.writeString(Path.of("README.txt"), "help");
+        Files.createTempFile("installer", ".tmp");
+        Files.createDirectories(Path.of(VERSION));
+        Files.writeString(Path.of(VERSION, "unix_args.txt"), "");
+        System.out.println("Установка");
+        switch (FakeInstaller.class.getPackage().getImplementationTitle()) {
+            case "SUCCEED" -> {
+                Files.writeString(Path.of(VERSION, "win_args.txt"), "");
+                Files.writeString(Path.of("run.sh"), "java @user_jvm_args.txt @" + VERSION + "/unix_args.txt \"$@\"\n");
+                Files.writeString(Path.of("run.bat"), "java @user_jvm_args.txt @" + VERSION + "/win_args.txt %*\r\n");
+            }
+            case "FAIL" -> {
+                new IOException("Read timed out").printStackTrace();
+                System.out.println("There was an error during installation");
+                System.exit(1);
+            }
+            case "WAIT" -> {
+                Files.writeString(Path.of("waiting"), Long.toString(ProcessHandle.current().pid()));
+                Thread.sleep(600_000);
+            }
+            default -> { }
+        }
+    }
+
+    public static byte[] jar(Behavior behavior) throws IOException {
+        Manifest manifest = new Manifest();
+        manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, FakeInstaller.class.getName());
+        manifest.getMainAttributes().put(Attributes.Name.IMPLEMENTATION_TITLE, behavior.name());
+        ByteArrayOutputStream content = new ByteArrayOutputStream();
+        try (JarOutputStream output = new JarOutputStream(content, manifest)) {
+            for (Class<?> part : List.of(FakeInstaller.class, Behavior.class)) {
+                String entry = part.getName().replace('.', '/') + ".class";
+                output.putNextEntry(new JarEntry(entry));
+                try (var source = part.getClassLoader().getResourceAsStream(entry)) {
+                    source.transferTo(output);
+                }
+            }
+        }
+        return content.toByteArray();
+    }
+
+}

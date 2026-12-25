@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.DoubleConsumer;
 
 /** Downloads official servers listed in Mojang's version manifest. */
 public final class VersionCatalog implements ServerSource {
@@ -35,7 +34,7 @@ public final class VersionCatalog implements ServerSource {
     }
 
     @Override
-    public Download download(Version version, Path directory, DoubleConsumer progress)
+    public Download download(Version version, Path directory, Progress progress)
             throws IOException, InterruptedException, UserException {
         JsonNode details = downloader.json(version.details());
         JsonNode server = details.path("downloads").path("server");

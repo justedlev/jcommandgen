@@ -38,7 +38,7 @@ All packages are inside `io.github.justedlev.spawnkeeper`:
 | `model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments |
 | `server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, backups, and deleting a server |
-| `download` | Mojang's version list and server downloads |
+| `download` | Version lists, server downloads, and running the installer of Forge |
 | `mods.catalog` | Finding mods on Modrinth, installing them on a server, and copying them to a client |
 | `mods.local` | Reading mod files of clients and servers, and copying mods to a server |
 | `ui` | JavaFX controllers and dialogs |
@@ -152,6 +152,23 @@ Charts are only updated while the dashboard is visible.
   `java -jar` like the other servers, and downloads Minecraft into `.fabric/server` on the first start. Fabric publishes
   no checksum for it, so the class checks the archive and the Minecraft version inside. The needed Java version comes
   from `VersionCatalog`.
+- `ForgeCatalog` uses the Maven repository of Forge and its list of recommended builds. It offers Minecraft 1.17 and
+  later, because older installers create no run scripts. The needed Java version also comes from `VersionCatalog`.
+
+**Installers.** `MavenInstallers` reads the versions of an artifact from `maven-metadata.xml`, checks the SHA-256
+checksum of an installer, and runs it with the Java of the application. It is not specific to Forge, so that NeoForge can
+use it with another repository and artifact.
+
+- The installer does not report its progress, so `ServerSource.Progress.installing` only tells that it runs.
+- Its temporary files are in the server's folder, because the installer does not delete them.
+- Its output goes to a file. Reading it from the process would block, and then canceling would not stop the installer.
+- An installation counts as successful only if `ForgeFiles.installedServer` finds the run script and its argument file.
+- After a failure or a cancellation, everything in the server's folder is deleted. Therefore, the installation refuses
+  a folder that is not empty. The deletion is repeated for a few seconds, because Windows can keep the files of an ended
+  process in use for a moment.
+- The end of the output is shown to the user but never logged, because it can contain private paths.
+
+In tests, `FakeInstaller` imitates the installer.
 
 **Downloads.** All sources and `ModCatalog` share `Downloader`. It stops a download when no data arrives for 30
 seconds. It does not limit the total time, because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.

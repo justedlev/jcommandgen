@@ -12,7 +12,6 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
-import java.util.function.DoubleConsumer;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.zip.CRC32;
@@ -59,7 +58,7 @@ public final class FabricCatalog implements ServerSource {
     }
 
     @Override
-    public Download download(Version version, Path directory, DoubleConsumer progress)
+    public Download download(Version version, Path directory, Progress progress)
             throws IOException, InterruptedException, UserException {
         int javaVersion = minecraft.javaVersion(version.id());
         Path jar = downloader.server(version.details(), directory, 0, file -> isLauncher(file, version.id()), progress);
