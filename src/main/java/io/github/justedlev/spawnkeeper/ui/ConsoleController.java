@@ -1,30 +1,56 @@
 package io.github.justedlev.spawnkeeper.ui;
 
+import io.github.justedlev.spawnkeeper.files.FolderOpener;
 import io.github.justedlev.spawnkeeper.server.ConsoleLog;
 import io.github.justedlev.spawnkeeper.server.Server;
 import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.materialfx.controls.MFXTextField;
 import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
-import javafx.beans.binding.Bindings;
-import javafx.beans.binding.BooleanBinding;
+import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.shape.Path;
+import javafx.scene.text.Text;
+import javafx.stage.FileChooser;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.regex.MatchResult;
+import java.util.stream.Collectors;
 
 public class ConsoleController {
+
+    private static final Duration LOGS_CHECK = Duration.ofSeconds(1);
+    private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss");
 
     private final UiContext context;
     private final Texts texts;
@@ -33,11 +59,29 @@ public class ConsoleController {
     private Server server;
     private long position;
     private ConsoleScroll scroll;
+    /** All lines, also those that the filter hides. */
+    private final List<ConsoleLine> all = new ArrayList<>();
+    private final BooleanProperty empty = new SimpleBooleanProperty(true);
+    private final ConsoleSearch search = new ConsoleSearch();
+    /** The found line whose text must still be scrolled into view, or null. */
+    private ConsoleLine unseen;
+    private final LatestValue<Boolean> logsExist;
+    private final BooleanProperty noLogs = new SimpleBooleanProperty(true);
 
     @FXML private Label javaHint;
     @FXML private MFXButton clearButton;
     @FXML private ToggleButton wrapButton;
-    @FXML private ListView<String> lines;
+    @FXML private ToggleButton filterButton;
+    @FXML private MFXButton copyAllButton;
+    @FXML private MFXButton saveButton;
+    @FXML private MFXButton logsButton;
+    @FXML private MFXButton endButton;
+    @FXML private HBox findBar;
+    @FXML private TextField findField;
+    @FXML private Label findCount;
+    @FXML private MFXButton previousButton;
+    @FXML private MFXButton nextButton;
+    @FXML private ListView<ConsoleLine> lines;
     @FXML private Label playersTitle;
     @FXML private ListView<String> players;
     @FXML private MFXTextField command;
@@ -46,6 +90,7 @@ public class ConsoleController {
     public ConsoleController(UiContext context) {
         this.context = context;
         this.texts = context.texts();
+        logsExist = new LatestValue<>(context.background(), LOGS_CHECK, shown -> logs(shown).isDirectory());
     }
 
     @FXML
@@ -55,23 +100,50 @@ public class ConsoleController {
         lines.setCellFactory(list -> new LineCell());
         scroll = new ConsoleScroll(lines);
         lines.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
-        MenuItem copy = new MenuItem(texts.get("console.copy"));
-        copy.setOnAction(event -> copySelection());
-        MenuItem clear = new MenuItem(texts.get("console.clear"));
-        clear.setOnAction(event -> clear());
-        lines.setContextMenu(new ContextMenu(copy, clear));
-        BooleanBinding empty = Bindings.isEmpty(lines.getItems());
-        clear.disableProperty().bind(empty);
-        clearButton.disableProperty().bind(empty);
+        lines.setContextMenu(createMenu());
+        for (Node button : List.of(clearButton, copyAllButton, saveButton)) {
+            button.disableProperty().bind(empty);
+        }
+        logsButton.disableProperty().bind(noLogs);
+        endButton.visibleProperty().bind(scroll.awayProperty());
+        filterButton.selectedProperty().addListener(observable -> filter());
+        findBar.managedProperty().bind(findBar.visibleProperty());
+        findField.textProperty().addListener(observable -> find());
+        findField.addEventFilter(KeyEvent.KEY_PRESSED, this::browseMatches);
         players.setPlaceholder(new Label(texts.get("console.players.none")));
         players.setCellFactory(list -> new PlayerCell());
         command.addEventFilter(KeyEvent.KEY_PRESSED, this::browseHistory);
     }
 
+    private ContextMenu createMenu() {
+        MenuItem copy = item("console.copy", this::copySelection);
+        copy.disableProperty().bind(lines.getSelectionModel().selectedItemProperty().isNull());
+        MenuItem copyAll = item("console.copy-all", this::copyAll);
+        copyAll.disableProperty().bind(empty);
+        CheckMenuItem filter = new CheckMenuItem(texts.get("console.filter"));
+        filter.selectedProperty().bindBidirectional(filterButton.selectedProperty());
+        MenuItem end = item("console.end", this::goToEnd);
+        end.disableProperty().bind(scroll.awayProperty().not());
+        MenuItem save = item("console.save", this::save);
+        save.disableProperty().bind(empty);
+        MenuItem logs = item("console.logs", this::openLogs);
+        logs.disableProperty().bind(noLogs);
+        MenuItem clear = item("console.clear", this::clear);
+        clear.disableProperty().bind(empty);
+        return new ContextMenu(copy, copyAll, new SeparatorMenuItem(), item("console.find", this::openFind), filter, end,
+                new SeparatorMenuItem(), save, logs, new SeparatorMenuItem(), clear);
+    }
+
+    private MenuItem item(String key, Runnable action) {
+        MenuItem item = new MenuItem(texts.get(key));
+        item.setOnAction(event -> action.run());
+        return item;
+    }
+
     void show(Server newServer) {
         server = newServer;
         position = 0;
-        lines.getItems().clear();
+        removeLines();
         history.clear();
         historyIndex = 0;
         command.clear();
@@ -83,14 +155,10 @@ public class ConsoleController {
         ConsoleLog.Chunk chunk = server.process().log().readSince(position);
         if (!chunk.lines().isEmpty()) {
             position = chunk.position();
-            scroll.beforeChange();
-            lines.getItems().addAll(chunk.lines());
-            int excess = lines.getItems().size() - context.configuration().consoleLines();
-            if (excess > 0) {
-                lines.getItems().remove(0, excess);
-                scroll.removedOldest(excess);
-            }
+            append(chunk.lines());
         }
+        logsExist.refresh(server, true);
+        noLogs.set(!logsExist.get().orElse(false));
         List<String> online = server.process().players();
         if (!online.equals(players.getItems())) {
             players.getItems().setAll(online);
@@ -100,6 +168,43 @@ public class ConsoleController {
         boolean active = server.process().state().isActive();
         command.setDisable(!active);
         sendButton.setDisable(!active);
+    }
+
+    private void append(List<String> texts) {
+        List<ConsoleLine> added = new ArrayList<>();
+        ConsoleLine last = all.isEmpty() ? null : all.getLast();
+        for (String text : texts) {
+            last = ConsoleLine.after(last, text);
+            added.add(last);
+        }
+        all.addAll(added);
+        all.subList(0, Math.max(0, all.size() - context.configuration().consoleLines())).clear();
+        empty.set(false);
+        long oldest = all.getFirst().number();
+        List<ConsoleLine> shown = added.stream().filter(this::isShown).toList();
+        scroll.beforeChange();
+        lines.getItems().addAll(shown);
+        int excess = ConsoleLine.indexFrom(lines.getItems(), oldest);
+        if (excess > 0) {
+            lines.getItems().remove(0, excess);
+            scroll.removedOldest(excess);
+        }
+        search.add(shown);
+        search.removeBefore(oldest);
+        showCount();
+    }
+
+    private void removeLines() {
+        all.clear();
+        empty.set(true);
+        lines.getItems().clear();
+        search.clear();
+        showCount();
+        updatePlaceholder();
+    }
+
+    private boolean isShown(ConsoleLine line) {
+        return !filterButton.isSelected() || line.isProblem();
     }
 
     @FXML
@@ -120,8 +225,168 @@ public class ConsoleController {
     @FXML
     void clear() {
         server.process().log().clear();
-        lines.getItems().clear();
+        removeLines();
         scroll.toEnd();
+    }
+
+    private void filter() {
+        List<ConsoleLine> selected = List.copyOf(lines.getSelectionModel().getSelectedItems());
+        scroll.replace(all.stream().filter(this::isShown).toList(), lines.getSelectionModel().getSelectedIndex());
+        int[] indices = selected.stream().filter(this::isShown)
+                .mapToInt(line -> ConsoleLine.indexFrom(lines.getItems(), line.number())).toArray();
+        if (indices.length > 0) {
+            lines.getSelectionModel().selectIndices(indices[0], indices);
+        }
+        search.start(query(), lines.getItems());
+        showCount();
+        updatePlaceholder();
+    }
+
+    private void updatePlaceholder() {
+        lines.setPlaceholder(filterButton.isSelected() ? new Label(texts.get("console.filter.none")) : null);
+    }
+
+    @FXML
+    void goToEnd() {
+        // The button disappears, and the focus would move to another one.
+        lines.requestFocus();
+        scroll.toEnd();
+    }
+
+    @FXML
+    void openFind() {
+        if (!findBar.isVisible()) {
+            findBar.setVisible(true);
+            find();
+        }
+        findField.requestFocus();
+        findField.selectAll();
+    }
+
+    @FXML
+    void closeFind() {
+        findBar.setVisible(false);
+        search.clear();
+        find();
+        scroll.release();
+        (command.isDisabled() ? lines : command).requestFocus();
+    }
+
+    @FXML
+    void findNext() {
+        if (findBar.isVisible()) {
+            search.next(firstShown()).ifPresent(this::goTo);
+        } else {
+            openFind();
+        }
+    }
+
+    @FXML
+    void findPrevious() {
+        if (findBar.isVisible()) {
+            search.previous(firstShown()).ifPresent(this::goTo);
+        } else {
+            openFind();
+        }
+    }
+
+    private void browseMatches(KeyEvent event) {
+        if (event.getCode() == KeyCode.ENTER) {
+            if (event.isShiftDown()) {
+                findPrevious();
+            } else {
+                findNext();
+            }
+            event.consume();
+        } else if (event.getCode() == KeyCode.ESCAPE) {
+            closeFind();
+            event.consume();
+        }
+    }
+
+    private String query() {
+        return findBar.isVisible() ? findField.getText() : "";
+    }
+
+    private void find() {
+        search.start(query(), lines.getItems());
+        search.nearest(firstShown()).ifPresent(this::goTo);
+        showCount();
+        updateMarks();
+    }
+
+    private long firstShown() {
+        int index = scroll.firstShown();
+        return index < lines.getItems().size() ? lines.getItems().get(index).number() : 0;
+    }
+
+    private void goTo(ConsoleLine line) {
+        int index = ConsoleLine.indexFrom(lines.getItems(), line.number());
+        lines.getSelectionModel().clearAndSelect(index);
+        unseen = line;
+        scroll.show(index);
+        updateMarks();
+        showCount();
+    }
+
+    private void showCount() {
+        int count = search.count();
+        findCount.setText(!search.isActive() ? "" : count == 0 ? texts.get("console.find.none")
+                : texts.get("console.find.count", search.position(), count));
+        previousButton.setDisable(count == 0);
+        nextButton.setDisable(count == 0);
+    }
+
+    /** The cells mark the found texts when they are laid out. */
+    private void updateMarks() {
+        lines.lookupAll(".list-cell").stream().map(Parent.class::cast).forEach(Parent::requestLayout);
+    }
+
+    /** A long line can contain the text far away from its beginning. */
+    private void showMatch(ConsoleLine line, Bounds match) {
+        int index = ConsoleLine.indexFrom(lines.getItems(), line.number());
+        if (index >= lines.getItems().size() || !lines.getItems().get(index).equals(line)) {
+            return;
+        }
+        scroll.show(index, match.getMinY(), match.getHeight());
+        lines.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
+                .filter(bar -> bar.getOrientation() == Orientation.HORIZONTAL && bar.isVisible())
+                .filter(bar -> match.getMinX() < bar.getValue() || match.getMaxX() > bar.getValue() + bar.getWidth())
+                .forEach(bar -> bar.setValue(Math.clamp(match.getMinX() - bar.getWidth() / 3, 0, bar.getMax())));
+    }
+
+    @FXML
+    void copyAll() {
+        copy(all);
+    }
+
+    @FXML
+    void save() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(texts.get("console.save"));
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(texts.get("filter.txt"), "*.txt"));
+        chooser.setInitialFileName("console-" + LocalDateTime.now().format(FILE_TIME) + ".txt");
+        Optional.ofNullable(chooser.showSaveDialog(context.dialogs().owner())).ifPresent(this::saveTo);
+    }
+
+    void saveTo(File file) {
+        List<String> saved = all.stream().map(ConsoleLine::text).toList();
+        context.background().run(() -> Files.write(file.toPath(), saved),
+                path -> context.dialogs().info(texts.get("console.save.done", path)), context.dialogs()::error);
+    }
+
+    @FXML
+    void openLogs() {
+        File folder = logs(server);
+        context.background().run(() -> {
+            FolderOpener.open(folder.toPath(), context.configuration().folderTimeout());
+            return null;
+        }, done -> { }, context.dialogs()::error);
+    }
+
+    /** Minecraft creates it when the server starts for the first time. */
+    private static File logs(Server server) {
+        return server.profile().directoryPath().resolve("logs").toFile();
     }
 
     @FXML
@@ -141,11 +406,14 @@ public class ConsoleController {
     }
 
     void copySelection() {
-        if (!hasSelection()) {
-            return;
+        if (hasSelection()) {
+            copy(lines.getSelectionModel().getSelectedItems());
         }
+    }
+
+    private static void copy(List<ConsoleLine> copied) {
         ClipboardContent content = new ClipboardContent();
-        content.putString(String.join("\n", lines.getSelectionModel().getSelectedItems()));
+        content.putString(copied.stream().map(ConsoleLine::text).collect(Collectors.joining("\n")));
         Clipboard.getSystemClipboard().setContent(content);
     }
 
@@ -159,9 +427,17 @@ public class ConsoleController {
         }
     }
 
-    private final class LineCell extends ListCell<String> {
+    private final class LineCell extends ListCell<ConsoleLine> {
+
+        /** The background of the found texts. It is behind the text and does not change the size of the cell. */
+        private final Path marks = new Path();
 
         private LineCell() {
+            marks.getStyleClass().add("console-match");
+            // Until the styles are applied, a path has a black line.
+            marks.setStroke(null);
+            marks.setManaged(false);
+            marks.setMouseTransparent(true);
             boolean wrap = wrapButton.isSelected();
             setWrapText(wrap);
             // The list is as wide as its widest cell. Without a width of their own, the cells follow its visible part.
@@ -169,17 +445,38 @@ public class ConsoleController {
         }
 
         @Override
-        protected void updateItem(String line, boolean empty) {
+        protected void updateItem(ConsoleLine line, boolean empty) {
             super.updateItem(line, empty);
             getStyleClass().removeAll("warning", "error", "command");
-            setText(empty ? null : line);
-            if (!empty) {
-                if (line.startsWith("> ")) {
-                    getStyleClass().add("command");
-                } else if (line.matches("^\\[.*?(ERROR|FATAL)].*") || line.contains("Exception")) {
-                    getStyleClass().add("error");
-                } else if (line.matches("^\\[.*?WARN].*")) {
-                    getStyleClass().add("warning");
+            setText(empty ? null : line.text());
+            if (!empty && line.kind() != ConsoleLine.Kind.OTHER) {
+                getStyleClass().add(line.kind().name().toLowerCase(Locale.ROOT));
+            }
+        }
+
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            marks.getElements().clear();
+            List<MatchResult> matches = getItem() == null ? List.of() : search.in(getItem().text());
+            // The skin adds the text, and removes other nodes when the text changes.
+            if (matches.isEmpty() || !(lookup(".text") instanceof Text text)) {
+                getChildren().remove(marks);
+                return;
+            }
+            if (!getChildren().contains(marks)) {
+                getChildren().addFirst(marks);
+            }
+            marks.setLayoutX(text.getLayoutX());
+            marks.setLayoutY(text.getLayoutY());
+            for (MatchResult match : matches) {
+                marks.getElements().addAll(text.rangeShape(match.start(), match.end()));
+                if (getItem().equals(unseen)) {
+                    ConsoleLine line = unseen;
+                    Bounds bounds = marks.getBoundsInParent();
+                    unseen = null;
+                    // Scrolling must wait until the layout is finished.
+                    Platform.runLater(() -> showMatch(line, bounds));
                 }
             }
         }

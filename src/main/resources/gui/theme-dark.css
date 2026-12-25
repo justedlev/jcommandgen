@@ -34,6 +34,8 @@
     -sk-running-back: #2f4a1f;
     -sk-warning-back: #3a3218;
     -sk-danger-back: #46231e;
+    /* Behind the texts that were found in the console */
+    -sk-match: #54430f;
 
     /* Buttons */
     -sk-button: #e8e8e8;

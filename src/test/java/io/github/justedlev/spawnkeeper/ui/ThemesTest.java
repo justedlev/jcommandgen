@@ -42,16 +42,16 @@ class ThemesTest {
     /** What is written on what. Buttons use the same text on each of their colors. */
     private static final Map<String, List<String>> TEXTS = Map.ofEntries(
             Map.entry("-sk-text", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
-                    "-sk-field", "-sk-console", "-fx-accent")),
+                    "-sk-field", "-sk-console", "-sk-match", "-fx-accent")),
             Map.entry("-sk-muted", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
                     "-sk-field", "-sk-console")),
             Map.entry("-sk-prompt", List.of("-sk-field")),
             Map.entry("-sk-grass", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-console",
-                    "-sk-running-back")),
+                    "-sk-match", "-sk-running-back")),
             Map.entry("-sk-warning", List.of("-fx-background", "-sk-surface", "-sk-raised", "-sk-console",
-                    "-sk-warning-back")),
+                    "-sk-match", "-sk-warning-back")),
             Map.entry("-sk-danger", List.of("-fx-background", "-sk-surface", "-sk-raised", "-sk-console",
-                    "-sk-danger-back")),
+                    "-sk-match", "-sk-danger-back")),
             Map.entry("-sk-notice-text", List.of("-sk-warning-back")),
             Map.entry("-sk-button-text", List.of("-sk-button", "-sk-primary", "-sk-danger-button")));
 

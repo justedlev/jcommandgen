@@ -219,6 +219,20 @@ Type a command and press Enter. A leading `/` is optional. Press the up and down
 The console shows the last 5,000 lines. To copy some, select them and press Ctrl+C. The complete log is in the `logs`
 folder of the server, or in `server.log` for Minecraft 1.6 and earlier.
 
+The buttons on the left side of the console, and the menu that opens when you right-click it, have more actions:
+
+- **Find in console** (Ctrl+F) marks a text in all lines that contain it. Press Enter or F3 to go to the next line,
+  and Shift+Enter or Shift+F3 to go to the previous one. Uppercase and lowercase letters are the same. Press Esc to
+  close the search.
+- **Only warnings and errors** hides all other lines, also your commands and the answers to them. Lines that belong to
+  an error, such as the rest of a stack trace, stay visible. Turn it off to see all lines again. If you select a line
+  first, it stays in view, so you can read what happened before it. The search only finds lines that are not hidden.
+- **Copy all lines** and **Save as file** include the lines that are hidden. The output can contain IP addresses and
+  names of players, so check it before you share it.
+- **Open logs folder** shows the complete log files. The folder does not exist before the first start, and Minecraft
+  1.6 and earlier do not have it.
+- **Go to end** appears when you have scrolled up. It returns to the newest line.
+
 To see only new lines, for example before you test a mod, select **Clear console** (the eraser button on the left side
 of the console), or right-click the console and choose it there. This removes the lines from Spawnkeeper only. The log
 files of the server are kept.
@@ -228,7 +242,8 @@ Long lines continue on the next row. To show each line in one row and scroll sid
 wrapped line is still copied as one line.
 
 The console follows new lines while it shows the newest one. If you scroll up to read older lines, it stays there.
-Scroll back to the end, or send a command, to follow new lines again.
+Select **Go to end**, scroll back, or send a command to follow new lines again. A line that you found also stays in view
+until you do this or close the search.
 
 Before Minecraft 1.6, a player whom you kick or ban stays in the list until the server stops or they join and leave
 again.
@@ -468,7 +483,7 @@ The button in the upper-left corner of the window opens the application menu.
 | Menu | What it contains |
 |---|---|
 | File | Create or add a server, save the changes in the open tab, and exit |
-| Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console |
+| Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console, and the search in the console |
 | View | The dashboard, the tabs, and full screen |
 | Server | Start, stop, back up, remove, or delete the selected server, and more |
 | Window | Minimize and maximize |
@@ -481,6 +496,8 @@ The button in the upper-left corner of the window opens the application menu.
 | Ctrl+N | Create a server |
 | Ctrl+O | Add an existing server |
 | Ctrl+S | Save the changes in the open tab |
+| Ctrl+F | Find a text in the console |
+| F3, Shift+F3 | Go to the next or previous line with the text |
 | Ctrl+0 | Open the dashboard |
 | Ctrl+1 to Ctrl+5 | Open a tab |
 | F1 | Show and change the shortcuts |
@@ -488,7 +505,8 @@ The button in the upper-left corner of the window opens the application menu.
 | Ctrl+Q | Exit |
 
 To change a shortcut, choose **Help** > **Keyboard shortcuts**, click the shortcut, and press the new keys. You can also
-give one to actions that have none, such as **Start**. The shortcuts in the **Edit** menu cannot be changed.
+give one to actions that have none, such as **Start**. The shortcuts for editing text, such as Ctrl+C, cannot be
+changed.
 
 Changing the language does not affect running servers.
 
