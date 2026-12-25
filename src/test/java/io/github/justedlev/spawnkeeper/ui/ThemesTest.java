@@ -5,6 +5,7 @@ import javafx.application.ColorScheme;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -61,7 +62,8 @@ class ThemesTest {
             ObjectProperty<ColorScheme> system = new SimpleObjectProperty<>(ColorScheme.LIGHT);
             List<Theme> saved = new ArrayList<>();
             Stage stage = new Stage();
-            stage.setScene(new Scene(new StackPane(), 100, 100));
+            // JavaFX loads its standard stylesheet, which paints the background, together with the first control.
+            stage.setScene(new Scene(new StackPane(new Label()), 100, 100));
             try (Themes themes = new Themes(Theme.DARK, system, saved::add)) {
                 themes.apply(stage);
                 assertScheme(ColorScheme.DARK, stage);

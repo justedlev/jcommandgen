@@ -36,7 +36,7 @@ class ConfigurationTest {
                 URI.create("https://api.github.com/repos/justedlev/spawnkeeper/releases?per_page=20"),
                 Duration.ofSeconds(30), Duration.ofSeconds(15), Duration.ofSeconds(60), Duration.ofHours(1),
                 3, Duration.ofMinutes(10), 5000, Duration.ofSeconds(1), Duration.ofSeconds(10),
-                1024 * 1024, 2), Configuration.defaults());
+                1024 * 1024, 2, Configuration.LogLevel.INFO), Configuration.defaults());
     }
 
     @Test
@@ -82,6 +82,23 @@ class ConfigurationTest {
         assertEquals(Configuration.defaults().consoleLines(), loaded.configuration().consoleLines());
         assertEquals(Configuration.defaults().automaticRestarts(), loaded.configuration().automaticRestarts());
         assertEquals(Configuration.defaults().paper(), loaded.configuration().paper());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"DEBUG", "debug", " Debug "})
+    void readsLogLevel(String value) {
+        Configuration.Loaded loaded = Configuration.parse("log.level=" + value + "\n");
+        assertEquals(List.of(), loaded.problems());
+        assertEquals(Configuration.LogLevel.DEBUG, loaded.configuration().logLevel());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "secret", "SEVERE", "INFO,DEBUG", "1"})
+    void usesDefaultForWrongLogLevel(String value) {
+        Configuration.Loaded loaded = Configuration.parse("log.level=" + value + "\n");
+        assertEquals(List.of("spawnkeeper.properties: log.level must be ERROR, WARN, INFO, or DEBUG, "
+                + "so the default is used"), loaded.problems());
+        assertEquals(Configuration.LogLevel.INFO, loaded.configuration().logLevel());
     }
 
     @Test

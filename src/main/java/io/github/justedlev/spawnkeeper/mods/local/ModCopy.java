@@ -1,6 +1,7 @@
 package io.github.justedlev.spawnkeeper.mods.local;
 
 import io.github.justedlev.spawnkeeper.UserException;
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.ServerLayout;
 import io.github.justedlev.spawnkeeper.server.Server;
 import lombok.AccessLevel;
@@ -21,6 +22,7 @@ import java.util.Map;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ModCopy {
 
+    private static final AppLog LOG = AppLog.of(ModCopy.class);
     /** Mod loaders only read files that end with .jar, so an unfinished copy is never loaded. */
     private static final String PREFIX = ".spawnkeeper-";
     private static final String SUFFIX = ".part";
@@ -34,7 +36,10 @@ public final class ModCopy {
     }
 
     public static Result copy(Server server, List<ModFile> mods) throws Exception {
-        return server.whileStopped(() -> copy(ServerLayout.mods(server.profile().directoryPath()), mods));
+        Result result = server.whileStopped(() -> copy(ServerLayout.mods(server.profile().directoryPath()), mods));
+        LOG.info(server.profile().logName() + ": mods installed from a client: " + result.copied().size()
+                + ", skipped: " + result.skipped().size());
+        return result;
     }
 
     private static Result copy(Path target, List<ModFile> mods)

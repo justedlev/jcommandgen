@@ -1,5 +1,6 @@
 package io.github.justedlev.spawnkeeper.server;
 
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.Backups;
 import io.github.justedlev.spawnkeeper.server.AutomaticBackups.Attempt;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 @RequiredArgsConstructor
 public final class BackupScheduler {
+
+    private static final AppLog LOG = AppLog.of(BackupScheduler.class);
 
     private final Clock clock;
     /** How long to wait after a failure, so that a full disk does not cause one attempt after another. */
@@ -83,6 +86,7 @@ public final class BackupScheduler {
             // Also errors such as OutOfMemoryError: without a record, the next check would try again at once.
             automatic.setLastAttempt(new Attempt(now, retryDelay));
             automatic.setResult(new AutomaticBackups.Result(now, null, e));
+            LOG.warn(server.profile().logName() + ": the automatic backup failed", e);
         }
     }
 

@@ -1,6 +1,7 @@
 package io.github.justedlev.spawnkeeper.server;
 
 import io.github.justedlev.spawnkeeper.UserException;
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.Backups;
 import io.github.justedlev.spawnkeeper.model.BackupSchedule;
 import lombok.AccessLevel;
@@ -16,6 +17,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WorldBackup {
 
+    private static final AppLog LOG = AppLog.of(WorldBackup.class);
+
     @FunctionalInterface
     private interface Copy {
         Path create(Path serverDirectory) throws IOException, UserException;
@@ -25,9 +28,14 @@ public final class WorldBackup {
     public static Path create(Server server) throws IOException, UserException, InterruptedException {
         server.process().reserve(false);
         try {
-            return server.process().state().isActive()
+            Path backup = server.process().state().isActive()
                     ? createRunning(server, Backups::create)
                     : Backups.create(server.profile().directoryPath());
+            LOG.info(server.profile().logName() + ": created the backup " + Backups.logName(backup));
+            return backup;
+        } catch (Throwable e) {
+            logFailure(server, "the backup failed", e);
+            throw e;
         } finally {
             server.process().release();
         }
@@ -58,13 +66,19 @@ public final class WorldBackup {
                 }
                 throw e;
             }
+            LOG.info(server.profile().logName() + ": created the automatic backup " + Backups.logName(created));
             Throwable error = null;
             // The user may have changed the schedule meanwhile, for example to keep more backups.
             BackupSchedule schedule = automatic.schedule();
             if (schedule.enabled()) {
                 try {
-                    Backups.deleteOldAutomatic(server.profile().directoryPath(), created, schedule.keep());
+                    int deleted = Backups.deleteOldAutomatic(server.profile().directoryPath(), created,
+                            schedule.keep());
+                    if (deleted > 0) {
+                        LOG.info(server.profile().logName() + ": deleted old automatic backups: " + deleted);
+                    }
                 } catch (IOException | UserException e) {
+                    LOG.warn(server.profile().logName() + ": old automatic backups were not deleted", e);
                     error = e;
                 }
             }
@@ -107,6 +121,10 @@ public final class WorldBackup {
         server.process().reserve(true);
         try {
             Backups.restore(server.profile().directoryPath(), backup);
+            LOG.info(server.profile().logName() + ": restored the backup " + Backups.logName(backup));
+        } catch (Throwable e) {
+            logFailure(server, "the backup was not restored", e);
+            throw e;
         } finally {
             server.process().release();
         }
@@ -117,9 +135,18 @@ public final class WorldBackup {
         server.process().reserve(false);
         try {
             Backups.delete(server.profile().directoryPath(), backup);
+            LOG.info(server.profile().logName() + ": deleted the backup " + Backups.logName(backup));
+        } catch (Throwable e) {
+            logFailure(server, "the backup was not deleted", e);
+            throw e;
         } finally {
             server.process().release();
         }
+    }
+
+    /** Only in one line, because the interface shows the error, which logs its stack trace. */
+    private static void logFailure(Server server, String message, Throwable error) {
+        LOG.warn(server.profile().logName() + ": " + message + ": " + AppLog.reason(error));
     }
 
 }

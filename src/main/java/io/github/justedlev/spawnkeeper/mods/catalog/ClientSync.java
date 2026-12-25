@@ -1,6 +1,7 @@
 package io.github.justedlev.spawnkeeper.mods.catalog;
 
 import io.github.justedlev.spawnkeeper.UserException;
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.mods.catalog.InstallPlan.Notice;
 import io.github.justedlev.spawnkeeper.mods.catalog.ModSide.ClientNeed;
 import io.github.justedlev.spawnkeeper.mods.catalog.ModVersion.Dependency;
@@ -33,6 +34,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public final class ClientSync {
 
+    private static final AppLog LOG = AppLog.of(ClientSync.class);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
     public enum State {
@@ -256,6 +258,8 @@ public final class ClientSync {
             }
             new ModFolder(plan.folder()).change(List.copyOf(removals), additions, kept);
         }
+        LOG.info(server.profile().logName() + ": mods copied to a client: " + additions.size() + ", replaced there: "
+                + removals.size());
         return removals.isEmpty() ? Optional.empty() : Optional.of(kept);
     }
 

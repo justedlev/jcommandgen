@@ -25,6 +25,7 @@ import java.util.OptionalLong;
 /** The dashboard: cards and charts with the players and resource usage of the selected server. */
 public class OverviewController {
 
+    private static final AppLog LOG = AppLog.of(OverviewController.class);
     private static final String UNKNOWN = "\u2013";
     private static final double MB = 1024 * 1024;
     private static final String INTERNET_GUIDE =
@@ -169,7 +170,7 @@ public class OverviewController {
                     addresses = found;
                 }, error -> {
                     findingAddresses = false;
-                    AppLog.error(error);
+                    LOG.error(error);
                 });
     }
 

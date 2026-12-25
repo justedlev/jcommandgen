@@ -57,6 +57,8 @@ public final class Backups {
     private static final String REPLACED_PREFIX = "before-restore-";
     private static final Pattern REPLACED_WORLD =
             Pattern.compile(REPLACED_PREFIX + "\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?");
+    private static final Pattern GENERATED = Pattern.compile("(?:" + MANUAL_PREFIX + "|" + AUTOMATIC_PREFIX + "|"
+            + REPLACED_PREFIX + ")\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(?:-\\d+)?(?:\\.zip)?");
     private static final String EXTRACTED_PREFIX = ".spawnkeeper-restore-";
     private static final Pattern UNFINISHED_BACKUP =
             Pattern.compile("(world|auto)-\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?\\.zip\\.tmp");
@@ -76,6 +78,12 @@ public final class Backups {
 
     /** When an automatic backup was made, according to its name. Copying a file can change its other times. */
     private record AutomaticBackup(Path file, LocalDateTime time, int number) {
+    }
+
+    /** Names a backup in the log file, which can become public. A name that the user chose can be private. */
+    public static String logName(Path backup) {
+        String name = backup.getFileName().toString();
+        return GENERATED.matcher(name).matches() ? name : "(name chosen by the user)";
     }
 
     /** Returns the existing backups, newest first. This can be slow, because it measures the replaced worlds. */
@@ -172,12 +180,12 @@ public final class Backups {
     }
 
     /**
-     * Deletes the oldest automatic backups, and never anything else.
+     * Deletes the oldest automatic backups, and never anything else. Returns how many.
      *
      * @param created the backup that was just made, which always stays
      * @param keep    how many to keep, including the new one
      */
-    public static void deleteOldAutomatic(Path serverDirectory, Path created, int keep)
+    public static int deleteOldAutomatic(Path serverDirectory, Path created, int keep)
             throws IOException, UserException {
         List<Path> old = automatic(serverDirectory).stream()
                 .filter(backup -> !backup.file().equals(created))
@@ -195,6 +203,7 @@ public final class Backups {
         if (problem != null) {
             throw problem;
         }
+        return old.size();
     }
 
     private static List<AutomaticBackup> automatic(Path serverDirectory) throws IOException {

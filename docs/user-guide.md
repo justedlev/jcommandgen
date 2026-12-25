@@ -540,7 +540,7 @@ Spawnkeeper** shows the version you have.
 | Data | Installed version | Portable version |
 |---|---|---|
 | List of servers, language, theme, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
-| Log files with the errors of Spawnkeeper | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
+| Log files of Spawnkeeper | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |
 | Technical settings, if you create the file | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
@@ -583,6 +583,7 @@ Some values that rarely need a change are not in the window. To change them:
 | `folder.open-timeout-seconds` | 10 | How long to wait on Linux for the program that opens a folder |
 | `log.file-size-kb` | 1024 | Size of one log file |
 | `log.files` | 2 | Number of log files |
+| `log.level` | `INFO` | The lowest level that is written to the log file: `ERROR`, `WARN`, `INFO`, or `DEBUG`. `DEBUG` writes the most |
 
 If a name is wrong or a value cannot be used, Spawnkeeper uses the default and writes a warning to its log file. The
 [default file](../src/main/resources/spawnkeeper.properties) shows which values are allowed.
@@ -611,12 +612,21 @@ the same server from both at once.
 
 ## Solve problems
 
-**Report a problem.** Spawnkeeper writes unexpected errors to `spawnkeeper.0.log`, and older ones to
-`spawnkeeper.1.log`. [Where your data is](#where-your-data-is) shows the folder. Each file can grow to about 1 MB, and
-the oldest messages are then deleted. Add the part about the problem to your
+**Report a problem.** Spawnkeeper writes what it does and unexpected errors to `spawnkeeper.0.log`. Older messages are
+in `spawnkeeper.1.log`. [Where your data is](#where-your-data-is) shows the folder. Each file can grow to about 1 MB,
+and the oldest messages are then deleted. Add the part about the problem to your
 [report](https://github.com/justedlev/spawnkeeper/issues/new/choose), but check it for private data first, because
-reports are public. The files do not contain console commands or server output, but they can contain folder names, which
-often include your user name, and server names.
+reports are public. Spawnkeeper leaves out console commands, server output, player names, IP addresses, server names,
+and folders, but lines from older versions can contain folder names, which often include your user name.
+
+Each line shows the time, the level, the process ID, the thread, the part of Spawnkeeper, and the message:
+
+```text
+2026-01-15T12:00:00.123+02:00  INFO 12345 --- [spawnkeeper] [           main] i.g.j.s.SpawnkeeperApplication           : Spawnkeeper started
+```
+
+A server appears as `Server` with 8 characters, for example `Server 3f2a9c1e`. To find out which one it is, search for
+these characters in `servers.json` in the same folder. The `id` of the server begins with them.
 
 **"This server needs a newer version of Java."** Install the version the server needs, then choose its `java` program
 (`java.exe` on Windows) in **Launch settings**.

@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class Installation {
 
+    private static final AppLog LOG = AppLog.of(Installation.class);
     private static final String INSTALLER = "installer.jar";
     /** The installer of Forge and NeoForge writes this file itself, with the same content as its output. */
     private static final String INSTALLER_LOG = INSTALLER + ".log";
@@ -101,7 +102,7 @@ final class Installation {
         }
         Path start = exitCode == 0 ? server.find().orElse(null) : null;
         if (start == null) {
-            AppLog.warn("The server was not installed. Exit code of the installer: " + exitCode);
+            LOG.warn("The server was not installed. Exit code of the installer: " + exitCode);
             throw new UserException("error.install.failed", lastMessages(output));
         }
         // The readme explains how to start the server by hand. It would stay when the user deletes the server, because
@@ -148,7 +149,7 @@ final class Installation {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException e) {
-            AppLog.error(e);
+            LOG.error(e);
         }
     }
 

@@ -1,6 +1,7 @@
 package io.github.justedlev.spawnkeeper.mods.catalog;
 
 import io.github.justedlev.spawnkeeper.UserException;
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.ServerLayout;
 import io.github.justedlev.spawnkeeper.server.Server;
 import lombok.Getter;
@@ -23,6 +24,8 @@ import java.util.stream.Collectors;
 /** Installs, updates, and removes the mods of a server. */
 @RequiredArgsConstructor
 public final class ServerMods {
+
+    private static final AppLog LOG = AppLog.of(ServerMods.class);
 
     @Getter
     private final ModCatalog catalog;
@@ -157,6 +160,12 @@ public final class ServerMods {
                 return null;
             });
         }
+        for (InstallPlan.Change change : plan.changes()) {
+            String name = change.version().file().name();
+            LOG.info(server.profile().logName() + (change.replaced().isEmpty() ? ": installed the mod " + name
+                    : ": updated a mod to " + name + " from " + change.replaced().stream()
+                    .map(ServerMods::logName).collect(Collectors.joining(", "))));
+        }
     }
 
     public void remove(Server server, InstalledMod mod) throws Exception {
@@ -164,6 +173,12 @@ public final class ServerMods {
             folder(server).change(List.of(mod.entry()), List.of(), null);
             return null;
         });
+        LOG.info(server.profile().logName() + ": removed the mod " + logName(mod));
+    }
+
+    /** The log file can become public, so it gets only names that Modrinth has published. */
+    private static String logName(InstalledMod mod) {
+        return mod.isKnown() && mod.version().file() != null ? mod.version().file().name() : "(unknown to Modrinth)";
     }
 
     static ModFolder folder(Server server) {

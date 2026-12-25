@@ -41,6 +41,8 @@ import java.util.Objects;
 
 public class SpawnkeeperApplication extends Application {
 
+    private static final AppLog LOG = AppLog.of(SpawnkeeperApplication.class);
+
     private final AppStorage storage = AppStorage.create();
     /** Mistakes in the file have already been logged at the start of the program. */
     private final Configuration configuration = Configuration.load(storage.configurationFile()).configuration();
@@ -66,7 +68,7 @@ public class SpawnkeeperApplication extends Application {
             settings = storage.loadSettings();
             manager = new ServerManager(storage, configuration);
         } catch (IOException e) {
-            AppLog.error(e);
+            LOG.error(e);
             // Continuing with an empty list would overwrite the saved servers.
             Texts texts = new Texts("en");
             new Dialogs(null, texts, createThemes(Theme.DARK)).error(texts.get("error.startup", e.getMessage()));
@@ -175,6 +177,7 @@ public class SpawnkeeperApplication extends Application {
 
     @Override
     public void stop() {
+        LOG.info("Spawnkeeper closes");
         if (usage != null) {
             usage.close();
         }
@@ -195,11 +198,19 @@ public class SpawnkeeperApplication extends Application {
     }
 
     public static void main(String[] args) {
-        AppStorage storage = AppStorage.create();
+        startLog(AppStorage.create());
+        launch(args);
+    }
+
+    static void startLog(AppStorage storage) {
         Configuration.Loaded loaded = Configuration.load(storage.configurationFile());
         AppLog.start(storage.logDirectory(), loaded.configuration());
-        loaded.problems().forEach(AppLog::warn);
-        launch(args);
+        // Only the packaged jar file knows its version.
+        String version = SpawnkeeperApplication.class.getPackage().getImplementationVersion();
+        LOG.info("Spawnkeeper " + (version == null ? "(development version)" : version) + " started, Java "
+                + System.getProperty("java.version") + ", " + System.getProperty("os.name") + " "
+                + System.getProperty("os.version"));
+        loaded.problems().forEach(LOG::warn);
     }
 
 }
