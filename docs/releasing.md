@@ -10,13 +10,17 @@ Releases are prepared by [release-please](https://github.com/googleapis/release-
 
    | Title | Next version after 1.0.0 |
    |---|---|
-   | `fix: ...`, `build: ...` | 1.0.0 → 1.0.1 |
+   | `fix: ...`, `build: ...`, `refactor: ...` | 1.0.0 → 1.0.1 |
    | `feat: ...` | 1.0.0 → 1.1.0 |
    | `feat!: ...` | 1.0.0 → 2.0.0 |
-   | `docs: ...`, `test: ...`, `ci: ...`, `chore: ...` | No release |
+   | `docs: ...`, `test: ...`, `ci: ...`, `chore: ...`, `style: ...` | No release |
+
+   A scope is optional, for example `build(deps): ...`. The **PR Title** workflow rejects other types and formats, and
+   checks again when you edit the title.
 
 2. Approve the pull request, and it is merged with a squash. If you merge by hand, also choose **Squash and merge**:
-   with a merge commit, the changelog lists the change twice.
+   with a merge commit, the changelog lists the change twice. If you correct the title after approving, Auto Merge uses
+   the new one. Wait for its run to finish before you merge by hand.
 3. To release the changes, open a pull request from `develop` into `main` and approve it. It is merged with a merge
    commit. If you merge by hand, choose **Create a merge commit**: a squash splits the histories of the two branches, and
    later merges between them conflict.
@@ -67,10 +71,11 @@ release a new version.
 | Workflow | When it runs | What it does |
 |---|---|---|
 | Build | Pull requests, `develop`, and `main` | Builds and tests on Linux with JDK 17, 21, and 25, and on Windows with JDK 25 |
+| PR Title | Pull requests, also when the title is edited | Checks that the title follows the Conventional Commits format, with a type from the table above, and that a waiting squash uses this title |
 | CodeQL | Pull requests, `develop`, `main`, and every week | Looks for security problems in the code |
 | Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers and portable archives, then installs and starts each of them |
 | Release | `main` | Maintains the release pull request, publishes the release with its installers, and opens the pull request that merges it back into `develop` |
-| Auto Merge | An approving review | Merges the pull request once all requirements are met: with a merge commit between `develop` and `main`, and with a squash otherwise |
+| Auto Merge | An approving review, or an edited title | After an approval, merges the pull request once all requirements are met: with a merge commit between `develop` and `main`, and with a squash otherwise. An edited title only updates a squash that is already waiting |
 | Auto Assign Assignee | A new pull request | Assigns it to the repository owner |
 | PR Auto Labeler | Pull requests | Adds labels based on the changed files, using the rules in `.github/labeler.yml` |
 
