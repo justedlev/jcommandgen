@@ -11,7 +11,9 @@ final class LogEvents {
     // patterns below, because they start with the "<player>" prefix.
     private static final String PREFIX = "^(?:\\[[^\\]]*\\]\\s*)+: ";
     private static final Pattern READY = Pattern.compile(PREFIX + "Done \\([^)]*\\)! For help.*");
-    private static final Pattern PLAYER = Pattern.compile(PREFIX + "([.\\w]{1,17}) (joined|left) the game$");
+    // The first join after a name change reads "NewName (formerly known as OldName) joined the game".
+    private static final Pattern PLAYER = Pattern.compile(PREFIX
+            + "([.\\w]{1,17}) (?:(?:\\(formerly known as [.\\w]{1,17}\\) )?(joined)|left) the game$");
     private static final Pattern SAVED = Pattern.compile(PREFIX + "Saved the (?:game|world).*");
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[0-9;?]*[ -/]*[@-~]");
     // Lines without the prefix come from the launchers of Java itself, Paper, and Fabric, never from chat.
@@ -40,7 +42,7 @@ final class LogEvents {
     static Optional<PlayerChange> playerChange(String line) {
         Matcher matcher = PLAYER.matcher(line);
         return matcher.matches()
-                ? Optional.of(new PlayerChange(matcher.group(1), matcher.group(2).equals("joined")))
+                ? Optional.of(new PlayerChange(matcher.group(1), matcher.group(2) != null))
                 : Optional.empty();
     }
 

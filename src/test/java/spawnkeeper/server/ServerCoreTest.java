@@ -28,10 +28,29 @@ class ServerCoreTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
+            "[12:00:00] [Server thread/INFO]: Steve (formerly known as Alex) joined the game",
+            "[12:00:00 INFO]: Steve (formerly known as Alex) joined the game"})
+    void listsRenamedPlayersUnderTheNewName(String line) {
+        assertEquals(new LogEvents.PlayerChange("Steve", true), LogEvents.playerChange(line).orElseThrow());
+    }
+
+    @Test
+    void recognizesLeavingPlayers() {
+        assertEquals(new LogEvents.PlayerChange("Steve", false),
+                LogEvents.playerChange("[12:00:00] [Server thread/INFO]: Steve left the game").orElseThrow());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
             "[12:00:00] [Server thread/INFO]: <Steve> Bob joined the game",
             "[12:00:00] [Server thread/INFO]: <Steve> ]: Bob joined the game",
             "[12:00:00] [Server thread/INFO]: [Steve] Bob joined the game",
-            "[12:00:00] [Server thread/INFO]: * Steve joined the game"})
+            "[12:00:00] [Server thread/INFO]: * Steve joined the game",
+            "[12:00:00] [Server thread/INFO]: <Steve> Bob (formerly known as Rob) joined the game",
+            "[12:00:00] [Server thread/INFO]: <Steve> ]: Bob (formerly known as Rob) joined the game",
+            "[12:00:00] [Server thread/INFO]: [Steve] Bob (formerly known as Rob) joined the game",
+            "[12:00:00] [Server thread/INFO]: * Steve (formerly known as Rob) joined the game",
+            "[12:00:00] [Server thread/INFO]: Steve (formerly known as <Rob> hi) joined the game"})
     void ignoresImitatedJoins(String line) {
         assertTrue(LogEvents.playerChange(line).isEmpty());
     }
