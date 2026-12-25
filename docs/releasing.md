@@ -70,7 +70,7 @@ release a new version.
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| Build | Pull requests, `develop`, and `main` | Builds and tests on Linux with JDK 17, 21, and 25, and on Windows with JDK 25 |
+| Build | Pull requests, `develop`, and `main` | Builds and tests on Linux and Windows with JDK 25 |
 | PR Title | Pull requests, also when the title is edited | Checks that the title follows the Conventional Commits format, with a type from the table above, and that a waiting squash uses this title |
 | CodeQL | Pull requests, `develop`, `main`, and every week | Looks for security problems in the code |
 | Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers and portable archives, then installs and starts each of them |
@@ -128,8 +128,8 @@ The result is saved in `target/installer`.
 ## Good to know
 
 - **Java runtime.** The installers include Java 25, which also runs the Minecraft servers by default. If a future
-  Minecraft version needs a newer Java, change `java-version` in `.github/workflows/installers.yml`, and the versions
-  in `build.yml`.
+  Minecraft version needs a newer Java, change `java-version` in `.github/workflows/installers.yml`, and in
+  `build.yml` and `codeql.yml`.
 - **Linux compatibility.** The Linux packages are built on the oldest Ubuntu version GitHub offers, because they depend
   on the library versions of the build system. A package built on a new system may not install on an older one.
 - **Windows upgrades.** Never change `--win-upgrade-uuid` in `packaging/build-installer.sh`. Windows uses it to replace

@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="spawnkeeper.ui.ModsController" styleClass="page" spacing="12">
     <HBox spacing="8" alignment="CENTER_LEFT">
         <MFXButton fx:id="addButton" text="%catalog.add" onAction="#add" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-plus" size="14"/></graphic></MFXButton>

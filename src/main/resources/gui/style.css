@@ -28,7 +28,8 @@
 .mfx-font-icon { -mfx-color: -sk-muted; }
 
 /* Layout */
-.sidebar { -fx-background-color: #11140f; -fx-padding: 20 16 16 16; -fx-spacing: 10; }
+.title-bar { -fx-background-color: #11140f; }
+.sidebar { -fx-background-color: #11140f; -fx-padding: 12 16 16 16; -fx-spacing: 10; }
 .brand { -fx-padding: 0 0 14 4; }
 .header { -fx-padding: 20 24 16 24; }
 .stats { -fx-padding: 0 24 14 24; }

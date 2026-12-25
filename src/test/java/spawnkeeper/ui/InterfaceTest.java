@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -94,6 +96,15 @@ class InterfaceTest {
         try (TestWindow window = open("en")) {
             window.await("emptyPane", Region.class, pane -> pane.getHeight() > 0);
             assertFalse(window.isShown("serverPane"));
+        }
+    }
+
+    /** Without a header bar at the top, users could not move the window. */
+    @Test
+    void hasMenuInTitleBar() throws Exception {
+        try (TestWindow window = open("en")) {
+            window.await("appMenu", MenuButton.class, menu -> menu.getParent() instanceof HeaderBar bar
+                    && bar.localToScene(0, 0).getY() == 0 && bar.getWidth() == menu.getScene().getWidth());
         }
     }
 
