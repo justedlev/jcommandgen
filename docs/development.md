@@ -87,6 +87,9 @@ rest of the application only sees absolute paths. To try it from source, add
 user's changes, which are saved in `settings.json` by item `id`, so do not rename one. Each `id` needs a description:
 `shortcut.<id>` in the text files.
 
+**Checked settings.** `PropertyRules` contains the allowed ranges for known numbers in `server.properties`. The ranges
+follow the Minecraft server's own code. `PropertiesController` checks only the settings that the user changed.
+
 **Third-party software.** Maven writes the runtime dependencies and their versions to `third-party.txt`. If you add a
 library from a new group, add its license to `ThirdParty` and `NOTICE`. `ThirdPartyTest` fails until you do.
 

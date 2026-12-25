@@ -58,6 +58,17 @@ Right-click a player to kick or ban them, or to make them an operator.
 This tab edits the `server.properties` file. The main settings are at the top, and all others are below. Use
 **Find a setting** to search.
 
+Spawnkeeper checks these settings when you change them and save:
+
+| Setting | Allowed values |
+|---|---|
+| Port (`server-port`) | 1 to 65535 |
+| Maximum players (`max-players`) | 0 to 2147483647 |
+| View distance (`view-distance`) | 2 to 32 chunks |
+
+If a value is wrong, Spawnkeeper marks it, explains what is allowed, and saves nothing until you correct it. Other
+settings are saved without a check.
+
 Changes apply when the server starts, so restart it if it is running. A new server shows only the main settings until
 its first start, because the server creates the rest itself.
 
