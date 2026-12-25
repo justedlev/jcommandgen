@@ -76,6 +76,9 @@ public class MainController {
     @FXML private MenuItem copyItem;
     @FXML private MenuItem pasteItem;
     @FXML private MenuItem selectAllItem;
+    @FXML private MenuItem findItem;
+    @FXML private MenuItem findNextItem;
+    @FXML private MenuItem findPreviousItem;
     @FXML private Menu viewMenu;
     @FXML private MenuItem dashboardItem;
     @FXML private Menu serverMenu;
@@ -379,6 +382,27 @@ public class MainController {
     }
 
     @FXML
+    void find() {
+        if (isOpen(consoleTab)) {
+            consoleController.openFind();
+        }
+    }
+
+    @FXML
+    void findNext() {
+        if (isOpen(consoleTab)) {
+            consoleController.findNext();
+        }
+    }
+
+    @FXML
+    void findPrevious() {
+        if (isOpen(consoleTab)) {
+            consoleController.findPrevious();
+        }
+    }
+
+    @FXML
     void showDashboard() {
         dashboardButton.setSelected(true);
     }
@@ -519,6 +543,7 @@ public class MainController {
         copyItem.setDisable(!editing.hasSelection() && !(console && consoleController.hasSelection()));
         pasteItem.setDisable(editable.isEmpty() || !Clipboard.getSystemClipboard().hasString());
         selectAllItem.setDisable(field.isEmpty() && !console);
+        List.of(findItem, findNextItem, findPreviousItem).forEach(item -> item.setDisable(!console));
     }
 
     private void updateMenu(Server server) {

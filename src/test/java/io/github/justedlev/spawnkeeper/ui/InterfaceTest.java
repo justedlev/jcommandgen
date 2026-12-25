@@ -21,6 +21,7 @@ import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DialogPane;
@@ -44,7 +45,9 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
+import javafx.scene.shape.MoveTo;
 import javafx.scene.paint.Color;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -1027,6 +1030,326 @@ class InterfaceTest {
             awaitLine(window, "line 7199");
             awaitAtEnd(window);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void findsTextInConsole(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First", "Second")) {
+            window.selectTab("consoleTab");
+            assertEquals(texts.get("console.find"), window.read("findButton", Node.class, Node::getAccessibleText));
+            addLines(window, List.of("a Match and a match", "other", "MATCH", "[12:00:00] [main/WARN]: match"));
+            assertFalse(window.isShown("findBar"));
+            window.pressShortcut(KeyCode.F);
+            window.await("findField", TextInputControl.class, Node::isFocused);
+            assertTrue(window.isDisabled("nextButton"));
+
+            window.type("findField", "match");
+            window.awaitText("findCount", texts.get("console.find.count", 1, 3));
+            assertSelected(window, "a Match and a match");
+            // Each rectangle begins with a move.
+            TestWindow.awaitTrue("Not every match is marked", () -> marks(window, 0) == 2 && marks(window, 1) == 0
+                    && marks(window, 2) == 1);
+            window.click("nextButton");
+            assertSelected(window, "MATCH");
+            window.press("findField", KeyCode.ENTER, false);
+            window.awaitText("findCount", texts.get("console.find.count", 3, 3));
+            window.fireMenuItem("findNext");
+            window.awaitText("findCount", texts.get("console.find.count", 1, 3));
+            window.fireMenuItem("findPrevious");
+            window.awaitText("findCount", texts.get("console.find.count", 3, 3));
+            window.press("findField", KeyCode.ENTER, true);
+            window.awaitText("findCount", texts.get("console.find.count", 2, 3));
+
+            // New lines, the filter, and wrapping do not lose the place.
+            addLines(window, List.of("new match"));
+            window.awaitText("findCount", texts.get("console.find.count", 2, 4));
+            window.click("wrapButton");
+            TestWindow.awaitTrue("The marks are lost", () -> marks(window, 0) == 2);
+            window.click("filterButton");
+            window.awaitText("findCount", texts.get("console.find.count", 0, 2));
+            window.click("filterButton");
+            window.awaitText("findCount", texts.get("console.find.count", 2, 4));
+
+            window.type("findField", "[main/");
+            window.awaitText("findCount", texts.get("console.find.count", 1, 1));
+            window.type("findField", "missing");
+            window.awaitText("findCount", texts.get("console.find.none"));
+            window.type("findField", "match");
+            window.click("clearButton");
+            window.awaitText("findCount", texts.get("console.find.none"));
+            addLines(window, List.of("a match"));
+            window.awaitText("findCount", texts.get("console.find.count", 0, 1));
+            window.selectServer("Second");
+            window.awaitText("findCount", texts.get("console.find.none"));
+            window.selectServer("First");
+            window.awaitText("findCount", texts.get("console.find.count", 0, 1));
+
+            window.press("findField", KeyCode.ESCAPE, false);
+            window.awaitHidden("findBar");
+            TestWindow.awaitTrue("The marks stay", () -> marks(window, 0) == 0);
+            // The shortcut opens the search again, with the last text.
+            window.fireMenuItem("findNext");
+            window.awaitText("findCount", texts.get("console.find.count", 1, 1));
+            window.click("closeFindButton");
+            window.awaitHidden("findBar");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void foundLineStaysInViewUntilGoingToEnd(boolean wrap) throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("consoleTab");
+            if (!wrap) {
+                window.click("wrapButton");
+            }
+            addLines(window, manyLines(0, 5000));
+            awaitAtEnd(window);
+            assertFalse(window.isShown("endButton"));
+
+            window.click("findButton");
+            for (String text : List.of("line 2503", "line 16", "line 4999", "line 4990")) {
+                window.type("findField", text);
+                window.await("findCount", Label.class, label -> label.getText().contains(" of "));
+                Object found = window.read("lines", ListView.class, list -> list.getSelectionModel().getSelectedItem());
+                assertTrue(found.toString().contains(text), found.toString());
+                awaitMarkInView(window);
+            }
+            // The end is in view, but the found line must not scroll away.
+            Object found = window.read("lines", ListView.class, list -> list.getSelectionModel().getSelectedItem());
+            Thread.sleep(300);
+            double top = topOf(window, found);
+            for (int i = 0; i < 5; i++) {
+                addLines(window, manyLines(5000 + i * 100, 100));
+                TestWindow.awaitTrue("The text moved", () -> Math.abs(topOf(window, found) - top) <= 1);
+            }
+            window.await("endButton", Node.class, button -> true);
+            window.click("endButton");
+            awaitAtEnd(window);
+            window.awaitHidden("endButton");
+            addLines(window, manyLines(5500, 100));
+            awaitAtEnd(window);
+            assertEquals(5000, consoleLines(window).size());
+
+            window.click("closeFindButton");
+            awaitAtEnd(window);
+            scroll(window, 700);
+            window.await("endButton", Node.class, button -> true);
+            window.click("endButton");
+            awaitAtEnd(window);
+            addLines(window, manyLines(5600, 50));
+            awaitAtEnd(window);
+            window.awaitHidden("endButton");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void filtersConsole(String language) throws Exception {
+        Texts texts = new Texts(language);
+        String error = "[12:00:03] [main/ERROR]: Broken";
+        String trace = "\tat com.example.Main.main(Main.java:1)";
+        String nextTrace = "\tat com.example.Main.next(Main.java:2)";
+        String info = "[12:00:04] [main/INFO]: Continuing";
+        try (TestWindow window = open(language, "First", "Second")) {
+            window.selectTab("consoleTab");
+            assertEquals(texts.get("console.filter"), window.read("filterButton", Node.class, Node::getAccessibleText));
+            addLines(window, manyLines(0, 4000));
+            addLines(window, List.of(error, trace, info));
+            List<String> all = consoleLines(window);
+            awaitAtEnd(window);
+            scroll(window, 700);
+            assertFalse(isAtEnd(window));
+            Object read = window.read("lines", ListView.class, list -> flow(list).getFirstVisibleCell().getItem());
+
+            window.click("filterButton");
+            // The ordinary lines of manyLines that follow a warning have a time and a level, except for each "at".
+            List<String> problems = consoleLines(window);
+            assertEquals(401, problems.stream().filter(line -> line.startsWith("[")).count());
+            assertEquals(List.of(error, trace), problems.subList(problems.size() - 2, problems.size()));
+            // Hidden lines still arrive, and a stack trace goes on in the next lines.
+            Server server = window.read("serverList", ListView.class, list -> (Server) list.getItems().getFirst());
+            server.process().log().add(info);
+            server.process().log().add(error);
+            addLines(window, List.of(nextTrace));
+            assertEquals(problems.size() + 2, consoleLines(window).size());
+
+            window.click("filterButton");
+            assertEquals(Stream.concat(all.stream(), Stream.of(info, error, nextTrace)).toList(), consoleLines(window));
+            TestWindow.awaitTrue("The console went to the end", () -> !isAtEnd(window));
+            TestWindow.awaitTrue("The place is lost", () -> !Double.isNaN(topOf(window, read)));
+
+            // A line that the user selected keeps its place, so they see what happened before it.
+            window.click("filterButton");
+            scroll(window, 3000);
+            window.read("lines", ListView.class, list -> {
+                list.layout();
+                list.getSelectionModel().clearAndSelect(flow(list).getFirstVisibleCell().getIndex() + 2);
+                return null;
+            });
+            Object selected = window.read("lines", ListView.class, list -> list.getSelectionModel().getSelectedItem());
+            TestWindow.awaitTrue("The line is not shown", () -> !Double.isNaN(topOf(window, selected)));
+            window.click("filterButton");
+            TestWindow.awaitTrue("The selected line is lost", () -> !Double.isNaN(topOf(window, selected))
+                    && selected == window.read("lines", ListView.class, list -> list.getSelectionModel().getSelectedItem()));
+
+            // The filter also applies to other servers.
+            window.click("filterButton");
+            window.selectServer("Second");
+            window.awaitText("serverName", "Second");
+            assertEquals(List.of(), consoleLines(window));
+            assertTrue(window.isDisabled("clearButton"));
+            window.selectServer("First");
+            window.awaitText("serverName", "First");
+            assertEquals(problems.size() + 2, consoleLines(window).size());
+            awaitAtEnd(window);
+
+            // Clearing also removes the hidden lines.
+            window.click("clearButton");
+            window.click("filterButton");
+            assertEquals(List.of(), consoleLines(window));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void copiesAndSavesConsole(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First")) {
+            window.selectTab("consoleTab");
+            assertTrue(window.isDisabled("copyAllButton"));
+            assertTrue(window.isDisabled("saveButton"));
+            List<String> added = List.of("first", "[12:00:00] [main/WARN]: second", "[12:00:00] [main/INFO]: третья");
+            addLines(window, added);
+            // The filter only hides lines.
+            window.click("filterButton");
+            assertEquals(1, consoleLines(window).size());
+            putInClipboard("old");
+            window.click("copyAllButton");
+            assertEquals(String.join("\n", added),
+                    TestWindow.onInterface(() -> Clipboard.getSystemClipboard().getString()));
+
+            Path file = home.resolve("console.txt");
+            ConsoleController console = window.console();
+            Platform.runLater(() -> console.saveTo(file.toFile()));
+            TestWindow.answer("Spawnkeeper", texts.get("action.close"));
+            assertEquals(added, Files.readAllLines(file));
+            Platform.runLater(() -> console.saveTo(home.resolve("missing").resolve("console.txt").toFile()));
+            TestWindow.answer(texts.get("error.title"), texts.get("action.close"));
+            TestWindow.awaitNoDialogs();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void consoleMenuRepeatsActions(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First")) {
+            window.selectTab("consoleTab");
+            Map<String, MenuItem> menu = window.read("lines", ListView.class, list -> ((ListView<?>) list).getContextMenu()
+                    .getItems().stream().filter(item -> item.getText() != null)
+                    .collect(Collectors.toMap(MenuItem::getText, item -> item)));
+            assertEquals(Stream.of("copy", "copy-all", "find", "filter", "end", "save", "logs", "clear")
+                    .map(key -> texts.get("console." + key)).collect(Collectors.toSet()), menu.keySet());
+            assertEquals(Stream.of("find", "filter").map(key -> texts.get("console." + key))
+                    .collect(Collectors.toSet()), enabled(menu));
+
+            // Without the folder, there is nothing to open.
+            assertTrue(window.isDisabled("logsButton"));
+            Files.createDirectory(servers.resolve("First").resolve("logs"));
+            window.await("logsButton", Node.class, button -> !button.isDisabled());
+            addLines(window, List.of("one"));
+            window.read("lines", ListView.class, list -> {
+                list.getSelectionModel().select(0);
+                return null;
+            });
+            assertEquals(Stream.of("copy", "copy-all", "find", "filter", "save", "logs", "clear")
+                    .map(key -> texts.get("console." + key)).collect(Collectors.toSet()), enabled(menu));
+
+            TestWindow.onInterface(() -> {
+                // A click also changes the choice, unlike fire().
+                ((CheckMenuItem) menu.get(texts.get("console.filter"))).setSelected(true);
+                menu.get(texts.get("console.find")).fire();
+                return null;
+            });
+            assertTrue(window.isShown("findBar"));
+            assertTrue(window.read("filterButton", ToggleButton.class, ToggleButton::isSelected));
+
+            // The shortcuts of the search belong to the console.
+            window.click("closeFindButton");
+            window.selectTab("settingsTab");
+            window.pressShortcut(KeyCode.F);
+            window.selectTab("consoleTab");
+            window.await("lines", ListView.class, list -> true);
+            assertFalse(window.isShown("findBar"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void consoleFitsIntoSmallestWindow(String language) throws Exception {
+        List<String> buttons = List.of("findButton", "filterButton", "wrapButton", "clearButton", "copyAllButton",
+                "saveButton", "logsButton", "endButton", "sendButton");
+        try (TestWindow window = open(language, "First")) {
+            window.click("startButton");
+            window.awaitText("stateLabel", new Texts(language).get("state.RUNNING"));
+            window.read("lines", ListView.class, list -> {
+                Stage stage = (Stage) list.getScene().getWindow();
+                stage.setWidth(stage.getMinWidth());
+                stage.setHeight(stage.getMinHeight());
+                return null;
+            });
+            addLines(window, manyLines(0, 100));
+            scroll(window, 700);
+            // The server repeats the text, which shows the notice about Java.
+            window.type("command", "UnsupportedClassVersionError");
+            window.click("sendButton");
+            window.await("javaHint", Label.class, hint -> true);
+            awaitAtEnd(window);
+            scroll(window, 700);
+            for (String button : buttons) {
+                window.await(button, Node.class, node -> node.getScene().getRoot().getLayoutBounds()
+                        .contains(node.localToScene(node.getLayoutBounds())));
+            }
+            // They must not cover each other either.
+            double send = window.read("sendButton", Node.class, node -> node.localToScene(0, 0).getY());
+            for (String button : buttons.subList(0, buttons.size() - 1)) {
+                assertTrue(window.read(button, Node.class,
+                        node -> node.localToScene(node.getLayoutBounds()).getMaxY()) <= send, button);
+            }
+        }
+    }
+
+    private static Set<String> enabled(Map<String, MenuItem> menu) throws Exception {
+        return TestWindow.onInterface(() -> menu.values().stream().filter(item -> !item.isDisable())
+                .map(MenuItem::getText).collect(Collectors.toSet()));
+    }
+
+    private static void assertSelected(TestWindow window, String line) throws Exception {
+        assertEquals(line, window.read("lines", ListView.class,
+                list -> list.getSelectionModel().getSelectedItem().toString()));
+    }
+
+    /** How many matches are marked in a line that is in view. */
+    private static long marks(TestWindow window, int index) throws Exception {
+        return window.read("lines", ListView.class, list -> {
+            list.layout();
+            return flow(list).getVisibleCell(index).lookupAll(".console-match").stream()
+                    .flatMap(node -> ((javafx.scene.shape.Path) node).getElements().stream()).filter(MoveTo.class::isInstance).count();
+        });
+    }
+
+    /** Waits until the marked text of the selected line can be seen, also in a long line. */
+    private static void awaitMarkInView(TestWindow window) throws Exception {
+        TestWindow.awaitTrue("The found text is not in view", () -> window.read("lines", ListView.class, list -> {
+            list.layout();
+            IndexedCell<?> cell = flow(list).getVisibleCell(list.getSelectionModel().getSelectedIndex());
+            Node mark = cell == null ? null : cell.lookup(".console-match");
+            return mark != null && list.localToScene(list.getLayoutBounds())
+                    .contains(mark.localToScene(mark.getLayoutBounds()));
+        }));
     }
 
     /** Lines of all lengths, also with words that are longer than the window. */

@@ -25,6 +25,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
+import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -175,6 +176,25 @@ final class TestWindow implements AutoCloseable {
             Event.fireEvent(stage.getScene(),
                     new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, false, true, false, false));
             return null;
+        });
+    }
+
+    /** Presses a key in a control. */
+    void press(String id, KeyCode key, boolean shift) throws Exception {
+        read(id, Node.class, node -> {
+            Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, shift, false, false, false));
+            return null;
+        });
+    }
+
+    /** For actions that begin with a dialog of the operating system, which tests cannot use. */
+    ConsoleController console() throws Exception {
+        return onInterface(() -> {
+            Field main = SpawnkeeperApplication.class.getDeclaredField("controller");
+            main.setAccessible(true);
+            Field console = MainController.class.getDeclaredField("consoleController");
+            console.setAccessible(true);
+            return (ConsoleController) console.get(main.get(application));
         });
     }
 

@@ -1,5 +1,8 @@
 package io.github.justedlev.spawnkeeper.ui;
 
+import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.event.Event;
 import javafx.event.EventDispatcher;
 import javafx.scene.control.IndexedCell;
@@ -8,6 +11,8 @@ import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+
+import java.util.List;
 
 /**
  * Keeps the end of the console in view until the user scrolls away from it. Then, new lines do not move the text.
@@ -24,8 +29,8 @@ final class ConsoleScroll {
     private static final int SETTLING_PULSES = 5;
     private static final double TOLERANCE = 1;
 
-    private final ListView<String> lines;
-    private final Runnable afterLayout = this::restorePosition;
+    private final ListView<ConsoleLine> lines;
+    private final Runnable afterLayout = this::afterLayout;
     /** For how many more pulses the position is restored. */
     private int settling;
     private boolean following = true;
@@ -38,8 +43,16 @@ final class ConsoleScroll {
     private boolean movedToEnd;
     /** Holding the mouse button on the scroll bar scrolls without further events. */
     private boolean pressed;
+    /** Whether a found line must stay in view, also if it is so close to the end that the list would follow new lines. */
+    private boolean held;
+    /** Where the user was before the lines were replaced, or null. */
+    private Place place;
+    private final ReadOnlyBooleanWrapper away = new ReadOnlyBooleanWrapper();
 
-    ConsoleScroll(ListView<String> lines) {
+    private record Place(long number, double top) {
+    }
+
+    ConsoleScroll(ListView<ConsoleLine> lines) {
         this.lines = lines;
         EventDispatcher dispatcher = lines.getEventDispatcher();
         lines.setEventDispatcher((event, tail) -> {
@@ -69,6 +82,7 @@ final class ConsoleScroll {
             return;
         }
         VirtualFlow<?> flow = flow();
+        leavePlace();
         moved = true;
         movedToEnd = flow != null && flow.getPosition() >= 1;
         anchor = -1;
@@ -99,13 +113,103 @@ final class ConsoleScroll {
 
     /** Shows the newest line and follows new ones from now on. */
     void toEnd() {
+        leavePlace();
         moved = false;
         following = true;
+        settle();
+    }
+
+    /** Whether the end is not in view. */
+    ReadOnlyBooleanProperty awayProperty() {
+        return away.getReadOnlyProperty();
+    }
+
+    /** Shows a line, and does not follow new ones until the user scrolls to the end or {@link #release} is called. */
+    void show(int index) {
+        show(index, 0, 0);
+    }
+
+    /** Shows a part of a line, which can be higher than the list. Without a height, it is the whole line. */
+    void show(int index, double partTop, double partHeight) {
+        VirtualFlow<?> flow = flow();
+        if (flow == null) {
+            return;
+        }
+        lines.layout();
+        IndexedCell<?> cell = flow.getVisibleCell(index);
+        double height = partHeight > 0 || cell == null ? partHeight : cell.getHeight();
+        double length = flow.getViewportLength();
+        boolean visible = cell != null && cell.getLayoutY() + partTop >= -TOLERANCE
+                && cell.getLayoutY() + partTop + height <= length + TOLERANCE;
+        held = true;
+        place = null;
+        keep(index, visible ? cell.getLayoutY() : length / 3 - partTop);
+    }
+
+    /** Lets the console follow new lines again if the end is in view. */
+    void release() {
+        leavePlace();
+    }
+
+    /** The first line in view, or 0. */
+    int firstShown() {
+        lines.layout();
+        VirtualFlow<?> flow = flow();
+        IndexedCell<?> first = flow == null ? null : flow.getFirstVisibleCell();
+        return first == null ? 0 : first.getIndex();
+    }
+
+    /**
+     * Shows other lines, for example only a part of them, and stays as close as possible to the ones in view. Another
+     * call returns to the same place, unless the user scrolls in between.
+     *
+     * @param selected a line that stays where it is if it is in view, or -1
+     */
+    void replace(List<ConsoleLine> replacement, int selected) {
+        beforeChange();
+        boolean wasFollowing = following;
+        VirtualFlow<?> flow = flow();
+        IndexedCell<?> cell = flow == null || selected < 0 ? null : flow.getVisibleCell(selected);
+        if (cell != null) {
+            keep(selected, cell.getLayoutY());
+            place = null;
+        }
+        if (place == null && !following && anchor >= 0 && anchor < lines.getItems().size()) {
+            place = new Place(lines.getItems().get(anchor).number(), anchorTop);
+        }
+        lines.getItems().setAll(replacement);
+        if (!following && place != null) {
+            // A short list shows its end, which must not count as going there.
+            held = !wasFollowing;
+            keep(Math.min(ConsoleLine.indexFrom(replacement, place.number), replacement.size() - 1), place.top);
+        }
+        if (wasFollowing) {
+            place = null;
+        }
+        settle();
+    }
+
+    private void leavePlace() {
+        held = false;
+        place = null;
+    }
+
+    private void keep(int index, double top) {
+        moved = false;
+        following = false;
+        anchor = index;
+        anchorTop = top;
+        settle();
+    }
+
+    private void settle() {
         settling = SETTLING_PULSES;
+        // Not every caller changes something that needs a new layout.
+        Platform.requestNextPulse();
     }
 
     private void readPosition() {
-        following = moved && movedToEnd || isAtEnd();
+        following = !held && (moved && movedToEnd || isAtEnd());
         moved = false;
     }
 
@@ -115,6 +219,11 @@ final class ConsoleScroll {
             anchor = first.getIndex();
             anchorTop = first.getLayoutY();
         }
+    }
+
+    private void afterLayout() {
+        restorePosition();
+        away.set(!isAtEnd() && !(settling > 0 ? following : moved && movedToEnd));
     }
 
     private void restorePosition() {
