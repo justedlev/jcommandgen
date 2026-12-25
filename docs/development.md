@@ -42,7 +42,7 @@ All packages are inside `io.github.justedlev.spawnkeeper`:
 | `model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments, and `NeoForgeVersion` derives the Minecraft version of NeoForge |
 | `server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, backups, and deleting a server |
-| `download` | Version lists, server downloads, and running the installers of Forge and NeoForge |
+| `download` | Version lists, server downloads, and running the installers of Quilt, Forge, and NeoForge |
 | `mods.catalog` | Finding mods on Modrinth, installing them on a server, and copying them to a client |
 | `mods.local` | Reading mod files of clients and servers, and copying mods to a server |
 | `ui` | JavaFX controllers and dialogs |
@@ -168,6 +168,10 @@ Charts are only updated while the dashboard is visible.
   `java -jar` like the other servers, and downloads Minecraft into `.fabric/server` on the first start. Fabric publishes
   no checksum for it, so the class checks the archive and the Minecraft version inside. The needed Java version comes
   from `VersionCatalog`.
+- `QuiltCatalog` uses [Quilt Meta](https://meta.quiltmc.org) for the Minecraft versions and the newest stable installer,
+  whose SHA-256 checksum it checks. The installer chooses the newest stable Quilt loader itself. It could also download
+  Minecraft, but it does not check that file, so `VersionCatalog` downloads `server.jar` instead. The server starts with
+  `quilt-server-launch.jar`, which contains only the paths of the libraries and starts `server.jar`.
 - `ForgeCatalog` uses the Maven repository of Forge and its list of recommended builds. It offers Minecraft 1.17 and
   later, because older installers create no run scripts. The needed Java version also comes from `VersionCatalog`.
 - `NeoForgeCatalog` uses the Maven repository of NeoForge. `NeoForgeVersion` derives the Minecraft version from the
@@ -175,20 +179,25 @@ Charts are only updated while the dashboard is visible.
   artifact, `net.neoforged:forge`, with other version numbers, and it runs the same mods as Forge. The needed Java
   version also comes from `VersionCatalog`.
 
-**Installers.** `MavenInstallers` reads the versions of an artifact from `maven-metadata.xml`, checks the SHA-256
-checksum of an installer, and runs it with the Java of the application. `ForgeCatalog` and `NeoForgeCatalog`
-use it with different repositories and artifacts.
+**Installers.** `Installation` runs an installer with the Java of the application, and cleans up after it.
+`QuiltCatalog` uses it directly. `ForgeCatalog` and `NeoForgeCatalog` use it through `MavenInstallers`, which reads the
+versions of an artifact from `maven-metadata.xml` and checks the SHA-256 checksum of an installer, with different
+repositories and artifacts.
 
 - The installer does not report its progress, so `ServerSource.Progress.installing` only tells that it runs.
-- Its temporary files are in the server's folder, because the installer does not delete them.
+- Its temporary files are in the server's folder, because not every installer deletes them.
 - Its output goes to a file. Reading it from the process would block, and then canceling would not stop the installer.
-- An installation counts as successful only if `ForgeFiles.installedServer` finds the run script and its argument file.
+- An installation counts as successful only if the file that starts the server is there. For Forge and NeoForge,
+  `ForgeFiles.installedServer` finds the run script and its argument file. The installer of Quilt ends with the exit
+  code 0 even after a failure, but creates `quilt-server-launch.jar` only after it has downloaded all libraries.
+- The installers of Forge and NeoForge run programs that can need the same Java as the server, so `MavenInstallers`
+  refuses versions that need a newer Java. The installer of Quilt only downloads files and works with any of them.
 - After a failure or a cancellation, everything in the server's folder is deleted. Therefore, the installation refuses
   a folder that is not empty. The deletion is repeated for a few seconds, because Windows can keep the files of an ended
   process in use for a moment.
 - The end of the output is shown to the user but never logged, because it can contain private paths.
 
-In tests, `FakeInstaller` imitates the installer.
+In tests, `FakeInstaller` imitates the installers.
 
 **Downloads.** All sources and `ModCatalog` share `Downloader`. It stops a download when no data arrives for 30
 seconds. It does not limit the total time, because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.

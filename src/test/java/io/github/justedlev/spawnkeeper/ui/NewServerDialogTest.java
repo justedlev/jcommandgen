@@ -40,7 +40,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Creates servers in the dialog, with a local web server and an imitation of the installer of Forge and NeoForge. */
+/** Creates servers in the dialog, with a local web server and an imitation of the installers. */
 @ExtendWith(JavaFxExtension.class)
 @Timeout(180)
 class NewServerDialogTest {
@@ -99,8 +99,8 @@ class NewServerDialogTest {
     private void create(Texts texts, String type) throws Exception {
         Configuration defaults = Configuration.defaults();
         Configuration configuration = new Configuration(service.uri().resolve("manifest"), service.uri(),
-                service.uri(), service.uri(), service.uri(), service.uri().resolve("promotions"), service.uri(),
-                service.uri(), service.uri(), Duration.ofSeconds(30), defaults.releaseCheckTimeout(),
+                service.uri(), service.uri(), service.uri(), service.uri(), service.uri().resolve("promotions"),
+                service.uri(), service.uri(), service.uri(), Duration.ofSeconds(30), defaults.releaseCheckTimeout(),
                 defaults.saveTimeout(), defaults.backupRetryDelay(), defaults.automaticRestarts(),
                 defaults.stableUptime(), defaults.consoleLines(), defaults.usageInterval(), defaults.folderTimeout(),
                 defaults.logFileSize(), defaults.logFiles());
@@ -179,6 +179,42 @@ class NewServerDialogTest {
         createNeoForge(texts, Behavior.FAIL);
         String message = texts.get("error.install.failed",
                 "Установка\njava.io.IOException: Read timed out\nThere was an error during installation");
+        TestWindow.awaitTrue("The error is not shown", () -> hasLabel(message::equals));
+        assertNull(dialog.getResult());
+        assertEquals(List.of(), folders());
+    }
+
+    /** Opens the dialog, chooses Quilt, and starts the installation. */
+    private void createQuilt(Texts texts, Behavior behavior) throws Exception {
+        byte[] server = "minecraft content".getBytes(StandardCharsets.UTF_8);
+        byte[] installer = FakeInstaller.jar(behavior, FakeInstaller.QUILT);
+        service.serve("/minecraft", "{'downloads':{'server':{'url':'B/server.jar','sha1':'"
+                + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(server)) + "'}}}");
+        service.serve("/server.jar", server);
+        service.serve("/v3/versions/game", "[{'version':'1.21.1','stable':true}]");
+        service.serve("/v3/versions/installer", "[{'version':'0.15.1','url':'B/quilt.jar','hashes':{'sha256':'"
+                + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(installer)) + "'}}]");
+        service.serve("/quilt.jar", installer);
+        create(texts, "quilt");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void createsQuiltServer(String language) throws Exception {
+        createQuilt(new Texts(language), Behavior.SUCCEED);
+        TestWindow.awaitTrue("The dialog is still open", () -> !dialog.isShowing());
+        ServerProfile profile = dialog.getResult();
+        assertEquals(servers.resolve("Survival"), profile.directoryPath());
+        assertEquals("quilt-server-launch.jar", profile.jarName());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void showsFailedQuiltInstallation(String language) throws Exception {
+        Texts texts = new Texts(language);
+        createQuilt(texts, Behavior.FAIL);
+        String message = texts.get("error.install.failed",
+                "Installing libraries\njava.io.IOException: Read timed out");
         TestWindow.awaitTrue("The error is not shown", () -> hasLabel(message::equals));
         assertNull(dialog.getResult());
         assertEquals(List.of(), folders());

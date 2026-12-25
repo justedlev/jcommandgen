@@ -29,8 +29,8 @@ import java.util.function.Function;
  * @param stableUptime after this time without a crash, the automatic restarts are counted from the beginning
  * @param logFileSize  in bytes
  */
-public record Configuration(URI mojang, URI paper, URI purpur, URI fabric, URI forge, URI forgePromotions,
-                            URI neoForge, URI modrinth, URI releases, Duration stallTimeout,
+public record Configuration(URI mojang, URI paper, URI purpur, URI fabric, URI quilt, URI forge,
+                            URI forgePromotions, URI neoForge, URI modrinth, URI releases, Duration stallTimeout,
                             Duration releaseCheckTimeout, Duration saveTimeout, Duration backupRetryDelay,
                             int automaticRestarts, Duration stableUptime, int consoleLines, Duration usageInterval,
                             Duration folderTimeout, int logFileSize, int logFiles) {
@@ -99,6 +99,7 @@ public record Configuration(URI mojang, URI paper, URI purpur, URI fabric, URI f
                     folder("service.paper.url"),
                     folder("service.purpur.url"),
                     folder("service.fabric.url"),
+                    folder("service.quilt.url"),
                     folder("service.forge.url"),
                     address("service.forge-promotions.url"),
                     folder("service.neoforge.url"),
