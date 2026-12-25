@@ -35,7 +35,7 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 | `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation |
 | `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, and backups |
-| `spawnkeeper.download` | Version lists and server downloads, with one class for each service |
+| `spawnkeeper.download` | Mojang's version list and server downloads |
 | `spawnkeeper.ui` | JavaFX controllers and dialogs |
 
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
