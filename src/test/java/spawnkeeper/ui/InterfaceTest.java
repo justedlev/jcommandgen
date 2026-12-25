@@ -261,6 +261,44 @@ class InterfaceTest {
         }
     }
 
+    @Test
+    void overviewFollowsServer() throws Exception {
+        String unknown = "\u2013";
+        try (TestWindow window = open("en", "First", "Second")) {
+            PropertiesFile.update(servers.resolve("Second").resolve("server.properties"),
+                    Map.of("server-port", "25570", "max-players", "7"));
+            window.awaitText("portValue", "25565");
+            window.selectServer("Second");
+            window.awaitText("portValue", "25570");
+            for (String value : List.of("playersValue", "uptimeValue", "cpuValue", "downloadValue", "uploadValue")) {
+                window.awaitText(value, unknown);
+            }
+            window.awaitText("memoryValue", unknown + " / 512 MB");
+
+            window.click("startButton");
+            window.awaitText("playersValue", "0 / 7");
+            window.await("uptimeValue", Label.class, label -> label.getText().matches("0:00:\\d\\d"));
+            window.await("memoryValue", Label.class, label -> label.getText().matches("\\d+ / 512 MB"));
+
+            window.selectServer("First");
+            window.awaitText("playersValue", unknown);
+            window.awaitText("memoryValue", unknown + " / 512 MB");
+        }
+    }
+
+    @Test
+    void keepsRunningIfExitIsCanceled() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            window.click("startButton");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            window.fireMenuItem("exit");
+            window.answer("Spawnkeeper", texts.get("action.cancel"));
+            window.click("stopButton");
+            assertStopped(window, texts);
+        }
+    }
+
     private static void assertStopped(TestWindow window, Texts texts) throws Exception {
         window.awaitText("stateLabel", texts.get("state.STOPPED"));
         assertFalse(window.isDisabled("startButton"));
