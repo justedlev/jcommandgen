@@ -163,10 +163,10 @@ public final class ServerProcess {
         if (!Files.isRegularFile(newProfile.jarPath())) {
             throw new UserException("error.jar.missing", newProfile.jarPath());
         }
+        ServerAddress newAddress = ServerAddress.of(newProfile.directoryPath());
         if (!Eula.isAccepted(newProfile.directoryPath())) {
             throw new UserException("error.eula");
         }
-        ServerAddress newAddress = ServerAddress.of(newProfile.directoryPath());
         Process started = new ProcessBuilder(LaunchCommand.of(newProfile))
                 .directory(newProfile.directoryPath().toFile())
                 .redirectErrorStream(true)
