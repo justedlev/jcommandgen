@@ -269,11 +269,14 @@ sets how many of them stay. Both settings apply at once.
 
 ## Mods
 
-The **Mods** tab installs, updates, and removes mods from [Modrinth](https://modrinth.com). It works with Fabric servers
-that you have added with **Add existing**. Forge, NeoForge, and Quilt are not supported yet.
+The **Mods** tab installs, updates, and removes mods from [Modrinth](https://modrinth.com). It works with Fabric
+and Forge servers, both those that you create in Spawnkeeper and those that you add with **Add existing**. NeoForge and
+Quilt are not supported yet, except NeoForge for Minecraft 1.20.1, which runs mods for Forge.
 
-Spawnkeeper reads the Minecraft version from the files of the server. If it cannot determine the loader or the version
-for certain, it says so and does not install anything.
+Spawnkeeper reads the mod loader and the Minecraft version from the server file that is chosen in **Launch settings**.
+If it cannot determine them for certain, it says so and does not install anything. For Forge, the server file must be
+the one that the installer created: `run.sh` or `run.bat`, or for older versions the `.jar` file whose name starts with
+`forge-`.
 
 1. Stop the server and back up its world. Backups do not contain mods.
 2. Click **Add mods**, search, and select one or more mods. The list contains only mods that have a version for your
@@ -285,7 +288,7 @@ Spawnkeeper prefers releases over test versions. If an update is available, the 
 arrow installs it. **Update all** installs all of them. The previous file is deleted.
 
 Spawnkeeper finds required mods in the information on Modrinth, which authors sometimes leave incomplete. If the server
-does not start and its console names a missing mod, install that one too. Many mods need **Fabric API**.
+does not start and its console names a missing mod, install that one too. Many mods for Fabric need **Fabric API**.
 
 You can also copy files to the `mods` folder yourself. To recognize them, Spawnkeeper sends their checksums to
 Modrinth, but not the files or their names. Mods that Modrinth does not know are shown with their file name, and are not
@@ -295,8 +298,8 @@ updated.
 
 To join a server with mods, your own game usually needs some of them too, in the same versions.
 
-1. Install Fabric for the same Minecraft version in your launcher, and close the game. Spawnkeeper does not do this for
-   you and does not check it.
+1. Install the mod loader of the server, Fabric or Forge, for the same Minecraft version in your launcher, and close the
+   game. Spawnkeeper does not do this for you and does not check it.
 2. In the **Mods** tab, click **Copy to client** and choose the client. Spawnkeeper suggests clients with mods in the
    usual places. For others, click **Browse** and choose the game folder.
 3. Check the list. Nothing changes until you click **Apply**.
@@ -351,6 +354,7 @@ The button in the upper-left corner of the window opens the application menu.
 | Server | Start, stop, back up, remove, or delete the selected server, and more |
 | Window | Minimize and maximize |
 | Language | The available languages |
+| Theme | The look of Spawnkeeper: **System**, **Light**, or **Dark** |
 | Help | This guide, keyboard shortcuts, releases, the check for new versions, problem reports, third-party software, and a description of Spawnkeeper with its version |
 
 | Shortcut | Action |
@@ -368,6 +372,17 @@ To change a shortcut, choose **Help** > **Keyboard shortcuts**, click the shortc
 give one to actions that have none, such as **Start**. The shortcuts in the **Edit** menu cannot be changed.
 
 Changing the language does not affect running servers.
+
+### Theme
+
+Spawnkeeper is dark until you choose another look in the **Theme** menu:
+
+- **System** is light or dark like your operating system, and changes together with it. On Linux, this depends on the GTK
+  theme. If your desktop is dark but Spawnkeeper is light, choose **Dark**.
+- **Light** is easier to read in bright light.
+- **Dark** is the look that Spawnkeeper had before it had themes.
+
+The theme changes at once. Unsaved changes stay in their fields, and running servers are not affected.
 
 ## New versions
 
@@ -387,7 +402,7 @@ Spawnkeeper** shows the version you have.
 
 | Data | Installed version | Portable version |
 |---|---|---|
-| List of servers, language, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
+| List of servers, language, theme, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | Log files with the errors of Spawnkeeper | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |

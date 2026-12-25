@@ -54,7 +54,8 @@ final class SyncPlanPane extends VBox {
         for (InstallPlan.Notice notice : plan.notices()) {
             getChildren().add(InstallPlanPane.wrapped(texts.get(notice.key(), notice.arguments().toArray()), "notice"));
         }
-        getChildren().add(InstallPlanPane.wrapped(texts.get("catalog.sync.hint", plan.target().gameVersion()), "muted"));
+        getChildren().add(InstallPlanPane.wrapped(texts.get("catalog.sync.hint", plan.target().loader().title(),
+                plan.target().gameVersion()), "muted"));
     }
 
     /** Whether nothing is chosen. */

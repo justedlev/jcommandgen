@@ -45,6 +45,14 @@ public final class ServerSetup {
                 ? fromRunScript(profile).or(fromLibraries(profile.directoryPath())).or(setup) : setup;
     }
 
+    /**
+     * Like {@link #detect}, but uses only what the chosen server file itself tells. Other files in the folder can
+     * belong to a server that is not started.
+     */
+    public static GameSetup detectCertain(ServerProfile profile) {
+        return ForgeFiles.isRunScript(profile.jarName()) ? fromRunScript(profile) : fromJar(profile);
+    }
+
     /** After an update, only the run script tells which of the versions in the libraries is installed. */
     private static GameSetup fromRunScript(ServerProfile profile) {
         Optional<String> installed = Try.of(

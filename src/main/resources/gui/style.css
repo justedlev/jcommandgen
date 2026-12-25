@@ -4,23 +4,13 @@
  */
 @import "/io/github/palexdev/materialfx/css/DefaultTheme.css";
 
-/* Modena derives the colors of standard controls from the -fx values. */
+/*
+ * All colors come from the variables of the theme, which is in another file: theme-dark.css or theme-light.css.
+ * ThemesTest fails if a fixed color is used here, or if a variable is missing in one of the themes.
+ */
 .root {
-    -fx-base: #2b3027;
-    -fx-background: #161a14;
-    -fx-control-inner-background: #11140f;
-    -fx-accent: #4d8a2c;
-    -fx-focus-color: #86c84f;
+    -fx-focus-color: -sk-grass;
     -fx-faint-focus-color: transparent;
-    -sk-surface: #1f241c;
-    -sk-raised: #2c3328;
-    -sk-hover: #384132;
-    -sk-line: #2f362b;
-    -sk-text: #eef2ea;
-    -sk-muted: #a3ad9b;
-    -sk-grass: #86c84f;
-    -sk-warning: #ecc062;
-    -sk-danger: #f0897b;
     -fx-font-size: 13px;
     -fx-font-family: "Open Sans";
 }
@@ -28,8 +18,8 @@
 .mfx-font-icon { -mfx-color: -sk-muted; }
 
 /* Layout */
-.title-bar { -fx-background-color: #11140f; }
-.sidebar { -fx-background-color: #11140f; -fx-padding: 12 16 16 16; -fx-spacing: 10; }
+.title-bar { -fx-background-color: -sk-sidebar; }
+.sidebar { -fx-background-color: -sk-sidebar; -fx-padding: 12 16 16 16; -fx-spacing: 10; }
 .brand { -fx-padding: 0 0 14 4; }
 .header { -fx-padding: 20 24 16 24; }
 .dashboard { -fx-padding: 0 24 20 24; -fx-spacing: 12; }
@@ -48,20 +38,20 @@
 .dialog-pane .hyperlink { -fx-padding: 2 0 2 0; }
 .hyperlink { -fx-text-fill: -sk-grass; }
 .field-error { -fx-font-size: 12px; -fx-text-fill: -sk-danger; }
-.notice { -fx-background-color: #3a3218; -fx-text-fill: #f5dc9f; -fx-padding: 12 16 12 16; -fx-background-radius: 12; }
+.notice { -fx-background-color: -sk-warning-back; -fx-text-fill: -sk-notice-text; -fx-padding: 12 16 12 16; -fx-background-radius: 12; }
 
 /* Icons and server state */
 .stat { -fx-padding: 12 16 12 16; }
 .stat .mfx-font-icon { -mfx-color: -sk-grass; }
 .tile { -fx-background-color: -sk-raised; -fx-background-radius: 9; -fx-min-width: 34; -fx-min-height: 34; }
-.tile.running { -fx-background-color: #2f4a1f; }
+.tile.running { -fx-background-color: -sk-running-back; }
 .tile.running .mfx-font-icon { -mfx-color: -sk-grass; }
 .tile.starting .mfx-font-icon, .tile.stopping .mfx-font-icon { -mfx-color: -sk-warning; }
 .tile.crashed .mfx-font-icon { -mfx-color: -sk-danger; }
 .pill { -fx-background-color: -sk-raised; -fx-background-radius: 20; -fx-padding: 3 12 3 12; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -sk-muted; }
-.pill.running { -fx-background-color: #2f4a1f; }
-.pill.starting, .pill.stopping { -fx-background-color: #3a3218; }
-.pill.crashed { -fx-background-color: #46231e; }
+.pill.running { -fx-background-color: -sk-running-back; }
+.pill.starting, .pill.stopping { -fx-background-color: -sk-warning-back; }
+.pill.crashed { -fx-background-color: -sk-danger-back; }
 .label.running { -fx-text-fill: -sk-grass; }
 .label.starting, .label.stopping { -fx-text-fill: -sk-warning; }
 .label.crashed { -fx-text-fill: -sk-danger; }
@@ -69,34 +59,34 @@
 
 /* MaterialFX ships a light theme only, so its colors are replaced here. */
 .mfx-button, .mfx-button:armed, .mfx-button:focused, .dialog-pane .button {
-    -fx-background-color: -sk-raised;
+    -fx-background-color: -sk-button;
     -fx-background-insets: 0;
     -fx-background-radius: 10;
-    -fx-border-color: transparent;
+    -fx-border-color: -sk-button-outline;
     -fx-border-radius: 10;
     -fx-font-family: "Open Sans";
     -fx-graphic-text-gap: 8;
     -fx-padding: 8 15 8 15;
-    -fx-text-fill: -sk-text;
+    -fx-text-fill: -sk-button-text;
 }
-.mfx-button .mfx-font-icon { -mfx-color: -sk-text; }
-.mfx-button:hover, .dialog-pane .button:hover { -fx-background-color: -sk-hover; }
+.mfx-button .mfx-font-icon { -mfx-color: -sk-button-text; }
+.mfx-button:hover, .dialog-pane .button:hover { -fx-background-color: -sk-button-hover; }
 .mfx-button:focused, .dialog-pane .button:focused { -fx-border-color: -sk-grass; }
 .mfx-button.primary, .mfx-button.primary:armed, .mfx-button.primary:focused, .dialog-pane .button.primary {
-    -fx-background-color: -sk-grass;
+    -fx-background-color: -sk-primary;
     -fx-font-weight: bold;
-    -fx-text-fill: #11140f;
+    -fx-text-fill: -sk-primary-text;
 }
-.mfx-button.primary .mfx-font-icon { -mfx-color: #11140f; }
-.mfx-button.primary:hover, .dialog-pane .button.primary:hover { -fx-background-color: #9bdc64; }
+.mfx-button.primary .mfx-font-icon { -mfx-color: -sk-primary-text; }
+.mfx-button.primary:hover, .dialog-pane .button.primary:hover { -fx-background-color: -sk-primary-hover; }
 .mfx-button.primary:focused { -fx-border-color: -sk-text; }
 .mfx-button.danger { -fx-text-fill: -sk-danger; }
 .mfx-button.danger .mfx-font-icon { -mfx-color: -sk-danger; }
-.mfx-button:disabled { -fx-opacity: 0.4; }
+.mfx-button:disabled, .dialog-pane .button:disabled, .mfx-toggle-button:disabled .label { -fx-opacity: -sk-disabled; }
 
 .mfx-text-field, .combo-box {
     -mfx-main: -sk-grass;
-    -fx-background-color: #11140f;
+    -fx-background-color: -sk-field;
     -fx-background-insets: 0;
     -fx-background-radius: 10;
     -fx-border-color: -sk-line;
@@ -109,11 +99,15 @@
 .mfx-text-field { -fx-padding: 8 12 8 12; }
 .mfx-text-field:focus-within, .combo-box:focused { -fx-border-color: -sk-grass; }
 .mfx-text-field.invalid, .mfx-text-field.invalid:focus-within { -fx-border-color: -sk-danger; }
-.mfx-text-field .text-field { -fx-highlight-fill: #4d8a2c; -fx-prompt-text-fill: #7f8977; }
+.mfx-text-field .text-field { -fx-highlight-fill: -fx-accent; -fx-prompt-text-fill: -sk-prompt; }
 /* The standard text fields of the World & rules tab look the same. */
-.text-field.mfx-text-field { -fx-highlight-fill: #4d8a2c; -fx-highlight-text-fill: -sk-text; }
-.text-field.mfx-text-field:disabled > * { -fx-opacity: 0.4; }
+.text-field.mfx-text-field { -fx-highlight-fill: -fx-accent; -fx-highlight-text-fill: -sk-text; }
+.text-field.mfx-text-field:disabled > * { -fx-opacity: -sk-disabled-part; }
 .mfx-text-field:disabled { -fx-opacity: 0.5; }
+/* The parts of a disabled control are dimmed again by the styles of JavaFX. */
+.mfx-text-field:disabled .text-field { -fx-opacity: -sk-disabled-part; }
+.combo-box:disabled { -fx-opacity: -sk-disabled; }
+.combo-box:disabled > .list-cell { -fx-opacity: -sk-disabled-part; }
 
 .combo-box { -fx-padding: 4 4 4 4; }
 .combo-box .arrow-button { -fx-background-color: transparent; }
@@ -123,15 +117,15 @@
 }
 .combo-box-popup .list-view { -fx-background-color: -sk-raised; -fx-background-radius: 10; -fx-padding: 4; }
 
-.mfx-toggle-button { -mfx-main: -sk-grass; -mfx-secondary: #a3ad9b; -fx-font-family: "Open Sans"; -fx-text-fill: -sk-text; -fx-padding: 4 0 4 0; }
+.mfx-toggle-button { -mfx-main: -sk-grass; -mfx-secondary: -sk-muted; -fx-font-family: "Open Sans"; -fx-text-fill: -sk-text; -fx-padding: 4 0 4 0; }
 .mfx-progress-bar .track { -fx-fill: -sk-raised; }
 .mfx-progress-bar .bar1, .mfx-progress-bar:indeterminate .bar1, .mfx-progress-bar:indeterminate .bar2 { -fx-fill: -sk-grass; }
 
 .mfx-scroll-pane, .mfx-scroll-pane:focused {
     -fx-background-color: transparent;
     -track-color: transparent;
-    -thumb-color: #465040;
-    -thumb-hover-color: #65715c;
+    -thumb-color: -sk-thumb;
+    -thumb-hover-color: -sk-thumb-hover;
 }
 
 /* Charts */
@@ -139,8 +133,8 @@
 .usage-chart .chart-grid { -fx-stroke: -sk-line; -fx-stroke-width: 1; }
 .usage-chart .chart-limit { -fx-stroke: -sk-muted; -fx-stroke-width: 1.5; -fx-stroke-dash-array: 6 4; }
 .usage-chart .chart-line { -fx-fill: null; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
-.series-0 { -fx-stroke: -sk-grass; }
-.series-1 { -fx-stroke: #3987e5; }
+.series-0 { -fx-stroke: -sk-first-line; }
+.series-1 { -fx-stroke: -sk-second-line; }
 .usage-chart .chart-cursor { -fx-stroke: -sk-muted; -fx-stroke-width: 1; }
 .usage-chart .chart-tip { -fx-background-color: -sk-raised; -fx-background-radius: 7; -fx-font-size: 11px; -fx-padding: 4 8 4 8; }
 .chart-key { -fx-stroke-width: 2; -fx-stroke-line-cap: round; }
@@ -163,7 +157,7 @@
 .menu-item { -fx-background-color: transparent; -fx-background-radius: 7; -fx-padding: 6 10 6 10; }
 .menu-item:focused { -fx-background-color: -sk-hover; }
 .menu-item > .label, .menu-item:focused > .label { -fx-text-fill: -sk-text; }
-.menu-item:disabled { -fx-opacity: 0.4; }
+.menu-item:disabled { -fx-opacity: -sk-disabled; }
 .menu-item .accelerator-text { -fx-padding: 0 0 0 24; -fx-text-fill: -sk-muted; }
 .context-menu .separator { -fx-padding: 4 8 4 8; }
 .context-menu .separator .line { -fx-border-color: -sk-hover transparent transparent transparent; -fx-border-width: 1 0 0 0; }
@@ -175,13 +169,13 @@
 .list-cell:filled:selected { -fx-background-color: -sk-raised; }
 .page > .list-view { -fx-background-color: -sk-surface; -fx-background-radius: 14; -fx-padding: 8; }
 
-.tree-view { -fx-background-color: #11140f; -fx-background-insets: 0; -fx-background-radius: 14; -fx-padding: 8; }
+.tree-view { -fx-background-color: -sk-field; -fx-background-insets: 0; -fx-background-radius: 14; -fx-padding: 8; }
 .tree-cell { -fx-background-color: transparent; -fx-background-radius: 7; -fx-text-fill: -sk-text; }
 .tree-cell:filled:selected { -fx-background-color: -sk-raised; }
 
 .scroll-bar, .scroll-bar .track, .scroll-bar .track-background { -fx-background-color: transparent; }
-.scroll-bar .thumb { -fx-background-color: #465040; -fx-background-insets: 2; -fx-background-radius: 6; }
-.scroll-bar .thumb:hover { -fx-background-color: #65715c; }
+.scroll-bar .thumb { -fx-background-color: -sk-thumb; -fx-background-insets: 2; -fx-background-radius: 6; }
+.scroll-bar .thumb:hover { -fx-background-color: -sk-thumb-hover; }
 .scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-background-color: transparent; -fx-padding: 0; }
 .scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-shape: " "; -fx-padding: 0; }
 .scroll-bar:vertical { -fx-pref-width: 10; }
@@ -198,7 +192,7 @@
 .tab:selected .mfx-font-icon { -mfx-color: -sk-grass; }
 .tab:selected .focus-indicator { -fx-border-color: transparent; }
 
-.console { -fx-background-color: #0b0d0a; -fx-background-radius: 14; }
+.console { -fx-background-color: -sk-console; -fx-background-radius: 14; }
 .console-options { -fx-border-color: transparent -sk-line transparent transparent; -fx-padding: 8 3 8 3; }
 .console-options .mfx-button { -fx-background-color: transparent; -fx-background-radius: 7; -fx-border-radius: 7; -fx-padding: 5 5 5 5; }
 .console-options .mfx-button:hover { -fx-background-color: -sk-hover; }

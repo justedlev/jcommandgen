@@ -7,18 +7,26 @@ import io.github.justedlev.spawnkeeper.files.AppStorage;
 import io.github.justedlev.spawnkeeper.files.Eula;
 import io.github.justedlev.spawnkeeper.files.PropertiesFile;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.server.FakeServer;
+import javafx.application.ColorScheme;
+import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
+import javafx.stage.Window;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -92,6 +100,9 @@ class InterfaceTest {
             window.selectTab("backupsTab");
             window.await("backups", ListView.class,
                     list -> ((Label) list.getPlaceholder()).getText().equals(texts.get("backups.none")));
+            window.selectTab("modsTab");
+            window.click("reloadButton");
+            window.awaitText("notice", texts.get("error.catalog.loader"));
         }
     }
 
@@ -258,6 +269,100 @@ class InterfaceTest {
             window.awaitText("serverName", "First");
             assertEquals("ru", AppStorage.inHome(home).loadSettings().language());
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void changesTheme(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First")) {
+            assertTheme(window, Theme.DARK);
+            assertTrue(isBackgroundDark(window));
+
+            window.selectTab("settingsTab");
+            window.type("name", "Survival");
+            chooseTheme(window, texts, Theme.LIGHT);
+            assertFalse(isBackgroundDark(window));
+            // Nothing was reloaded.
+            window.await("name", TextInputControl.class, field -> field.getText().equals("Survival"));
+            window.awaitText("status", texts.get("unsaved"));
+
+            window.fireMenuItem("about");
+            TestWindow.awaitTrue("The dialog does not have the theme", () -> Window.getWindows().stream()
+                    .map(shown -> shown.getScene().getRoot()).filter(DialogPane.class::isInstance)
+                    .anyMatch(dialog -> !isDark((Region) dialog)));
+            TestWindow.onInterface(() -> {
+                List.copyOf(Window.getWindows()).stream()
+                        .filter(shown -> shown.getScene().getRoot() instanceof DialogPane).forEach(Window::hide);
+                return null;
+            });
+        }
+        assertEquals(Theme.LIGHT, AppStorage.inHome(home).loadSettings().theme());
+        // The data stays locked until the process ends, so the next start needs a copy.
+        Path next = home.resolve("next");
+        Files.createDirectories(next.resolve(".spawnkeeper"));
+        for (String file : List.of("settings.json", "servers.json")) {
+            Files.copy(home.resolve(".spawnkeeper").resolve(file), next.resolve(".spawnkeeper").resolve(file));
+        }
+        try (TestWindow window = TestWindow.open(next)) {
+            assertTheme(window, Theme.LIGHT);
+            assertFalse(isBackgroundDark(window));
+            chooseTheme(window, texts, Theme.SYSTEM);
+            assertEquals(TestWindow.onInterface(() -> Platform.getPreferences().getColorScheme()) == ColorScheme.DARK,
+                    isBackgroundDark(window));
+        }
+        assertEquals(Theme.SYSTEM, AppStorage.inHome(next).loadSettings().theme());
+    }
+
+    /** Popups are windows of their own and are kept after they are closed. */
+    @Test
+    void openedMenuGetsNewTheme() throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            assertTrue(isMenuDark(window));
+            chooseTheme(window, new Texts("en"), Theme.LIGHT);
+            assertFalse(isMenuDark(window));
+            chooseTheme(window, new Texts("en"), Theme.DARK);
+            assertTrue(isMenuDark(window));
+        }
+    }
+
+    private static boolean isMenuDark(TestWindow window) throws Exception {
+        return window.read("appMenu", MenuButton.class, menu -> {
+            menu.show();
+            Parent popup = menu.getItems().getFirst().getParentPopup().getScene().getRoot();
+            popup.applyCss();
+            Color text = (Color) ((Label) popup.lookup(".menu-item > .label")).getTextFill();
+            menu.hide();
+            return text.getBrightness() > 0.5;
+        });
+    }
+
+    private static void chooseTheme(TestWindow window, Texts texts, Theme theme) throws Exception {
+        MenuItem item = window.menuItem(candidate -> theme == candidate.getUserData());
+        assertEquals(texts.get("theme." + theme), item.getText());
+        TestWindow.onInterface(() -> {
+            // A click does both.
+            ((RadioMenuItem) item).setSelected(true);
+            item.fire();
+            return null;
+        });
+        assertTheme(window, theme);
+    }
+
+    private static void assertTheme(TestWindow window, Theme theme) throws Exception {
+        for (Theme candidate : Theme.values()) {
+            MenuItem item = window.menuItem(shown -> candidate == shown.getUserData());
+            assertEquals(candidate == theme, ((RadioMenuItem) item).isSelected());
+        }
+    }
+
+    private static boolean isBackgroundDark(TestWindow window) throws Exception {
+        return window.read("appMenu", MenuButton.class, menu -> isDark((Region) menu.getScene().getRoot()));
+    }
+
+    private static boolean isDark(Region region) {
+        region.applyCss();
+        return ((Color) region.getBackground().getFills().getLast().getFill()).getBrightness() < 0.5;
     }
 
     @Test

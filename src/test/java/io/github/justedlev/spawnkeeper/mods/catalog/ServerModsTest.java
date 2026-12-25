@@ -5,6 +5,7 @@ import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.files.AppStorage;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.justedlev.spawnkeeper.mods.catalog.ServerMods.Overview;
+import io.github.justedlev.spawnkeeper.mods.local.Loader;
 import io.github.justedlev.spawnkeeper.server.Server;
 import io.github.justedlev.spawnkeeper.server.ServerManager;
 import org.junit.jupiter.api.AfterEach;
@@ -12,11 +13,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -31,6 +35,7 @@ class ServerModsTest {
 
     private FakeModrinth modrinth;
     private ServerMods service;
+    private ServerManager manager;
     private Server server;
     private Path mods;
 
@@ -40,8 +45,8 @@ class ServerModsTest {
         service = new ServerMods(modrinth.catalog());
         Path files = Files.createDirectory(directory.resolve("server"));
         mods = files.resolve("mods");
-        server = new ServerManager(AppStorage.inHome(directory), Configuration.defaults())
-                .add(ServerProfile.create("Test", ModTargetTest.launcher(files, "1.21.1")));
+        manager = new ServerManager(AppStorage.inHome(directory), Configuration.defaults());
+        server = manager.add(ServerProfile.create("Test", ModTargetTest.launcher(files, "1.21.1")));
     }
 
     @AfterEach
@@ -52,7 +57,7 @@ class ServerModsTest {
     @Test
     void searchesWithoutIdentifyingUser() throws Exception {
         modrinth.version("a1", "A");
-        List<ModProject> found = service.catalog().search(new ModTarget("1.21.1"), "any thing&x=y");
+        List<ModProject> found = service.catalog().search(new ModTarget(Loader.FABRIC, "1.21.1"), "any thing&x=y");
         assertEquals("Mod A", found.get(0).title());
         assertEquals(List.of("Spawnkeeper"), modrinth.userAgents);
     }
@@ -86,6 +91,56 @@ class ServerModsTest {
         assertEquals(List.of("Mod A"), ServerMods.dependents(overview, overview.mods().get(1)).stream()
                 .map(InstalledMod::title).toList());
         assertProblem("error.catalog.installed", () -> install("A"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"FABRIC", "FORGE"})
+    void searchesForLoaderOfServer(Loader loader) throws Exception {
+        modrinth.version("a1", "A");
+        service.catalog().search(new ModTarget(loader, "1.21.1"), "");
+        String facets = modrinth.searches.get(0).get("facets");
+        assertTrue(facets.contains("[\"categories:" + loader.name().toLowerCase(Locale.ROOT) + "\"]"), facets);
+        assertTrue(facets.contains("[\"versions:1.21.1\"]"), facets);
+    }
+
+    @Test
+    void installsAndUpdatesModsOfForge() throws Exception {
+        useForge("1.21.1-52.1.22");
+        modrinth.version("a1", "A").with("loaders", List.of("forge")).needs("required", "B", null);
+        modrinth.version("a2", "A");
+        modrinth.version("a3", "A").with("loaders", List.of("neoforge"));
+        modrinth.version("b1", "B").with("loaders", List.of("fabric", "forge"));
+        modrinth.version("b2", "B");
+        modrinth.version("c1", "C");
+        modrinth.version("d1", "D").with("loaders", List.of("forge")).needs("required", "C", null);
+
+        UserException missing = assertThrows(UserException.class, () -> install("C"));
+        assertEquals("error.catalog.no-version", missing.key());
+        assertEquals(List.of("Mod C", "Forge", "1.21.1"), List.of(missing.arguments()));
+        UserException dependency = assertThrows(UserException.class, () -> install("D"));
+        assertEquals("error.catalog.dependency", dependency.key());
+        assertEquals(List.of("Mod D", "Mod C", "Forge", "1.21.1"), List.of(dependency.arguments()));
+
+        service.apply(server, install("A"), value -> { });
+        assertEquals(List.of("A-a1.jar", "B-b1.jar"), ModFolderTest.names(mods));
+        assertEquals(Map.of(), service.load(server).updates());
+
+        modrinth.version("a4", "A").with("loaders", List.of("forge"));
+        modrinth.version("a5", "A");
+        Overview overview = service.load(server);
+        InstallPlan plan = service.planUpdate(overview, overview.mods());
+        assertEquals(List.of("a4"), plan.changes().stream().map(change -> change.version().id()).toList());
+        service.apply(server, plan, value -> { });
+        assertEquals(List.of("A-a4.jar", "B-b1.jar"), ModFolderTest.names(mods));
+    }
+
+    @Test
+    void installsNothingIfLoaderChanged() throws Exception {
+        modrinth.version("a1", "A").with("loaders", List.of("fabric", "forge"));
+        InstallPlan plan = install("A");
+        useForge("1.21.1-52.1.22");
+        assertProblem("error.catalog.server-changed", () -> service.apply(server, plan, value -> { }));
+        assertFalse(Files.exists(mods));
     }
 
     @Test
@@ -207,6 +262,11 @@ class ServerModsTest {
         assertEquals(ModSide.SERVER_ONLY, ModSide.of("server_only"));
         assertEquals(Set.of(ModSide.CLIENT_ONLY, ModSide.SINGLEPLAYER_ONLY), Set.of(ModSide.values()).stream()
                 .filter(side -> !side.worksOnServer()).collect(Collectors.toSet()));
+    }
+
+    private void useForge(String version) throws Exception {
+        Path script = ModTargetTest.forge(directory.resolve("server"), "minecraftforge/forge/" + version);
+        manager.update(server, ServerProfile.create("Test", script));
     }
 
     private InstallPlan install(String... projects) throws Exception {

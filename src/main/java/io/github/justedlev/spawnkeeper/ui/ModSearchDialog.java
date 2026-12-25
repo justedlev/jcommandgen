@@ -94,7 +94,8 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
         status.setWrapText(true);
         status.setMinHeight(Label.USE_PREF_SIZE);
         status.getStyleClass().add("muted");
-        Label hint = new Label(texts.get("catalog.search.hint", overview.target().gameVersion()));
+        Label hint = new Label(texts.get("catalog.search.hint", overview.target().loader().title(),
+                overview.target().gameVersion()));
         hint.setWrapText(true);
         hint.setMinHeight(Label.USE_PREF_SIZE);
         hint.setPrefWidth(620);

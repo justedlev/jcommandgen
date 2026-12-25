@@ -11,6 +11,7 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public final class Dialogs {
     @Getter
     private final Window owner;
     private final Texts texts;
+    private final Themes themes;
     private boolean showingError;
 
     public void error(String message) {
@@ -130,6 +132,7 @@ public final class Dialogs {
         TitleBars.extend(dialog);
         dialog.getDialogPane().getStylesheets().add(
                 Dialogs.class.getResource("/gui/style.css").toExternalForm());
+        themes.apply((Stage) dialog.getDialogPane().getScene().getWindow());
         dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
     }
 

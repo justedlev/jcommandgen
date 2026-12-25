@@ -2,6 +2,7 @@ package io.github.justedlev.spawnkeeper.mods.catalog;
 
 import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.mods.local.Loader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,9 +29,27 @@ class ModTargetTest {
 
     @Test
     void acceptsFabricServers() throws Exception {
-        assertEquals("1.21.1", ModTarget.detect(profile(launcher(directory, "1.21.1"))).gameVersion());
+        assertEquals(new ModTarget(Loader.FABRIC, "1.21.1"), ModTarget.detect(profile(launcher(directory, "1.21.1"))));
         jar("server.jar", "net.minecraft.bundler.Main", Map.of("version.json", "{\"id\":\"26.2\"}"));
         assertEquals("26.2", ModTarget.detect(profile(jar("installed.jar", INSTALLED, Map.of()))).gameVersion());
+    }
+
+    @Test
+    void acceptsForgeServers() throws Exception {
+        assertEquals(new ModTarget(Loader.FORGE, "1.20.1"),
+                ModTarget.detect(profile(forge(directory, "minecraftforge/forge/1.20.1-47.4.32"))));
+        assertEquals(new ModTarget(Loader.FORGE, "1.20.1"), ModTarget.detect(profile(directory.resolve("run.bat"))));
+        Path old = Files.writeString(directory.resolve("forge-1.16.5-36.2.34.jar"), "");
+        assertEquals(new ModTarget(Loader.FORGE, "1.16.5"), ModTarget.detect(profile(old)));
+    }
+
+    /** These files can remain from another server, so they do not tell what the chosen file starts. */
+    @Test
+    void doesNotGuessFromOtherFiles() throws Exception {
+        Path script = forge(directory, "minecraftforge/forge/1.20.1-47.4.32");
+        assertProblem("error.catalog.loader", jar("paper.jar", "io.papermc.paperclip.Main", Map.of()));
+        Files.writeString(script, "java -jar paper.jar\n");
+        assertProblem("error.catalog.loader", script);
     }
 
     @Test
@@ -39,16 +58,18 @@ class ModTargetTest {
         assertProblem("error.catalog.unknown-version", launcher(directory, "\"], [\"other"));
         Path installed = jar("installed.jar", INSTALLED, Map.of());
         assertProblem("error.catalog.unknown-version", installed);
+        assertProblem("error.catalog.unknown-version", forge(directory, "minecraftforge/forge/latest"));
         jar("server.jar", "net.minecraft.bundler.Main", Map.of("version.json", "{broken"));
         assertProblem("error.catalog.unknown-version", installed);
     }
 
     @Test
     void refusesOtherServers() throws Exception {
-        assertProblem("error.catalog.not-fabric", jar("a.jar", "net.minecraft.bundler.Main", Map.of()));
-        assertProblem("error.catalog.not-fabric",
+        assertProblem("error.catalog.loader", jar("a.jar", "net.minecraft.bundler.Main", Map.of()));
+        assertProblem("error.catalog.loader",
                 jar("b.jar", "org.quiltmc.loader.impl.launch.server.QuiltServerLauncher", Map.of()));
-        assertProblem("error.catalog.not-fabric", Files.writeString(directory.resolve("damaged.jar"), "text"));
+        assertProblem("error.catalog.loader", forge(directory, "neoforged/neoforge/21.1.77"));
+        assertProblem("error.catalog.loader", Files.writeString(directory.resolve("damaged.jar"), "text"));
         assertProblem("error.jar.missing", directory.resolve("missing.jar"));
     }
 
@@ -67,6 +88,19 @@ class ModTargetTest {
     static Path launcher(Path directory, String gameVersion) throws IOException {
         return jar(directory.resolve("fabric.jar"), LAUNCHER,
                 Map.of("install.properties", "fabric-loader-version=0.16.14\ngame-version=" + gameVersion));
+    }
+
+    /**
+     * Creates the files that the installer of Forge or NeoForge leaves.
+     *
+     * @return the run script for Linux
+     */
+    static Path forge(Path directory, String version) throws IOException {
+        Files.createDirectories(directory.resolve("libraries/net/" + version));
+        Files.writeString(directory.resolve("run.bat"),
+                "java @user_jvm_args.txt @libraries/net/" + version + "/win_args.txt %*\r\n");
+        return Files.writeString(directory.resolve("run.sh"),
+                "java @user_jvm_args.txt @libraries/net/" + version + "/unix_args.txt \"$@\"\n");
     }
 
     private static Path jar(Path jar, String main, Map<String, String> entries) throws IOException {

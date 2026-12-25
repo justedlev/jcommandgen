@@ -66,7 +66,7 @@ public final class ModCatalog {
     /** Returns the most relevant mods that run on the server, or the most popular ones for an empty query. */
     public List<ModProject> search(ModTarget target, String query)
             throws IOException, InterruptedException, UserException {
-        List<List<String>> facets = List.of(List.of("project_type:mod"), List.of("categories:" + ModTarget.LOADER),
+        List<List<String>> facets = List.of(List.of("project_type:mod"), List.of("categories:" + target.loaderId()),
                 List.of("versions:" + target.gameVersion()),
                 Stream.of(ModSide.values()).filter(ModSide::worksOnServer)
                         .map(side -> "environment:" + side.id()).toList());
@@ -95,7 +95,7 @@ public final class ModCatalog {
             throw new IOException("Invalid project id");
         }
         JsonNode result = get("project/" + projectId + "/version", Map.of(
-                "loaders", MAPPER.writeValueAsString(List.of(ModTarget.LOADER)),
+                "loaders", MAPPER.writeValueAsString(List.of(target.loaderId())),
                 "game_versions", MAPPER.writeValueAsString(List.of(target.gameVersion())),
                 "include_changelog", "false"));
         return result.valueStream().map(this::version).flatMap(Optional::stream)
@@ -122,7 +122,7 @@ public final class ModCatalog {
     /** Returns the newest version for each of the given files, whether or not it is newer than the file. */
     Map<String, ModVersion> latest(Collection<String> checksums, ModTarget target, boolean onlyReleases)
             throws IOException, InterruptedException, UserException {
-        Map<String, Object> options = new HashMap<>(Map.of("loaders", List.of(ModTarget.LOADER),
+        Map<String, Object> options = new HashMap<>(Map.of("loaders", List.of(target.loaderId()),
                 "game_versions", List.of(target.gameVersion())));
         if (onlyReleases) {
             options.put("version_types", List.of("release"));
