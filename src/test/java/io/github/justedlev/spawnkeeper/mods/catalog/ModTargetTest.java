@@ -35,6 +35,18 @@ class ModTargetTest {
     }
 
     @Test
+    void acceptsQuiltServers() throws Exception {
+        Path launcher = quilt(directory, "1.20.1");
+        assertEquals(new ModTarget(Loader.QUILT, "1.20.1"), ModTarget.detect(profile(launcher)));
+        // Quilt creates this file on the first start.
+        Files.writeString(directory.resolve("quilt-server-launcher.properties"), "serverJar=official.jar\n");
+        assertProblem("error.catalog.unknown-version", launcher);
+        jar("official.jar", "net.minecraft.bundler.Main", Map.of("version.json", "{\"id\":\"26.2\"}"));
+        assertEquals("26.2", ModTarget.detect(profile(launcher)).gameVersion());
+        assertProblem("error.catalog.loader", directory.resolve("server.jar"));
+    }
+
+    @Test
     void acceptsNeoForgeServers() throws Exception {
         assertEquals(new ModTarget(Loader.NEOFORGE, "1.21.1"),
                 ModTarget.detect(profile(forge(directory, "neoforged/neoforge/21.1.77"))));
@@ -80,8 +92,6 @@ class ModTargetTest {
     @Test
     void refusesOtherServers() throws Exception {
         assertProblem("error.catalog.loader", jar("a.jar", "net.minecraft.bundler.Main", Map.of()));
-        assertProblem("error.catalog.loader",
-                jar("b.jar", "org.quiltmc.loader.impl.launch.server.QuiltServerLauncher", Map.of()));
         assertProblem("error.catalog.loader", Files.writeString(directory.resolve("damaged.jar"), "text"));
         assertProblem("error.jar.missing", directory.resolve("missing.jar"));
     }
@@ -101,6 +111,14 @@ class ModTargetTest {
     static Path launcher(Path directory, String gameVersion) throws IOException {
         return jar(directory.resolve("fabric.jar"), LAUNCHER,
                 Map.of("install.properties", "fabric-loader-version=0.16.14\ngame-version=" + gameVersion));
+    }
+
+    /** Creates the files that the installer of Quilt leaves, and returns the one that starts the server. */
+    static Path quilt(Path directory, String gameVersion) throws IOException {
+        jar(directory.resolve("server.jar"), "net.minecraft.bundler.Main",
+                Map.of("version.json", "{\"id\":\"" + gameVersion + "\"}"));
+        return jar(directory.resolve("quilt-server-launch.jar"),
+                "org.quiltmc.loader.impl.launch.server.QuiltServerLauncher", Map.of());
     }
 
     /**

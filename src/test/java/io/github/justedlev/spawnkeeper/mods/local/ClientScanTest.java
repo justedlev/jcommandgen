@@ -114,6 +114,29 @@ class ClientScanTest {
     }
 
     @Test
+    void acceptsModsOfFabricOnQuilt() throws Exception {
+        Path server = directory.resolve("quilt");
+        write(server.resolve("server.jar"), jar(Map.of("version.json", "{\"id\": \"1.20.1\"}")));
+        write(server.resolve("quilt-server-launch.jar"), jar(Map.of("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n"
+                + "Main-Class: org.quiltmc.loader.impl.launch.server.QuiltServerLauncher\r\n\r\n")));
+        ServerProfile quilt = ServerProfile.create("A", server.resolve("quilt-server-launch.jar"));
+        fabric(mods, "a", BOTH);
+        write(mods.resolve("b.jar"), jar(Map.of("quilt.mod.json",
+                "{\"quilt_loader\": {\"id\": \"b\"}, \"minecraft\": {\"environment\": \"*\"}}")));
+        ClientScan scan = ClientScan.of(client, quilt);
+        assertEquals(new GameSetup(Loader.QUILT, "1.20.1"), scan.server());
+        assertEquals(List.of(), scan.warnings());
+        assertEquals(List.of("a", "b"), ids(scan.recommended()));
+
+        // Fabric does not load mods for Quilt.
+        assertEquals(List.of("a"), ids(scan().recommended()));
+        write(client.resolve("logs/latest.log"), "Loading Minecraft 1.20.1 with Quilt Loader 0.30.2");
+        assertEquals(List.of("mods.warning.loader.different"), warnings(scan()));
+        Files.delete(client.resolve("logs/latest.log"));
+        assertEquals(Loader.QUILT, scan().client().loader());
+    }
+
+    @Test
     void warnsAboutUnknownSetups() throws Exception {
         Files.delete(client.resolve("logs/latest.log"));
         assertEquals(List.of("mods.warning.loader.client", "mods.warning.version.client"), warnings(scan()));
@@ -225,6 +248,14 @@ class ClientScanTest {
         write(curseForge.resolve("minecraftinstance.json"),
                 "{\"gameVersion\": \"1.20.1\", \"baseModLoader\": {\"name\": \"forge-47.2.0\"}}");
         assertEquals(new GameSetup(Loader.FORGE, "1.20.1"), ClientFolder.setup(curseForge.resolve("mods")));
+
+        write(prism.resolve("mmc-pack.json"), """
+                {"components": [{"uid": "net.minecraft", "version": "1.20.1"}, {"uid": "net.fabricmc.intermediary"},
+                 {"uid": "org.quiltmc.quilt-loader"}]}""");
+        assertEquals(new GameSetup(Loader.QUILT, "1.20.1"), ClientFolder.setup(prism.resolve(".minecraft/mods")));
+        write(curseForge.resolve("minecraftinstance.json"),
+                "{\"gameVersion\": \"1.20.1\", \"baseModLoader\": {\"name\": \"quilt-0.30.2\"}}");
+        assertEquals(new GameSetup(Loader.QUILT, "1.20.1"), ClientFolder.setup(curseForge.resolve("mods")));
 
         write(client.resolve("logs/latest.log"), "args [--fml.neoForgeVersion, 21.1.77, --fml.mcVersion, 1.21.1]");
         assertEquals(new GameSetup(Loader.NEOFORGE, "1.21.1"), ClientFolder.setup(mods));

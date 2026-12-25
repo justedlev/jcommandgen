@@ -29,6 +29,8 @@ final class ModReader {
 
     private static final long MAX_UNPACKED = 128L * 1024 * 1024;
     private static final int MAX_DEPTH = 3;
+    private static final List<String> DESCRIPTIONS = List.of(ModMetadata.FABRIC_FILE, ModMetadata.QUILT_FILE,
+            ModMetadata.FORGE_FILE, ModMetadata.NEOFORGE_FILE);
     /** Where Forge and NeoForge keep the libraries packed inside a mod. */
     private static final String FORGE_LIBRARIES = "META-INF/jarjar/";
 
@@ -42,13 +44,13 @@ final class ModReader {
         try (ZipFile archive = new ZipFile(file.toFile())) {
             String jarVersion = Archives.manifestValue(archive, Attributes.Name.IMPLEMENTATION_VERSION);
             Map<Loader, ModMetadata> descriptions = new EnumMap<>(Loader.class);
-            for (String name : List.of(ModMetadata.FABRIC_FILE, ModMetadata.FORGE_FILE, ModMetadata.NEOFORGE_FILE)) {
+            for (String name : DESCRIPTIONS) {
                 parse(name, () -> Archives.read(archive, name), jarVersion)
                         .ifPresent(metadata -> descriptions.put(metadata.loader(), metadata));
             }
-            Set<String> fabricLibraries = Optional.ofNullable(descriptions.get(Loader.FABRIC))
-                    .map(ModMetadata::bundled).orElse(Set.of());
-            Set<ModMetadata> bundled = readBundled(archive, fabricLibraries);
+            Set<String> listedLibraries = descriptions.values().stream()
+                    .flatMap(metadata -> metadata.bundled().stream()).collect(Collectors.toSet());
+            Set<ModMetadata> bundled = readBundled(archive, listedLibraries);
             return describe(file, descriptions, bundled, loader);
         } catch (IllegalArgumentException e) {
             // Thrown for entry names that are not valid text.
@@ -83,18 +85,21 @@ final class ModReader {
             if (bytes.isEmpty()) {
                 return Optional.empty();
             }
-            return Optional.of(name.equals(ModMetadata.FABRIC_FILE) ? ModMetadata.fabric(bytes.get())
-                    : ModMetadata.forge(bytes.get(), name.equals(ModMetadata.NEOFORGE_FILE), jarVersion));
+            return Optional.of(switch (name) {
+                case ModMetadata.FABRIC_FILE -> ModMetadata.fabric(bytes.get());
+                case ModMetadata.QUILT_FILE -> ModMetadata.quilt(bytes.get());
+                default -> ModMetadata.forge(bytes.get(), name.equals(ModMetadata.NEOFORGE_FILE), jarVersion);
+            });
         } catch (JsonProcessingException | TooLargeException e) {
             return Optional.empty();
         }
     }
 
-    private static Set<ModMetadata> readBundled(ZipFile archive, Set<String> fabricLibraries) {
+    private static Set<ModMetadata> readBundled(ZipFile archive, Set<String> listedLibraries) {
         Set<ModMetadata> found = new LinkedHashSet<>();
         Budget budget = new Budget(MAX_UNPACKED);
         List<? extends ZipEntry> libraries = archive.stream()
-                .filter(entry -> isLibrary(entry.getName(), fabricLibraries)).toList();
+                .filter(entry -> isLibrary(entry.getName(), listedLibraries)).toList();
         for (ZipEntry library : libraries) {
             try (InputStream input = archive.getInputStream(library)) {
                 readLibrary(input, budget, 1, found);
@@ -107,8 +112,8 @@ final class ModReader {
         return found;
     }
 
-    private static boolean isLibrary(String name, Set<String> fabricLibraries) {
-        return name.endsWith(".jar") && (name.startsWith(FORGE_LIBRARIES) || fabricLibraries.contains(name));
+    private static boolean isLibrary(String name, Set<String> listedLibraries) {
+        return name.endsWith(".jar") && (name.startsWith(FORGE_LIBRARIES) || listedLibraries.contains(name));
     }
 
     private static void readLibrary(InputStream input, Budget budget, int depth, Set<ModMetadata> found)
@@ -119,8 +124,7 @@ final class ModReader {
         while ((entry = archive.getNextEntry()) != null) {
             InputStream content = new LimitedStream(archive, budget);
             String name = entry.getName();
-            if (name.equals(ModMetadata.FABRIC_FILE) || name.equals(ModMetadata.FORGE_FILE)
-                    || name.equals(ModMetadata.NEOFORGE_FILE)) {
+            if (DESCRIPTIONS.contains(name)) {
                 parse(name, () -> Optional.of(Archives.read(content)), "").ifPresent(found::add);
             } else if (depth < MAX_DEPTH && name.endsWith(".jar") && name.startsWith("META-INF/")) {
                 readLibrary(content, budget, depth + 1, found);

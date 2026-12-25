@@ -36,7 +36,7 @@ public final class ClientFolder {
 
     private static final int MAX_LOG_SIZE = 256 * 1024;
     private static final int MAX_INSTANCE_FILE_SIZE = 16 * 1024 * 1024;
-    private static final Pattern FABRIC_LOG = Pattern.compile("Loading Minecraft (\\S+) with Fabric Loader");
+    private static final Pattern FABRIC_LOG = Pattern.compile("Loading Minecraft (\\S+) with (Fabric|Quilt) Loader");
     private static final Pattern FORGE_LOG = Pattern.compile("--fml\\.(neoForge|forge)Version, ");
     private static final Pattern FORGE_LOG_MINECRAFT = Pattern.compile("--fml\\.mcVersion, ([^,\\]\\s]+)");
 
@@ -120,6 +120,7 @@ public final class ClientFolder {
         String name = loader.path("name").asText();
         String version = instance.path("gameVersion").asText();
         return new GameSetup(name.startsWith("fabric-") ? Loader.FABRIC
+                : name.startsWith("quilt-") ? Loader.QUILT
                 : name.startsWith("neoforge-") ? Loader.NEOFORGE
                 : name.startsWith("forge-") ? Loader.FORGE : Loader.UNKNOWN,
                 version.isEmpty() ? loader.path("minecraftVersion").asText() : version);
@@ -133,6 +134,7 @@ public final class ClientFolder {
             switch (component.path("uid").asText()) {
                 case "net.minecraft" -> version = component.path("version").asText();
                 case "net.fabricmc.fabric-loader" -> loader = Loader.FABRIC;
+                case "org.quiltmc.quilt-loader" -> loader = Loader.QUILT;
                 case "net.minecraftforge" -> loader = Loader.FORGE;
                 case "net.neoforged" -> loader = Loader.NEOFORGE;
                 default -> { }
@@ -146,7 +148,7 @@ public final class ClientFolder {
         String text = new String(read(file, MAX_LOG_SIZE), StandardCharsets.UTF_8);
         Matcher fabric = FABRIC_LOG.matcher(text);
         if (fabric.find()) {
-            return new GameSetup(Loader.FABRIC, fabric.group(1));
+            return new GameSetup(fabric.group(2).equals("Quilt") ? Loader.QUILT : Loader.FABRIC, fabric.group(1));
         }
         Matcher forge = FORGE_LOG.matcher(text);
         Matcher minecraft = FORGE_LOG_MINECRAFT.matcher(text);

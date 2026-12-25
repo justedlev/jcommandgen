@@ -71,7 +71,11 @@ public record ClientScan(GameSetup client, GameSetup server, List<ModFile> mods,
     /** Whether the mod is made for the loader of the server, as far as both are known. */
     public boolean fitsServer(ModFile mod) {
         return server.loader() == Loader.UNKNOWN || server.loader() == Loader.NONE
-                || mod.loaders().isEmpty() || mod.loaders().contains(server.loader());
+                || canLoad(server.loader(), mod);
+    }
+
+    private static boolean canLoad(Loader loader, ModFile mod) {
+        return mod.loaders().isEmpty() || mod.loaders().stream().anyMatch(loader::loads);
     }
 
     /** Both can be the same folder, for example through a link. Then copying would change the client. */
@@ -114,8 +118,11 @@ public record ClientScan(GameSetup client, GameSetup server, List<ModFile> mods,
     /** The only loader that can run all of these mods. */
     private static Loader commonLoader(List<ModFile> mods) {
         List<Loader> common = Stream.of(Loader.FABRIC, Loader.FORGE, Loader.NEOFORGE)
-                .filter(loader -> mods.stream().map(ModFile::loaders)
-                        .allMatch(loaders -> loaders.isEmpty() || loaders.contains(loader))).toList();
+                .filter(loader -> mods.stream().allMatch(mod -> canLoad(loader, mod))).toList();
+        if (common.isEmpty() && mods.stream().allMatch(mod -> canLoad(Loader.QUILT, mod))) {
+            // Quilt also loads mods for Fabric, so only a mod that Fabric cannot load tells them apart.
+            return Loader.QUILT;
+        }
         return common.size() == 1 ? common.get(0) : Loader.UNKNOWN;
     }
 

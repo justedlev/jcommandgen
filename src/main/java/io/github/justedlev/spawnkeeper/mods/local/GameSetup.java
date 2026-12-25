@@ -44,7 +44,7 @@ public record GameSetup(Loader loader, String minecraftVersion) {
         if (!client.isKnown()) {
             return Optional.of(Warning.of("mods.warning.loader.client", server.title()));
         }
-        return client == server ? Optional.empty()
+        return server.loads(client) ? Optional.empty()
                 : Optional.of(Warning.of("mods.warning.loader.different", client.title(), server.title()));
     }
 
