@@ -6,6 +6,7 @@
 - [Console and players](#console-and-players)
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
+- [Add mods from your client](#add-mods-from-your-client)
 - [Backups](#backups)
 - [Application menu](#application-menu)
 - [Where your data is](#where-your-data-is)
@@ -78,6 +79,33 @@ the current settings and folder, so create it again if you change them.
 
 **Remove from list** only removes the server from Spawnkeeper. Its files stay on your computer.
 
+## Add mods from your client
+
+If you already play with mods, Spawnkeeper can copy the ones that the server needs too. The server must have a mod
+loader, such as Fabric. An official Mojang server ignores mods.
+
+1. Stop the server, open the application menu, and choose **Server** > **Add mods from a client**.
+2. Choose the folder of your Minecraft client. Spawnkeeper suggests the usual places of the official launcher, Prism
+   Launcher, MultiMC, the Modrinth App, and CurseForge. For others, click **Browse** and choose the game folder or its
+   `mods` folder.
+3. Check the selection, and click **Copy to server**.
+
+| Group | What it contains |
+|---|---|
+| Needed on both client and server | Selected at first, except mods that are in several files or made for another mod loader |
+| Server only | Mods that only do something on a server |
+| Client only | For example, maps or graphics mods. The server does not need them. |
+| Unknown | Mods that do not clearly say where they are needed. This is common for Forge and NeoForge. Look at the description of the mod if you are not sure. |
+| Already on the server | These are skipped, also if the version is different |
+| Damaged files | Files that Spawnkeeper cannot read |
+
+The groups show what the mods say about themselves, which is not always right. Mods that the selected ones need are added
+by themselves, and the window tells you if one is missing. It also warns you if the Minecraft version or mod loader of the
+client and the server are different or could not be detected.
+
+Spawnkeeper never changes the client folder, and never replaces mods on the server. It does not copy the settings of the
+mods, which are usually in the `config` folder.
+
 ## Backups
 
 ![The Backups tab with one backup](images/backups.png)
@@ -101,7 +129,7 @@ The button in the upper-left corner of the window opens the application menu.
 | File | Create or add a server, save the changes in the open tab, and exit |
 | Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console |
 | View | Switch between the tabs, and full screen |
-| Server | Start, stop, back up, or remove the selected server, and more |
+| Server | Start, stop, back up, or remove the selected server, add mods to it, and more |
 | Window | Minimize and maximize |
 | Language | The available languages |
 | Help | This guide, keyboard shortcuts, releases, problem reports, third-party software, and a description of Spawnkeeper with its version |

@@ -36,6 +36,7 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 | `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, and backups |
 | `spawnkeeper.download` | Mojang's version list and server downloads |
+| `spawnkeeper.mods.local` | Reading mod files of clients and servers, and copying mods to a server |
 | `spawnkeeper.ui` | JavaFX controllers and dialogs |
 
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
@@ -56,9 +57,24 @@ times a second, so a server that logs a lot cannot slow the window down.
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
 are copied, the backup is discarded.
 
-**Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
+**Reserved servers.** During a backup, a restore, or a change of mods, `ServerProcess` is reserved. The server cannot be started or removed
 from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
-leave the server without its world.
+leave the server without its world. Use `Server.whileStopped` to change other files of a stopped server.
+
+**Mods from a client.** `ClientScan` reads the mods of a client and compares them with the server, `CopyPlan` adds
+required dependencies to the user's selection, and `ModCopy` copies the files. Everything works offline.
+
+- Mods are untrusted. `ModReader` only reads their descriptions, never loads their code, and limits how much it unpacks,
+  also for libraries packed inside a mod.
+- Forge and NeoForge have no field for the side of a mod. `ModMetadata` uses the few clear hints, and all other mods are
+  shown as unknown. Do not add guesses: a wrong one is worse than asking the user.
+- `ServerSetup` and `ClientFolder` detect the mod loader and the Minecraft version. If one is not certain, it stays
+  unknown and the user sees a warning.
+- `ModCopy` gives the files their final names only after all of them are copied, and removes them again if something
+  fails. It never replaces a file.
+
+`mods.toml` files are read with the TOML module of Jackson, which the application already uses for JSON. They contain
+nested tables and multi-line texts, which are easy to get wrong in a parser of our own.
 
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.

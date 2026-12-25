@@ -31,7 +31,9 @@ final class ThirdParty {
             "io.github.palexdev", new Component("MaterialFX", "GNU LGPL 3.0",
                     "https://github.com/palexdev/MaterialFX", null, List.of()),
             "com.fasterxml.jackson.core", new Component("Jackson", APACHE,
-                    "https://github.com/FasterXML/jackson", null, List.of()));
+                    "https://github.com/FasterXML/jackson", null, List.of()),
+            "com.fasterxml.jackson.dataformat", new Component("Jackson TOML", APACHE,
+                    "https://github.com/FasterXML/jackson-dataformats-text", null, List.of()));
 
     private static final List<Component> OTHER = List.of(
             new Component("Font Awesome Free", FONT, "https://fontawesome.com/",
