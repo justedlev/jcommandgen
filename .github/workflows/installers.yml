@@ -69,6 +69,51 @@ jobs:
           timeout 20 xvfb-run -a /opt/spawnkeeper/bin/Spawnkeeper || code=$?
           test "$code" -eq 124
 
+      - name: Install and start the application
+        if: matrix.type == 'rpm'
+        timeout-minutes: 15
+        run: |
+          # Ubuntu cannot install the package, because the names of its dependencies are different
+          docker run --rm -i -v "$PWD/target/installer:/installer:ro" fedora:latest bash -euxo pipefail <<'EOF'
+          # The package adds a menu entry, which needs this folder; it exists on every system with a desktop
+          mkdir -p /usr/share/desktop-directories
+          # Without the weak dependencies, a dependency that the package does not name is missing here too
+          dnf install -y --setopt=install_weak_deps=False /installer/*.rpm < /dev/null
+          # Checked before the virtual display is installed, so that only the package can have brought it
+          rpm -q spawnkeeper gtk3
+          # The other two packages contain programs that xvfb-run uses
+          dnf install -y --setopt=install_weak_deps=False xorg-x11-server-Xvfb xorg-x11-xauth util-linux < /dev/null
+          # The application runs until it is closed, so reaching the time limit (exit code 124) means success
+          code=0
+          timeout 20 xvfb-run -a /opt/spawnkeeper/bin/Spawnkeeper < /dev/null || code=$?
+          if [ "$code" -ne 124 ]; then
+            echo "::error::The application exited with code $code"
+            exit 1
+          fi
+          EOF
+
+      - name: Install and start the application
+        if: matrix.type == 'exe'
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $log = "$env:RUNNER_TEMP\install.log"
+          # The installer passes its arguments to msiexec
+          $setup = Start-Process (Get-Item target/installer/*.exe) '/qn', '/norestart', '/l*v', $log -PassThru
+          $finished = $setup.WaitForExit(300000)
+          if (-not $finished -or $setup.ExitCode -ne 0) {
+            if (Test-Path $log) { Get-Content $log -Tail 200 }
+            if (-not $finished) { throw 'The installer did not finish in 5 minutes' }
+            throw "The installer exited with code $($setup.ExitCode)"
+          }
+          $app = Start-Process "$env:LOCALAPPDATA\Spawnkeeper\Spawnkeeper.exe" -PassThru
+          Start-Sleep 20
+          if ($app.HasExited) { throw "The application exited with code $($app.ExitCode)" }
+          # If Java cannot start, the launcher stays open too, but with an error message instead of the main window
+          $titles = @((Get-Process Spawnkeeper).MainWindowTitle | Where-Object { $_ })
+          if ($titles -cnotcontains 'Spawnkeeper') { throw "The main window is not open. Open windows: $titles" }
+          taskkill /PID $app.Id /T /F
+
       - name: Start the portable application
         if: matrix.type == 'tar.gz'
         run: |
