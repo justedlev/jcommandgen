@@ -13,6 +13,8 @@ import java.util.concurrent.Future;
  */
 final class LatestValue<T> {
 
+    private static final AppLog LOG = AppLog.of(LatestValue.class);
+
     /** Reads the value on a background thread. It should stop when it is interrupted. */
     @FunctionalInterface
     interface Reader<T> {
@@ -82,7 +84,7 @@ final class LatestValue<T> {
         reading = started;
         started.task = background.run(() -> reader.read(target), result -> finish(started, result), error -> {
             if (reading == started) {
-                AppLog.error(error);
+                LOG.error(error);
             }
             finish(started, null);
         });

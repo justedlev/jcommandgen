@@ -2,6 +2,7 @@ package io.github.justedlev.spawnkeeper.server;
 
 import io.github.justedlev.spawnkeeper.Configuration;
 import io.github.justedlev.spawnkeeper.UserException;
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.AppStorage;
 import io.github.justedlev.spawnkeeper.files.ServerFiles;
 import io.github.justedlev.spawnkeeper.model.BackupSchedule;
@@ -15,6 +16,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /** The list of managed servers. Every change is saved immediately. All methods are thread-safe. */
 public final class ServerManager {
+
+    private static final AppLog LOG = AppLog.of(ServerManager.class);
 
     private final AppStorage storage;
     private final Configuration configuration;
@@ -52,6 +55,7 @@ public final class ServerManager {
             servers.remove(server);
             throw e;
         }
+        LOG.info(profile.logName() + ": added to the list");
         return server;
     }
 
@@ -89,6 +93,7 @@ public final class ServerManager {
         server.process().reserve(true);
         try {
             forget(server);
+            LOG.info(server.profile().logName() + ": removed from the list, its files stay");
         } catch (IOException e) {
             server.process().release();
             throw e;
@@ -130,6 +135,10 @@ public final class ServerManager {
             ServerFiles.delete(confirmed);
             forget(server);
             deleted = true;
+            LOG.info(server.profile().logName() + ": deleted with its files");
+        } catch (IOException | UserException | RuntimeException e) {
+            LOG.warn(server.profile().logName() + ": not deleted: " + AppLog.reason(e));
+            throw e;
         } finally {
             // As in remove, nothing may use the server afterwards.
             if (!deleted) {

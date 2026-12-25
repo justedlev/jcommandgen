@@ -28,6 +28,7 @@ import java.util.stream.Stream;
 /** User interface texts in the selected language. */
 public final class Texts {
 
+    private static final AppLog LOG = AppLog.of(Texts.class);
     private static final String DEFAULT = "en";
     private static final Pattern FILE = Pattern.compile("(?:.*/)?messages(?:_(\\w+))?\\.properties");
     private static final SortedMap<String, String> LANGUAGES = findLanguages();
@@ -62,7 +63,7 @@ public final class Texts {
 
     /** Returns the message to show for an error, and logs the error because the message has no stack trace. */
     public String describe(Throwable error) {
-        AppLog.error(error);
+        LOG.error(error);
         if (error instanceof UserException user) {
             return get(user.key(), user.arguments());
         }

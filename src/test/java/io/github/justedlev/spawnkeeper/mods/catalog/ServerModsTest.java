@@ -3,6 +3,7 @@ package io.github.justedlev.spawnkeeper.mods.catalog;
 import io.github.justedlev.spawnkeeper.Configuration;
 import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.files.AppStorage;
+import io.github.justedlev.spawnkeeper.files.LogFile;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.justedlev.spawnkeeper.mods.catalog.ServerMods.Overview;
 import io.github.justedlev.spawnkeeper.mods.local.Loader;
@@ -385,6 +386,28 @@ class ServerModsTest {
     private void useQuilt(String version) throws Exception {
         Path launcher = ModTargetTest.quilt(directory.resolve("server"), version);
         manager.update(server, ServerProfile.create("Test", launcher));
+    }
+
+    @Test
+    void logsChangesWithoutNamesOfUser() throws Exception {
+        modrinth.version("a1", "A").with("date_published", "2020-01-01T00:00:00Z");
+        put("Anna 1", "content of a1".getBytes());
+        put("Anna 2", "private".getBytes());
+        try (LogFile log = LogFile.start(directory.resolve("log"))) {
+            modrinth.version("a2", "A");
+            Overview overview = service.load(server);
+            service.apply(server, service.planUpdate(overview, overview.mods()), value -> { });
+            modrinth.version("b1", "B");
+            service.apply(server, install("B"), value -> { });
+            for (InstalledMod mod : service.load(server).mods()) {
+                service.remove(server, mod);
+            }
+            List<String> messages = log.read().lines().map(line -> line.replaceFirst(".* : Server \\w{8}: ", ""))
+                    .toList();
+            assertEquals(List.of("updated a mod to A-a2.jar from A-a1.jar", "installed the mod B-b1.jar",
+                    "removed the mod A-a2.jar", "removed the mod (unknown to Modrinth)",
+                    "removed the mod B-b1.jar"), messages);
+        }
     }
 
     private static List<String> ids(InstallPlan plan) {

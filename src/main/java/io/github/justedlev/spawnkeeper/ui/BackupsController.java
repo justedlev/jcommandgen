@@ -44,6 +44,7 @@ import java.util.stream.Stream;
 
 public class BackupsController {
 
+    private static final AppLog LOG = AppLog.of(BackupsController.class);
     private static final List<Integer> INTERVALS = List.of(1, 2, 3, 6, 12, 24);
     private static final int DEFAULT_INTERVAL = 24;
     /** Every half hour of a day. */
@@ -205,7 +206,7 @@ public class BackupsController {
                 showResult(server.automaticBackups().result());
                 refreshState();
             }
-        }, AppLog::error);
+        }, LOG::error);
         Path directory = server.profile().directoryPath();
         context.background().run(() -> Backups.list(directory), found -> {
             if (current == refreshes) {
