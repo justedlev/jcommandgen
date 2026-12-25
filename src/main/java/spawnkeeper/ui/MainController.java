@@ -1,18 +1,15 @@
 package spawnkeeper.ui;
 
 import io.github.palexdev.materialfx.controls.MFXButton;
-import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
@@ -24,8 +21,6 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.KeyCombination;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
@@ -43,7 +38,6 @@ import spawnkeeper.server.UsageMonitor;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
@@ -147,7 +141,7 @@ public class MainController {
         shortcuts = new Shortcuts(appMenu.getItems(), context.shortcuts());
 
         showNewVersion();
-        serverList.setCellFactory(list -> new ServerCell());
+        serverList.setCellFactory(list -> new ServerCell(texts));
         serverList.getSelectionModel().selectedItemProperty().addListener((property, old, server) -> select(server));
         tabs.getSelectionModel().selectedItemProperty().addListener((property, old, tab) -> {
             if (tab == propertiesTab) {
@@ -650,7 +644,7 @@ public class MainController {
         }
         ServerState state = server.process().state();
         stateLabel.setText(texts.get("state." + state));
-        stateLabel.getStyleClass().setAll("label", "pill", styleClass(state));
+        stateLabel.getStyleClass().setAll("label", "pill", ServerCell.styleClass(state));
         playersValue.setText(state.isActive() ? server.process().players().size() + " / " + maxPlayers : "\u2013");
         java.time.Duration uptime = server.process().uptime();
         uptimeValue.setText(state.isActive() ? String.format("%d:%02d:%02d",
@@ -675,40 +669,6 @@ public class MainController {
     private static void setShown(MFXButton button, boolean shown) {
         button.setVisible(shown);
         button.setManaged(shown);
-    }
-
-    private static String styleClass(ServerState state) {
-        return state.name().toLowerCase(Locale.ROOT);
-    }
-
-    private final class ServerCell extends ListCell<Server> {
-
-        private final Label name = new Label();
-        private final Label status = new Label();
-        private final StackPane icon = new StackPane(new MFXFontIcon("fas-server", 14));
-        private final HBox content = new HBox(10, icon, new VBox(name, status));
-
-        private ServerCell() {
-            content.setAlignment(Pos.CENTER_LEFT);
-            name.getStyleClass().add("section");
-            setPrefWidth(0);
-        }
-
-        @Override
-        protected void updateItem(Server server, boolean empty) {
-            super.updateItem(server, empty);
-            setGraphic(empty ? null : content);
-            if (!empty) {
-                ServerState state = server.process().state();
-                name.setText(server.profile().name());
-                boolean backupProblem = server.automaticBackups().hasProblem();
-                String stateText = texts.get("state." + state);
-                status.setText(backupProblem ? texts.get("sidebar.backup-problem", stateText) : stateText);
-                status.getStyleClass().setAll("label", "caption", backupProblem ? "warning" : styleClass(state));
-                icon.getStyleClass().setAll("tile", styleClass(state));
-            }
-        }
-
     }
 
 }
