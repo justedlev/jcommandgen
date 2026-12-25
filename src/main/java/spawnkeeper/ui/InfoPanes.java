@@ -37,7 +37,7 @@ final class InfoPanes {
         Hyperlink thirdParty = new Hyperlink(texts.get("help.third-party"));
         thirdParty.setOnAction(event -> showThirdParty.run());
         return new VBox(14, header, text(texts.get("about.description")), text(texts.get("about.features")),
-                text(texts.get("about.beta")), caption(texts.get("about.copyright")),
+                caption(texts.get("about.copyright")),
                 new HBox(12, site, license, thirdParty));
     }
 
