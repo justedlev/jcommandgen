@@ -32,7 +32,7 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 
 | Package | Responsibility |
 |---|---|
-| `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation |
+| `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments |
 | `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, and backups |
 | `spawnkeeper.download` | Mojang's version list and server downloads |

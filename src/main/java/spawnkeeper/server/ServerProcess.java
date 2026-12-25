@@ -159,7 +159,8 @@ public final class ServerProcess {
         if (!Eula.isAccepted(newProfile.directoryPath())) {
             throw new UserException("error.eula");
         }
-        Process started = new ProcessBuilder(LaunchCommand.of(newProfile))
+        List<String> command = LaunchCommand.of(newProfile);
+        Process started = new ProcessBuilder(command)
                 .directory(newProfile.directoryPath().toFile())
                 .redirectErrorStream(true)
                 .start();
@@ -170,7 +171,7 @@ public final class ServerProcess {
         unsupportedJava = false;
         players.clear();
         state = ServerState.STARTING;
-        log.add("[Spawnkeeper] " + String.join(" ", LaunchCommand.of(newProfile)));
+        log.add("[Spawnkeeper] " + String.join(" ", command));
         Thread reader = new Thread(() -> read(started), "server-output-" + newProfile.name());
         reader.setDaemon(true);
         reader.start();

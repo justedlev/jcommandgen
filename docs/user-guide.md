@@ -81,9 +81,15 @@ its first start, because the server creates the rest itself.
 | Starting memory, Maximum memory | How much memory the server gets, in megabytes. Leave some for your system and the game. |
 | Server file | The `.jar` file to run. To update a server, back up the world, put the new file in the server's folder, and choose it here. |
 | Java program | The Java that runs this server. Leave it empty to use the same one as Spawnkeeper. |
+| Java arguments | Additional options for Java, for example `-XX:+UseZGC` or `-Dname=value`. Set the memory with the two settings above, not here. |
+| Server arguments | Additional options for the server, for example `--port 25566`. |
 | Restart automatically after a crash | Restarts up to 3 times in a row. The count starts again after 10 minutes without a crash. |
 | Skip the 20-second wait | Starts an outdated server version without its warning delay. |
 | Show the server's own window | Opens the window that Minecraft servers include. |
+
+Separate arguments with spaces. If an argument contains spaces, put double quotes around it: `"-Dname=two words"`. Single
+quotes and backslashes have no special meaning, and an argument cannot contain a double quote. No shell is involved, so
+variables such as `%PATH%` or `$HOME` are not replaced.
 
 **Create start script** saves a `.cmd` or `.sh` file that starts the server without Spawnkeeper. The script contains
 the current settings and folder, so create it again if you change them.
