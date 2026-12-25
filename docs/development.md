@@ -52,6 +52,9 @@ times a second, so a server that logs a lot cannot slow the window down.
 
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
+**Downloads.** `VersionCatalog` stops a download when no data arrives for 30 seconds. It does not limit the total time,
+because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.
+
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
 are copied, the backup is discarded.
