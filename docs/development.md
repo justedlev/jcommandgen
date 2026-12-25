@@ -123,6 +123,10 @@ a running server fails instead of being incomplete.
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
+**Dashboard and tabs.** The dashboard, `overview.fxml`, and the tabs are in the same place, and only one of them is
+visible. A tab stays selected while the dashboard hides it, so `MainController` opens tabs with `openTab` and checks them
+with `isOpen` instead of using the selection of the `TabPane` directly.
+
 **Resource usage.** `UsageMonitor` measures the selected server regularly, by default once a second, on its own thread,
 and the window only reads the last result. `UsageReader` gets the counters from [OSHI](https://github.com/oshi/oshi), and
 `UsageSample` calculates usage from two samples. Java can read the processor time of another process but not its memory,
@@ -291,8 +295,8 @@ process, and `VersionCatalogTest` uses a local web server.
 
 ### Interface tests
 
-`InterfaceTest` starts the real application with its data in a temporary home folder. It opens every tab in English and
-Russian, selects a server, saves settings, and starts and stops a server. It does not check how the window looks or most
+`InterfaceTest` starts the real application with its data in a temporary home folder. It opens the dashboard and every tab in
+English and Russian, selects a server, saves settings, and starts and stops a server. It does not check how the window looks or most
 dialogs, so check changes to those by hand in both languages.
 
 The tests open windows for a few seconds. On Linux, they need a display:

@@ -11,8 +11,10 @@ import io.github.justedlev.spawnkeeper.server.FakeServer;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
@@ -88,6 +90,86 @@ class InterfaceTest {
             window.selectTab("backupsTab");
             window.await("backups", ListView.class,
                     list -> ((Label) list.getPlaceholder()).getText().equals(texts.get("backups.none")));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void switchesBetweenDashboardAndTabs(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First")) {
+            window.await("dashboardButton", RadioButton.class,
+                    button -> button.getText().equals(texts.get("pane.dashboard")));
+            window.await("manageButton", RadioButton.class,
+                    button -> button.getText().equals(texts.get("pane.manage")) && button.isSelected());
+            assertFalse(window.isShown("overview"));
+            window.selectTab("backupsTab");
+
+            window.click("dashboardButton");
+            assertDashboard(window, texts);
+            // A second click must not turn both panes off.
+            window.click("dashboardButton");
+            assertDashboard(window, texts);
+            window.click("manageButton");
+            assertTab(window, "backupsTab", texts);
+
+            window.pressShortcut(KeyCode.DIGIT0);
+            assertDashboard(window, texts);
+            window.pressShortcut(KeyCode.DIGIT3);
+            assertTab(window, "settingsTab", texts);
+        }
+    }
+
+    @Test
+    void menuActionsLeaveDashboard() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            for (String tab : List.of("consoleTab", "propertiesTab", "settingsTab", "backupsTab", "modsTab")) {
+                window.fireMenuItem("dashboard");
+                window.await("overview", Region.class, pane -> true);
+                window.fireMenuItem(tab);
+                assertTab(window, tab, texts);
+            }
+
+            window.click("dashboardButton");
+            window.fireMenuItem("deleteServer");
+            TestWindow.answer("Spawnkeeper", texts.get("action.cancel"));
+            assertTab(window, "settingsTab", texts);
+
+            window.click("dashboardButton");
+            window.click("startButton");
+            assertTab(window, "consoleTab", "First");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+
+            window.click("dashboardButton");
+            window.fireMenuItem("backUp");
+            assertTab(window, "backupsTab", "First");
+        }
+    }
+
+    /** Ctrl+S saves the open tab, so it must not save a form that the dashboard hides. */
+    @Test
+    void dashboardKeepsUnsavedChanges() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First", "Second")) {
+            window.selectTab("settingsTab");
+            window.type("name", "Survival");
+            TestWindow.awaitTrue("The changes cannot be saved", () -> !window.isMenuItemDisabled("save"));
+            window.click("dashboardButton");
+            TestWindow.awaitTrue("The hidden form can be saved", () -> window.isMenuItemDisabled("save"));
+            window.pressShortcut(KeyCode.S);
+            assertEquals("First", savedServer().name());
+
+            window.click("manageButton");
+            window.await("name", TextInputControl.class, field -> field.getText().equals("Survival"));
+
+            window.click("dashboardButton");
+            window.selectServer("Second");
+            TestWindow.answer("Spawnkeeper", texts.get("action.save"));
+            window.awaitText("serverName", "Second");
+            assertTrue(window.isShown("overview"));
+            assertFalse(window.isShown("tabs"));
+            assertEquals("Survival", savedServer().name());
         }
     }
 
@@ -267,6 +349,7 @@ class InterfaceTest {
         try (TestWindow window = open("en", "First", "Second")) {
             PropertiesFile.update(servers.resolve("Second").resolve("server.properties"),
                     Map.of("server-port", "25570", "max-players", "7"));
+            window.click("dashboardButton");
             window.awaitText("portValue", "25565");
             window.selectServer("Second");
             window.awaitText("portValue", "25570");
@@ -276,6 +359,9 @@ class InterfaceTest {
             window.awaitText("memoryValue", unknown + " / 512 MB");
 
             window.click("startButton");
+            // Starting shows the console.
+            window.await("lines", ListView.class, list -> true);
+            window.click("dashboardButton");
             window.awaitText("playersValue", "0 / 7");
             window.await("uptimeValue", Label.class, label -> label.getText().matches("0:00:\\d\\d"));
             window.await("memoryValue", Label.class, label -> label.getText().matches("\\d+ / 512 MB"));
@@ -297,6 +383,32 @@ class InterfaceTest {
             window.click("stopButton");
             assertStopped(window, texts);
         }
+    }
+
+    private static void assertDashboard(TestWindow window, Texts texts) throws Exception {
+        window.await("overview", Region.class, pane -> pane.getWidth() > 0 && pane.getHeight() > 0);
+        window.awaitText("portValue", "25565");
+        assertFalse(window.isShown("tabs"));
+        assertHeader(window, texts);
+    }
+
+    private static void assertTab(TestWindow window, String tab, Texts texts) throws Exception {
+        assertTab(window, tab, "First");
+        assertHeader(window, texts);
+    }
+
+    private static void assertTab(TestWindow window, String tab, String server) throws Exception {
+        window.await("tabs", TabPane.class,
+                pane -> tab.equals(pane.getSelectionModel().getSelectedItem().getId()));
+        assertFalse(window.isShown("overview"));
+        window.awaitText("serverName", server);
+    }
+
+    /** The name, state, and actions of the stopped server. */
+    private static void assertHeader(TestWindow window, Texts texts) throws Exception {
+        window.awaitText("serverName", "First");
+        window.awaitText("stateLabel", texts.get("state.STOPPED"));
+        assertTrue(window.isShown("startButton"));
     }
 
     private static void assertStopped(TestWindow window, Texts texts) throws Exception {

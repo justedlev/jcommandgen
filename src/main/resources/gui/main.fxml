@@ -10,9 +10,11 @@
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuButton?>
 <?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.RadioButton?>
 <?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
@@ -51,6 +53,7 @@
                             <MenuItem fx:id="selectAllItem" id="selectAll" text="%edit.select-all" accelerator="Shortcut+A" onAction="#selectAll"/>
                         </Menu>
                         <Menu fx:id="viewMenu" text="%menu.view">
+                            <MenuItem fx:id="dashboardItem" id="dashboard" text="%pane.dashboard" accelerator="Shortcut+0" onAction="#showDashboard"/>
                             <SeparatorMenuItem/>
                             <MenuItem id="toggleFullScreen" text="%window.full-screen" accelerator="F11" onAction="#toggleFullScreen"/>
                         </Menu>
@@ -121,20 +124,28 @@
                         <Label fx:id="serverName" styleClass="title" minWidth="0"/>
                         <Label fx:id="stateLabel" styleClass="pill" minWidth="-Infinity"/>
                     </HBox>
+                    <!-- Radio buttons, because a selected toggle button would turn off when it is clicked again. -->
+                    <HBox styleClass="switch" minWidth="-Infinity" maxHeight="-Infinity">
+                        <fx:define><ToggleGroup fx:id="panes"/></fx:define>
+                        <RadioButton fx:id="dashboardButton" text="%pane.dashboard" toggleGroup="$panes" minWidth="-Infinity"/>
+                        <RadioButton fx:id="manageButton" text="%pane.manage" toggleGroup="$panes" selected="true" minWidth="-Infinity"/>
+                    </HBox>
                     <MFXButton fx:id="startButton" text="" accessibleText="%action.start" onAction="#start" minWidth="-Infinity" styleClass="button, mfx-button, primary"><tooltip><Tooltip text="%action.start"/></tooltip><graphic><MFXFontIcon description="fas-play" size="14"/></graphic></MFXButton>
                     <MFXButton fx:id="stopButton" text="" accessibleText="%action.stop" onAction="#stop" minWidth="-Infinity"><tooltip><Tooltip text="%action.stop"/></tooltip><graphic><MFXFontIcon description="fas-stop" size="14"/></graphic></MFXButton>
                     <MFXButton fx:id="restartButton" text="" accessibleText="%action.restart" onAction="#restart" minWidth="-Infinity"><tooltip><Tooltip text="%action.restart"/></tooltip><graphic><MFXFontIcon description="fas-rotate-right" size="14"/></graphic></MFXButton>
                     <MFXButton fx:id="killButton" text="" accessibleText="%action.kill" onAction="#kill" minWidth="-Infinity" styleClass="button, mfx-button, danger"><tooltip><Tooltip text="%action.kill"/></tooltip><graphic><MFXFontIcon description="fas-power-off" size="14"/></graphic></MFXButton>
                     <MFXButton text="" accessibleText="%action.folder" onAction="#openFolder" minWidth="-Infinity"><tooltip><Tooltip text="%action.folder"/></tooltip><graphic><MFXFontIcon description="fas-folder-open" size="14"/></graphic></MFXButton>
                 </HBox>
-                <fx:include fx:id="overview" source="overview.fxml"/>
-                <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
-                    <Tab fx:id="consoleTab" text="%tab.console"><graphic><MFXFontIcon description="fas-terminal" size="14"/></graphic><fx:include fx:id="console" source="console.fxml"/></Tab>
-                    <Tab fx:id="propertiesTab" text="%tab.properties"><graphic><MFXFontIcon description="fas-earth-americas" size="14"/></graphic><fx:include fx:id="properties" source="properties.fxml"/></Tab>
-                    <Tab fx:id="settingsTab" text="%tab.settings"><graphic><MFXFontIcon description="fas-sliders" size="14"/></graphic><fx:include fx:id="settings" source="settings.fxml"/></Tab>
-                    <Tab fx:id="backupsTab" text="%tab.backups"><graphic><MFXFontIcon description="fas-box-archive" size="14"/></graphic><fx:include fx:id="backups" source="backups.fxml"/></Tab>
-                    <Tab fx:id="modsTab" text="%tab.mods"><graphic><MFXFontIcon description="fas-puzzle-piece" size="14"/></graphic><fx:include fx:id="mods" source="mods.fxml"/></Tab>
-                </TabPane>
+                <StackPane VBox.vgrow="ALWAYS">
+                    <fx:include fx:id="overview" source="overview.fxml"/>
+                    <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE">
+                        <Tab fx:id="consoleTab" text="%tab.console"><graphic><MFXFontIcon description="fas-terminal" size="14"/></graphic><fx:include fx:id="console" source="console.fxml"/></Tab>
+                        <Tab fx:id="propertiesTab" text="%tab.properties"><graphic><MFXFontIcon description="fas-earth-americas" size="14"/></graphic><fx:include fx:id="properties" source="properties.fxml"/></Tab>
+                        <Tab fx:id="settingsTab" text="%tab.settings"><graphic><MFXFontIcon description="fas-sliders" size="14"/></graphic><fx:include fx:id="settings" source="settings.fxml"/></Tab>
+                        <Tab fx:id="backupsTab" text="%tab.backups"><graphic><MFXFontIcon description="fas-box-archive" size="14"/></graphic><fx:include fx:id="backups" source="backups.fxml"/></Tab>
+                        <Tab fx:id="modsTab" text="%tab.mods"><graphic><MFXFontIcon description="fas-puzzle-piece" size="14"/></graphic><fx:include fx:id="mods" source="mods.fxml"/></Tab>
+                    </TabPane>
+                </StackPane>
             </VBox>
         </StackPane>
     </center>

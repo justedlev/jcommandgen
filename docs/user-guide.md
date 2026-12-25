@@ -3,6 +3,7 @@
 - [Create a server](#create-a-server)
 - [Add a server you already have](#add-a-server-you-already-have)
 - [Start and stop](#start-and-stop)
+- [Dashboard](#dashboard)
 - [Console and players](#console-and-players)
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
@@ -81,13 +82,26 @@ The buttons next to the server name show only icons. Point to a button to see it
 If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
 it. If a world is being backed up or restored, or a server is being deleted, Spawnkeeper finishes that before it closes.
 
-## Resource usage
+## Dashboard
 
-While the selected server runs, the cards above the tabs update about once a second. A dash means that the server is
-stopped or that the value is not available.
+![The dashboard of a running server](images/dashboard.png)
+
+Two buttons next to the state of the server switch between its two panes:
+
+- **Dashboard** shows the statistics of the server.
+- **Manage** shows the tabs: **Console**, **World & rules**, **Launch settings**, **Backups**, and **Mods**.
+
+With the keyboard, press Ctrl+0 for the dashboard, and Ctrl+1 to Ctrl+5 for a tab. Actions that need a tab, such as
+**Start**, which shows the console, open it by themselves.
+
+While the selected server runs, the dashboard updates about once a second. A dash means that the server is stopped or
+that the value is not available.
 
 | Card | What it shows |
 |---|---|
+| Players | The players online, and how many can play at the same time. |
+| Uptime | The time since the server started. |
+| Port | The port from **World & rules**. |
 | CPU | The share of the whole processor that the server uses. If the processor has 8 threads, a server that keeps one of them busy shows about 12.5%. |
 | Memory | The memory the server uses now, and the **Maximum memory** from **Launch settings**. Java also needs memory outside this limit, so the first number can be higher. |
 | Network | The download (↓) and upload (↑) speed of the whole computer, not only of the server. Other programs count too, but players on the same computer do not. |
@@ -121,7 +135,8 @@ Spawnkeeper checks these settings when you change them and save:
 
 If you select or add another server, change the language, remove the server, or close the window before you save,
 Spawnkeeper asks whether to save the changes, discard them, or keep editing. This also applies to **Launch settings**.
-If the changes cannot be saved, the form stays open. Switching between the tabs keeps your changes.
+If the changes cannot be saved, the form stays open. Switching between the tabs or to the dashboard
+keeps your changes.
 
 If a value is wrong, Spawnkeeper marks it, explains what is allowed, and saves nothing until you correct it. Other
 settings are saved without a check.
@@ -305,7 +320,7 @@ The button in the upper-left corner of the window opens the application menu.
 |---|---|
 | File | Create or add a server, save the changes in the open tab, and exit |
 | Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console |
-| View | Switch between the tabs, and full screen |
+| View | The dashboard, the tabs, and full screen |
 | Server | Start, stop, back up, remove, or delete the selected server, and more |
 | Window | Minimize and maximize |
 | Language | The available languages |
@@ -316,6 +331,7 @@ The button in the upper-left corner of the window opens the application menu.
 | Ctrl+N | Create a server |
 | Ctrl+O | Add an existing server |
 | Ctrl+S | Save the changes in the open tab |
+| Ctrl+0 | Open the dashboard |
 | Ctrl+1 to Ctrl+5 | Open a tab |
 | F1 | Show and change the shortcuts |
 | F11 | Full screen |

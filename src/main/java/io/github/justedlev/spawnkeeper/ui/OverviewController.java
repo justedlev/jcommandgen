@@ -9,7 +9,7 @@ import javafx.scene.control.Label;
 import java.time.Duration;
 import java.util.Map;
 
-/** The cards with the players, uptime, port, and resource usage of the selected server. */
+/** The dashboard: cards with the players, uptime, port, and resource usage of the selected server. */
 public class OverviewController {
 
     private static final String UNKNOWN = "\u2013";
