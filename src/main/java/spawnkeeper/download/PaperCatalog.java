@@ -8,8 +8,8 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.DoubleConsumer;
 
 /**
@@ -62,17 +62,19 @@ public final class PaperCatalog implements ServerSource {
             // The service reports a rejected query as a successful request.
             throw new IOException("Paper: " + answer.at("/errors/0/message").asText("unknown answer"));
         }
-        List<Version> versions = new ArrayList<>();
-        for (JsonNode node : nodes) {
-            JsonNode stable = node.at("/stable/nodes/0/number");
-            JsonNode build = stable.isMissingNode() ? node.at("/latest/nodes/0/number") : stable;
-            if (!build.isMissingNode()) {
-                String id = node.path("key").asText();
-                versions.add(new Version(id, !stable.isMissingNode(), service.resolve(
-                        "v3/projects/paper/versions/" + Downloader.encode(id) + "/builds/" + build.asInt())));
-            }
+        return nodes.valueStream().map(this::version).flatMap(Optional::stream).toList();
+    }
+
+    /** Returns nothing for a version without builds. */
+    private Optional<Version> version(JsonNode node) {
+        JsonNode stable = node.at("/stable/nodes/0/number");
+        JsonNode build = stable.isMissingNode() ? node.at("/latest/nodes/0/number") : stable;
+        if (build.isMissingNode()) {
+            return Optional.empty();
         }
-        return versions;
+        String id = node.path("key").asText();
+        return Optional.of(new Version(id, !stable.isMissingNode(), service.resolve(
+                "v3/projects/paper/versions/" + Downloader.encode(id) + "/builds/" + build.asInt())));
     }
 
     @Override

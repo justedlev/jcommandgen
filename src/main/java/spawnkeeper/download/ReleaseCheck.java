@@ -1,7 +1,8 @@
 package spawnkeeper.download;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
 import java.net.URI;
@@ -19,6 +20,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Asks GitHub whether a newer version of Spawnkeeper was released. It never downloads one. */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ReleaseCheck {
 
     // Not "releases/latest": it leaves out prereleases, and all beta versions are marked as prereleases.
@@ -36,11 +38,6 @@ public final class ReleaseCheck {
         this(RELEASES, TIME_LIMIT);
     }
 
-    ReleaseCheck(URI releases, Duration timeLimit) {
-        this.releases = releases;
-        this.timeLimit = timeLimit;
-    }
-
     /** Whether this is the version of a release, and not of a development build, whose version is null. */
     public static boolean isRelease(String version) {
         return version != null && VERSION.matcher(version).matches();
@@ -51,16 +48,15 @@ public final class ReleaseCheck {
         if (!isRelease(current)) {
             return Optional.empty();
         }
-        String newest = current;
-        for (JsonNode release : MAPPER.readTree(get())) {
-            String tag = release.path("tag_name").asText();
-            String version = tag.startsWith("v") ? tag.substring(1) : "";
-            if (!release.path("draft").asBoolean() && isRelease(version)
-                    && Arrays.compare(numbers(version), numbers(newest)) > 0) {
-                newest = version;
-            }
-        }
-        return newest.equals(current) ? Optional.empty() : Optional.of(newest);
+        return MAPPER.readTree(get()).valueStream().filter(release -> !release.path("draft").asBoolean())
+                .map(release -> release.path("tag_name").asText())
+                .filter(tag -> tag.startsWith("v")).map(tag -> tag.substring(1)).filter(ReleaseCheck::isRelease)
+                .filter(version -> isNewer(version, current))
+                .reduce((newest, version) -> isNewer(version, newest) ? version : newest);
+    }
+
+    private static boolean isNewer(String version, String other) {
+        return Arrays.compare(numbers(version), numbers(other)) > 0;
     }
 
     private byte[] get() throws IOException, InterruptedException {

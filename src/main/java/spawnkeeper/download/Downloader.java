@@ -2,6 +2,7 @@ package spawnkeeper.download;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import spawnkeeper.UserException;
 
 import javax.net.ssl.SSLException;
@@ -34,6 +35,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.DoubleConsumer;
 
 /** Requests to the services that provide servers. A request fails when no data arrives for some time. */
+@RequiredArgsConstructor
 final class Downloader {
 
     static final Duration STALL_TIMEOUT = Duration.ofSeconds(30);
@@ -52,12 +54,8 @@ final class Downloader {
         boolean passes(Path file) throws IOException;
     }
 
+    /** How long to wait for more data. The total time of a download is not limited. */
     private final Duration stallTimeout;
-
-    /** @param stallTimeout how long to wait for more data; the total time of a download is not limited */
-    Downloader(Duration stallTimeout) {
-        this.stallTimeout = stallTimeout;
-    }
 
     JsonNode json(URI uri) throws IOException, InterruptedException, UserException {
         return json(HttpRequest.newBuilder(uri));
@@ -188,6 +186,7 @@ final class Downloader {
      * The content of a response, read by one thread. The stream of the HTTP client is not used, because it has no time
      * limit for a single read and ignores interrupts in Java 17.
      */
+    @RequiredArgsConstructor
     private static final class Body implements Flow.Subscriber<List<ByteBuffer>>, AutoCloseable {
 
         /** Without data, this is the end of the content or, with an error, a failure. */
@@ -198,10 +197,6 @@ final class Downloader {
         private final Duration stallTimeout;
         private Flow.Subscription subscription;
         private boolean closed;
-
-        Body(Duration stallTimeout) {
-            this.stallTimeout = stallTimeout;
-        }
 
         /** Returns the next part of the content, or null at the end. */
         byte[] next() throws IOException, InterruptedException, UserException {

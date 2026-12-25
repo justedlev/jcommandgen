@@ -55,8 +55,9 @@ public final class ForgeFiles {
             versionDirectory(directory, name);
         } else if (OTHER_JAR.matcher(name).matches()) {
             for (String script : RUN_SCRIPTS) {
-                if (Files.isRegularFile(directory.resolve(script)) && findVersion(directory.resolve(script)).isPresent()) {
-                    return directory.resolve(script);
+                Path file = directory.resolve(script);
+                if (Files.isRegularFile(file) && findVersion(file).isPresent()) {
+                    return file;
                 }
             }
         }
