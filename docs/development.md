@@ -132,6 +132,9 @@ damage it.
 rest of the application only sees absolute paths. To try it from source, add
 `-Dspawnkeeper.portable=/tmp/spawnkeeper-portable` to the `java` command.
 
+**Opening folders.** `FolderOpener` starts the file manager: `explorer.exe` on Windows, and `xdg-open` or `gio` on
+Linux. Use `UiContext.openDocument` only for web links, because on Windows JavaFX opens every address in the browser.
+
 **Shortcuts.** Menu items in `main.fxml` have an `id` and, if needed, a default `accelerator`. `Shortcuts` applies the
 user's changes, which are saved in `settings.json` by item `id`, so do not rename one. Each `id` needs a description:
 `shortcut.<id>` in the text files.
