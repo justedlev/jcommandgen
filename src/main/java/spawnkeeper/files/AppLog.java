@@ -1,5 +1,8 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
@@ -21,31 +24,27 @@ import java.util.logging.Logger;
  *
  * <p>Never pass passwords, console commands, or server output to it, because such reports are public.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AppLog {
 
     /** The newest messages are in the file with the number 0. */
     private static final String FILE = "spawnkeeper.%g.log";
-    private static final int MAX_FILE_SIZE = 1024 * 1024;
-    private static final int FILES = 2;
     /** Not the root logger, so that messages of the libraries stay out of the file. */
     private static final Logger LOGGER = Logger.getLogger("spawnkeeper");
 
-    private AppLog() {
-    }
-
     /** Starts to write to files in the given directory and to log uncaught exceptions. */
-    public static void start(Path directory) {
-        start(directory, MAX_FILE_SIZE);
+    public static void start(Path directory, Configuration configuration) {
+        start(directory, configuration.logFileSize(), configuration.logFiles());
     }
 
-    static void start(Path directory, int maxFileSize) {
+    static void start(Path directory, int maxFileSize, int files) {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) ->
                 LOGGER.log(Level.SEVERE, "Uncaught exception in thread " + thread.getName(), error));
         try {
             Files.createDirectories(directory);
             // A percent sign has a special meaning in the pattern.
             String pattern = directory.toString().replace("%", "%%") + "/" + FILE;
-            FileHandler handler = new FileHandler(pattern, maxFileSize, FILES, true);
+            FileHandler handler = new FileHandler(pattern, maxFileSize, files, true);
             handler.setEncoding(StandardCharsets.UTF_8.name());
             handler.setFormatter(new LineFormatter());
             LOGGER.addHandler(handler);
@@ -67,6 +66,10 @@ public final class AppLog {
         } else {
             LOGGER.log(Level.SEVERE, "Unexpected error", error);
         }
+    }
+
+    public static void warn(String message) {
+        LOGGER.warning(message);
     }
 
     private static final class LineFormatter extends Formatter {

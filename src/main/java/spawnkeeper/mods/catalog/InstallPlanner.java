@@ -12,6 +12,7 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /** Adds the required dependencies to the chosen mods, and refuses combinations that cannot work. */
@@ -54,11 +55,10 @@ final class InstallPlanner {
         while (!open.isEmpty()) {
             ModVersion version = open.remove();
             for (Dependency dependency : version.dependencies(Dependency.Type.REQUIRED)) {
-                ModVersion added = resolve(version, dependency);
-                if (added != null) {
+                resolve(version, dependency).ifPresent(added -> {
                     planned.put(added.projectId(), added);
                     open.add(added);
-                }
+                });
             }
         }
         checkIncompatible();
@@ -71,30 +71,30 @@ final class InstallPlanner {
         return new InstallPlan(target, List.copyOf(changes), lookup.notices());
     }
 
-    /** Returns the version to add for a dependency, or null if nothing has to be added. */
-    private ModVersion resolve(ModVersion parent, Dependency dependency)
+    /** Returns the version to add for a dependency, or nothing if none has to be added. */
+    private Optional<ModVersion> resolve(ModVersion parent, Dependency dependency)
             throws IOException, InterruptedException, UserException {
-        String project = lookup.project(dependency);
-        if (project == null) {
+        Optional<String> known = lookup.project(dependency);
+        if (known.isEmpty()) {
             lookup.notice("catalog.notice.external", lookup.title(parent.projectId()));
-            return null;
+            return Optional.empty();
         }
+        String project = known.get();
         // Authors often name just the version that was current then, so any installed one that fits is kept.
         if (isPresent(project)) {
-            return null;
+            return Optional.empty();
         }
         List<ModVersion> candidates = lookup.candidates(project, dependency);
         if (candidates.isEmpty()) {
             throw new UserException("error.catalog.dependency", lookup.title(parent.projectId()), lookup.title(project),
                     target.gameVersion());
         }
-        for (ModVersion candidate : candidates) {
-            if (candidate.side().worksOnServer()) {
-                return candidate;
-            }
+        Optional<ModVersion> added = candidates.stream()
+                .filter(candidate -> candidate.side().worksOnServer()).findFirst();
+        if (added.isEmpty()) {
+            lookup.notice("catalog.notice.client-only", lookup.title(parent.projectId()), lookup.title(project));
         }
-        lookup.notice("catalog.notice.client-only", lookup.title(parent.projectId()), lookup.title(project));
-        return null;
+        return added;
     }
 
     private boolean isPresent(String project) {

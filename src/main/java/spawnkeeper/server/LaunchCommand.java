@@ -1,5 +1,7 @@
 package spawnkeeper.server;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 import spawnkeeper.files.ForgeFiles;
 import spawnkeeper.model.Arguments;
@@ -10,11 +12,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class LaunchCommand {
-
-    private LaunchCommand() {
-    }
 
     /** Builds the command as separate arguments, so no shell quoting is involved. */
     public static List<String> of(ServerProfile profile) throws UserException, IOException {
@@ -26,10 +27,9 @@ public final class LaunchCommand {
         boolean forge = ForgeFiles.isRunScript(profile.jarName());
         List<String> command = new ArrayList<>();
         command.add(profile.javaPath().isEmpty() ? defaultJava() : profile.javaPath());
-        String userArguments = forge ? ForgeFiles.userArgumentFile(profile.directoryPath()) : null;
-        if (userArguments != null) {
+        if (forge) {
             // Comes first, so that the memory and other settings of this application win.
-            command.add("@" + userArguments);
+            ForgeFiles.userArgumentFile(profile.directoryPath()).ifPresent(file -> command.add("@" + file));
         }
         command.add("-Xms" + profile.minRamMb() + "M");
         command.add("-Xmx" + profile.maxRamMb() + "M");
@@ -61,13 +61,9 @@ public final class LaunchCommand {
 
     /** The Java running this application, or the one on the PATH when the runtime has no launcher. */
     public static String defaultJava() {
-        for (String executable : List.of("java", "java.exe")) {
-            Path path = Path.of(System.getProperty("java.home"), "bin", executable);
-            if (Files.isRegularFile(path)) {
-                return path.toString();
-            }
-        }
-        return "java";
+        return Stream.of("java", "java.exe")
+                .map(executable -> Path.of(System.getProperty("java.home"), "bin", executable))
+                .filter(Files::isRegularFile).findFirst().map(Path::toString).orElse("java");
     }
 
 }

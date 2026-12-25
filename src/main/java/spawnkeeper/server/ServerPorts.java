@@ -1,5 +1,7 @@
 package spawnkeeper.server;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.files.PropertiesFile;
 
 import java.io.IOException;
@@ -10,10 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /** Keeps servers that run at the same time on different ports. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ServerPorts {
-
-    private ServerPorts() {
-    }
 
     /** The running server that already uses a port. */
     public record Conflict(Server server, int port) {

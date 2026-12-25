@@ -1,6 +1,7 @@
 package spawnkeeper;
 
 import io.github.palexdev.materialfx.controls.MFXButton;
+import io.vavr.control.Try;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -18,9 +19,9 @@ import spawnkeeper.files.AppLog;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.mods.catalog.ModCatalog;
 import spawnkeeper.mods.catalog.ServerMods;
-import spawnkeeper.server.ServerManager;
 import spawnkeeper.server.BackupScheduler;
 import spawnkeeper.server.Server;
+import spawnkeeper.server.ServerManager;
 import spawnkeeper.ui.Background;
 import spawnkeeper.ui.Dialogs;
 import spawnkeeper.ui.MainController;
@@ -37,10 +38,13 @@ import java.util.Objects;
 public class SpawnkeeperApplication extends Application {
 
     private final AppStorage storage = AppStorage.create();
-    private final VersionCatalog catalog = new VersionCatalog();
-    private final ServerMods mods = new ServerMods(new ModCatalog());
+    /** Mistakes in the file have already been logged at the start of the program. */
+    private final Configuration configuration = Configuration.load(storage.configurationFile()).configuration();
+    private final VersionCatalog catalog = new VersionCatalog(configuration);
+    private final ServerMods mods = new ServerMods(new ModCatalog(configuration));
     private final Background background = new Background();
-    private final BackupScheduler scheduler = new BackupScheduler(Clock.systemDefaultZone());
+    private final BackupScheduler scheduler = new BackupScheduler(Clock.systemDefaultZone(),
+            configuration.backupRetryDelay());
     private ServerManager manager;
     private MainController controller;
     private ReleaseNotice releaseNotice;
@@ -54,7 +58,7 @@ public class SpawnkeeperApplication extends Application {
             storage.checkWritable();
             storage.lock();
             settings = storage.loadSettings();
-            manager = new ServerManager(storage);
+            manager = new ServerManager(storage, configuration);
         } catch (IOException e) {
             AppLog.error(e);
             // Continuing with an empty list would overwrite the saved servers.
@@ -73,7 +77,7 @@ public class SpawnkeeperApplication extends Application {
             Font.loadFont(MFXButton.class.getResourceAsStream(
                     "/io/github/palexdev/materialfx/fonts/OpenSans/OpenSans-" + style + ".ttf"), 13);
         }
-        releaseNotice = new ReleaseNotice(new ReleaseCheck(), background, settings.checkReleases(),
+        releaseNotice = new ReleaseNotice(new ReleaseCheck(configuration), background, settings.checkReleases(),
                 enabled -> saveOrShowError(settings.withCheckReleases(enabled)));
         TitleBars.extend(stage);
         // Still shown in the task bar.
@@ -105,11 +109,7 @@ public class SpawnkeeperApplication extends Application {
 
     /** The language for errors that appear before the settings are loaded. */
     private String savedLanguage() {
-        try {
-            return storage.loadSettings().language();
-        } catch (IOException e) {
-            return "en";
-        }
+        return Try.of(() -> storage.loadSettings().language()).recover(IOException.class, e -> "en").get();
     }
 
     private void show(String language) throws IOException {
@@ -117,9 +117,9 @@ public class SpawnkeeperApplication extends Application {
             controller.dispose();
         }
         Texts texts = new Texts(language);
-        UiContext context = new UiContext(manager, storage.serversDirectory(), catalog, mods, background, texts,
-                new Dialogs(stage, texts), uri -> getHostServices().showDocument(uri), this::changeLanguage,
-                settings.shortcuts(),
+        UiContext context = new UiContext(configuration, manager, storage.serversDirectory(), catalog, mods,
+                background, texts, new Dialogs(stage, texts),
+                uri -> getHostServices().showDocument(uri), this::changeLanguage, settings.shortcuts(),
                 shortcuts -> saveOrShowError(settings.withShortcuts(shortcuts)), releaseNotice);
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/main.fxml"), texts.bundle());
         loader.setControllerFactory(type -> create(type, context));
@@ -171,7 +171,10 @@ public class SpawnkeeperApplication extends Application {
     }
 
     public static void main(String[] args) {
-        AppLog.start(AppStorage.create().logDirectory());
+        AppStorage storage = AppStorage.create();
+        Configuration.Loaded loaded = Configuration.load(storage.configurationFile());
+        AppLog.start(storage.logDirectory(), loaded.configuration());
+        loaded.problems().forEach(AppLog::warn);
         launch(args);
     }
 

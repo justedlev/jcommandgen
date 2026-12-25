@@ -1,19 +1,26 @@
 package spawnkeeper.ui;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Third-party software in the application. Maven writes the libraries and their versions to a file during the build;
  * the licenses are listed here and in {@code NOTICE}.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ThirdParty {
 
     private static final String LIST = "/third-party.txt";
@@ -38,7 +45,10 @@ final class ThirdParty {
             "com.github.oshi", new Component("OSHI", MIT, "https://github.com/oshi/oshi", null, List.of()),
             "net.java.dev.jna", new Component("Java Native Access (JNA)", APACHE,
                     "https://github.com/java-native-access/jna", null, List.of()),
-            "org.slf4j", new Component("SLF4J", MIT, "https://www.slf4j.org/", null, List.of()));
+            "org.slf4j", new Component("SLF4J", MIT, "https://www.slf4j.org/", null, List.of()),
+            "io.vavr", new Component("Vavr", APACHE, "https://github.com/vavr-io/vavr", null, List.of()),
+            "org.jspecify", new Component("JSpecify", APACHE, "https://github.com/jspecify/jspecify", null,
+                    List.of()));
 
     private static final List<Component> OTHER = List.of(
             new Component("Font Awesome Free", FONT, "https://fontawesome.com/",
@@ -59,9 +69,6 @@ final class ThirdParty {
     record Component(String name, String license, String url, String noteKey, List<String> libraries) {
     }
 
-    private ThirdParty() {
-    }
-
     static List<Component> components() {
         List<Component> components = new ArrayList<>();
         try (InputStream input = ThirdParty.class.getResourceAsStream(LIST)) {
@@ -77,21 +84,16 @@ final class ThirdParty {
     }
 
     static List<Component> parse(String list) {
-        Map<String, List<String>> groups = new TreeMap<>();
-        list.lines().map(LIBRARY::matcher).filter(Matcher::matches).forEach(line -> {
-            List<String> libraries = groups.computeIfAbsent(line.group(1), group -> new ArrayList<>());
-            String library = line.group(2) + " " + line.group(3);
-            // JavaFX has a second file for the operating system.
-            if (!libraries.contains(library)) {
-                libraries.add(library);
-            }
-        });
-        List<Component> components = new ArrayList<>();
-        groups.forEach((group, libraries) -> {
-            Component known = LIBRARIES.getOrDefault(group, new Component(group, "", "", null, List.of()));
-            components.add(new Component(known.name(), known.license(), known.url(), known.noteKey(), libraries));
-        });
-        return components;
+        // As sets, because JavaFX has a second file for the operating system.
+        Map<String, Set<String>> groups = list.lines().map(LIBRARY::matcher).filter(Matcher::matches)
+                .collect(Collectors.groupingBy(line -> line.group(1), TreeMap::new, Collectors.mapping(
+                        line -> line.group(2) + " " + line.group(3), Collectors.toCollection(LinkedHashSet::new))));
+        return groups.entrySet().stream().map(group -> component(group.getKey(), group.getValue())).toList();
+    }
+
+    private static Component component(String group, Set<String> libraries) {
+        Component known = LIBRARIES.getOrDefault(group, new Component(group, "", "", null, List.of()));
+        return new Component(known.name(), known.license(), known.url(), known.noteKey(), List.copyOf(libraries));
     }
 
 }

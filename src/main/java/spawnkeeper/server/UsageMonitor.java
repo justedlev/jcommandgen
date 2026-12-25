@@ -1,20 +1,23 @@
 package spawnkeeper.server;
 
+import java.time.Duration;
 import java.util.Objects;
 
 /**
- * Measures one server about once a second on its own thread, because the operating system can take a while to answer.
+ * Measures one server regularly on its own thread, because the operating system can take a while to answer.
  * All methods are thread-safe and return immediately.
  */
 public final class UsageMonitor implements AutoCloseable {
 
-    private static final long INTERVAL_MILLIS = 1000;
+    private final Duration interval;
 
     private ProcessHandle watched;
     private ResourceUsage latest = ResourceUsage.UNKNOWN;
     private boolean closed;
 
-    public UsageMonitor() {
+    /** @param interval time between two measurements */
+    public UsageMonitor(Duration interval) {
+        this.interval = interval;
         Thread thread = new Thread(this::run, "resource-usage");
         thread.setDaemon(true);
         thread.start();
@@ -77,7 +80,7 @@ public final class UsageMonitor implements AutoCloseable {
 
     /** Waits until the next measurement is due. A newly selected server is due at once. Returns null when closed. */
     private synchronized ProcessHandle awaitNext(ProcessHandle measured) throws InterruptedException {
-        long due = System.nanoTime() + INTERVAL_MILLIS * 1_000_000;
+        long due = System.nanoTime() + interval.toNanos();
         while (!closed) {
             if (watched == null) {
                 wait();

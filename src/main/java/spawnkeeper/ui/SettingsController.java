@@ -129,15 +129,13 @@ public class SettingsController {
     void chooseJar() {
         FileChooser chooser = new FileChooser();
         chooser.setInitialDirectory(existingDirectory());
-        File file = ServerFileChooser.choose(context, chooser);
-        if (file == null) {
-            return;
-        }
-        if (file.toPath().toAbsolutePath().getParent().equals(server.profile().directoryPath())) {
-            jar.setText(file.getName());
-        } else {
-            context.dialogs().error(new UserException("error.jar.other-folder"));
-        }
+        ServerFileChooser.choose(context, chooser).ifPresent(file -> {
+            if (file.toPath().toAbsolutePath().getParent().equals(server.profile().directoryPath())) {
+                jar.setText(file.getName());
+            } else {
+                context.dialogs().error(new UserException("error.jar.other-folder"));
+            }
+        });
     }
 
     @FXML

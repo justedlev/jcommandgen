@@ -1,31 +1,33 @@
 package spawnkeeper.mods.local;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Optional;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /** Reads small files from archives that may be damaged or made to exhaust the memory. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class Archives {
 
     /** Much larger than any real metadata file. */
     static final int MAX_FILE_SIZE = 1024 * 1024;
 
-    private Archives() {
-    }
-
-    /** Returns the content, or null if the archive has no such file. */
-    static byte[] read(ZipFile archive, String name) throws IOException {
+    /** Returns the content, or nothing if the archive has no such file. */
+    static Optional<byte[]> read(ZipFile archive, String name) throws IOException {
         ZipEntry entry = archive.getEntry(name);
         if (entry == null || entry.isDirectory()) {
-            return null;
+            return Optional.empty();
         }
         try (InputStream input = archive.getInputStream(entry)) {
-            return read(input);
+            return Optional.of(read(input));
         }
     }
 
@@ -41,10 +43,9 @@ final class Archives {
     /** Returns an empty string if there is no usable manifest, or no such attribute. */
     static String manifestValue(ZipFile archive, Attributes.Name name) throws IOException {
         try {
-            byte[] content = read(archive, "META-INF/MANIFEST.MF");
-            String value = content == null ? null
-                    : new Manifest(new ByteArrayInputStream(content)).getMainAttributes().getValue(name);
-            return value == null ? "" : value.trim();
+            Optional<byte[]> content = read(archive, "META-INF/MANIFEST.MF");
+            Manifest manifest = new Manifest(new ByteArrayInputStream(content.orElse(new byte[0])));
+            return Optional.ofNullable(manifest.getMainAttributes().getValue(name)).map(String::trim).orElse("");
         } catch (TooLargeException | IllegalArgumentException e) {
             return "";
         }

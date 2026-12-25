@@ -1,10 +1,12 @@
 package spawnkeeper.server;
 
+import io.vavr.control.Try;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.files.ServerFiles;
-import spawnkeeper.model.ServerProfile;
 import spawnkeeper.model.BackupSchedule;
+import spawnkeeper.model.ServerProfile;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -15,13 +17,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class ServerManager {
 
     private final AppStorage storage;
+    private final Configuration configuration;
     private final List<Server> servers = new CopyOnWriteArrayList<>();
 
-    public ServerManager(AppStorage storage) throws IOException {
+    public ServerManager(AppStorage storage, Configuration configuration) throws IOException {
         this.storage = storage;
+        this.configuration = configuration;
         var schedules = storage.loadBackupSchedules();
         for (ServerProfile profile : storage.loadServers()) {
-            Server server = new Server(profile);
+            Server server = new Server(profile, configuration);
             BackupSchedule schedule = schedules.get(profile.id());
             server.automaticBackups().setSchedule(schedule == null ? BackupSchedule.OFF : schedule);
             servers.add(server);
@@ -40,7 +44,7 @@ public final class ServerManager {
                 throw new UserException("error.server.duplicate", server.profile().name());
             }
         }
-        Server server = new Server(profile);
+        Server server = new Server(profile, configuration);
         servers.add(server);
         try {
             save();
@@ -147,11 +151,7 @@ public final class ServerManager {
 
     /** The path without symbolic links, so different paths of the same folder are equal. */
     private static Path realPath(Path path) {
-        try {
-            return path.toRealPath();
-        } catch (IOException e) {
-            return path.toAbsolutePath().normalize();
-        }
+        return Try.of(path::toRealPath).recover(IOException.class, e -> path.toAbsolutePath().normalize()).get();
     }
 
     public boolean hasActiveServers() {

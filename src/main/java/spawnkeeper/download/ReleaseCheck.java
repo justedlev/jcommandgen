@@ -1,7 +1,9 @@
 package spawnkeeper.download;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import spawnkeeper.Configuration;
 
 import java.io.IOException;
 import java.net.URI;
@@ -19,26 +21,19 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Asks GitHub whether a newer version of Spawnkeeper was released. It never downloads one. */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ReleaseCheck {
 
-    // Not "releases/latest": it leaves out prereleases, and all beta versions are marked as prereleases.
-    private static final URI RELEASES =
-            URI.create("https://api.github.com/repos/justedlev/spawnkeeper/releases?per_page=20");
-    private static final Duration TIME_LIMIT = Duration.ofSeconds(15);
     private static final Pattern VERSION = Pattern.compile("(\\d{1,9})\\.(\\d{1,9})\\.(\\d{1,9})");
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
+    /** Not "releases/latest": it leaves out prereleases, and all beta versions are marked as prereleases. */
     private final URI releases;
     private final Duration timeLimit;
 
-    public ReleaseCheck() {
-        this(RELEASES, TIME_LIMIT);
-    }
-
-    ReleaseCheck(URI releases, Duration timeLimit) {
-        this.releases = releases;
-        this.timeLimit = timeLimit;
+    public ReleaseCheck(Configuration configuration) {
+        this(configuration.releases(), configuration.releaseCheckTimeout());
     }
 
     /** Whether this is the version of a release, and not of a development build, whose version is null. */
@@ -51,16 +46,15 @@ public final class ReleaseCheck {
         if (!isRelease(current)) {
             return Optional.empty();
         }
-        String newest = current;
-        for (JsonNode release : MAPPER.readTree(get())) {
-            String tag = release.path("tag_name").asText();
-            String version = tag.startsWith("v") ? tag.substring(1) : "";
-            if (!release.path("draft").asBoolean() && isRelease(version)
-                    && Arrays.compare(numbers(version), numbers(newest)) > 0) {
-                newest = version;
-            }
-        }
-        return newest.equals(current) ? Optional.empty() : Optional.of(newest);
+        return MAPPER.readTree(get()).valueStream().filter(release -> !release.path("draft").asBoolean())
+                .map(release -> release.path("tag_name").asText())
+                .filter(tag -> tag.startsWith("v")).map(tag -> tag.substring(1)).filter(ReleaseCheck::isRelease)
+                .filter(version -> isNewer(version, current))
+                .reduce((newest, version) -> isNewer(version, newest) ? version : newest);
+    }
+
+    private static boolean isNewer(String version, String other) {
+        return Arrays.compare(numbers(version), numbers(other)) > 0;
     }
 
     private byte[] get() throws IOException, InterruptedException {

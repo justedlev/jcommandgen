@@ -1,6 +1,6 @@
 package spawnkeeper.download;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 
 import java.io.ByteArrayInputStream;
@@ -9,7 +9,6 @@ import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
@@ -25,15 +24,13 @@ import java.util.zip.ZipException;
  */
 public final class FabricCatalog implements ServerSource {
 
-    private static final URI SERVICE = URI.create("https://meta.fabricmc.net/");
-
     private final URI service;
     private final VersionCatalog minecraft;
     private final Downloader downloader;
 
     /** @param minecraft tells which Java version the Minecraft server needs, because Fabric does not */
-    public FabricCatalog(VersionCatalog minecraft) {
-        this(SERVICE, minecraft, Downloader.STALL_TIMEOUT);
+    public FabricCatalog(Configuration configuration, VersionCatalog minecraft) {
+        this(configuration.fabric(), minecraft, configuration.stallTimeout());
     }
 
     FabricCatalog(URI service, VersionCatalog minecraft, Duration stallTimeout) {
@@ -47,22 +44,18 @@ public final class FabricCatalog implements ServerSource {
     public List<Version> versions() throws IOException, InterruptedException, UserException {
         String loader = newestStable("loader");
         String launcher = newestStable("installer");
-        List<Version> versions = new ArrayList<>();
-        for (JsonNode node : downloader.json(service.resolve("v2/versions/game"))) {
+        return downloader.json(service.resolve("v2/versions/game")).valueStream().map(node -> {
             String id = node.path("version").asText();
-            versions.add(new Version(id, node.path("stable").asBoolean(), service.resolve("v2/versions/loader/"
-                    + Downloader.encode(id) + "/" + loader + "/" + launcher + "/server/jar")));
-        }
-        return versions;
+            return new Version(id, node.path("stable").asBoolean(), service.resolve("v2/versions/loader/"
+                    + Downloader.encode(id) + "/" + loader + "/" + launcher + "/server/jar"));
+        }).toList();
     }
 
     private String newestStable(String component) throws IOException, InterruptedException, UserException {
-        for (JsonNode node : downloader.json(service.resolve("v2/versions/" + component))) {
-            if (node.path("stable").asBoolean()) {
-                return Downloader.encode(node.path("version").asText());
-            }
-        }
-        throw new IOException("Fabric: no stable " + component);
+        return downloader.json(service.resolve("v2/versions/" + component)).valueStream()
+                .filter(node -> node.path("stable").asBoolean()).findFirst()
+                .map(node -> Downloader.encode(node.path("version").asText()))
+                .orElseThrow(() -> new IOException("Fabric: no stable " + component));
     }
 
     @Override

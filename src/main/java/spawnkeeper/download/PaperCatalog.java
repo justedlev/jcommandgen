@@ -2,14 +2,15 @@ package spawnkeeper.download;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.DoubleConsumer;
 
 /**
@@ -17,8 +18,6 @@ import java.util.function.DoubleConsumer;
  * service</a>.
  */
 public final class PaperCatalog implements ServerSource {
-
-    private static final URI SERVICE = URI.create("https://fill.papermc.io/");
 
     // The other interface of the service does not list which versions have stable builds, so it would take a request
     // for each version. Paper has about 70 versions, and the service returns up to 100 at once.
@@ -43,8 +42,8 @@ public final class PaperCatalog implements ServerSource {
     private final URI service;
     private final Downloader downloader;
 
-    public PaperCatalog() {
-        this(SERVICE, Downloader.STALL_TIMEOUT);
+    public PaperCatalog(Configuration configuration) {
+        this(configuration.paper(), configuration.stallTimeout());
     }
 
     PaperCatalog(URI service, Duration stallTimeout) {
@@ -62,17 +61,19 @@ public final class PaperCatalog implements ServerSource {
             // The service reports a rejected query as a successful request.
             throw new IOException("Paper: " + answer.at("/errors/0/message").asText("unknown answer"));
         }
-        List<Version> versions = new ArrayList<>();
-        for (JsonNode node : nodes) {
-            JsonNode stable = node.at("/stable/nodes/0/number");
-            JsonNode build = stable.isMissingNode() ? node.at("/latest/nodes/0/number") : stable;
-            if (!build.isMissingNode()) {
-                String id = node.path("key").asText();
-                versions.add(new Version(id, !stable.isMissingNode(), service.resolve(
-                        "v3/projects/paper/versions/" + Downloader.encode(id) + "/builds/" + build.asInt())));
-            }
+        return nodes.valueStream().map(this::version).flatMap(Optional::stream).toList();
+    }
+
+    /** Returns nothing for a version without builds. */
+    private Optional<Version> version(JsonNode node) {
+        JsonNode stable = node.at("/stable/nodes/0/number");
+        JsonNode build = stable.isMissingNode() ? node.at("/latest/nodes/0/number") : stable;
+        if (build.isMissingNode()) {
+            return Optional.empty();
         }
-        return versions;
+        String id = node.path("key").asText();
+        return Optional.of(new Version(id, !stable.isMissingNode(), service.resolve(
+                "v3/projects/paper/versions/" + Downloader.encode(id) + "/builds/" + build.asInt())));
     }
 
     @Override

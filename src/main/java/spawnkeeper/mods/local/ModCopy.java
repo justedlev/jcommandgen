@@ -1,5 +1,7 @@
 package spawnkeeper.mods.local;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 import spawnkeeper.server.Server;
 
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Copies mods from a client to a server: all of them, or none if something fails. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ModCopy {
 
     /** Mod loaders only read files that end with .jar, so an unfinished copy is never loaded. */
@@ -27,9 +30,6 @@ public final class ModCopy {
      * @param skipped mods that were added to the server since the scan, or whose file name is in use there
      */
     public record Result(List<ModFile> copied, List<ModFile> skipped) {
-    }
-
-    private ModCopy() {
     }
 
     public static Result copy(Server server, List<ModFile> mods) throws Exception {

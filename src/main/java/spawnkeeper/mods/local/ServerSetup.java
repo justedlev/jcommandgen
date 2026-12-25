@@ -1,6 +1,9 @@
 package spawnkeeper.mods.local;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.vavr.control.Try;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.files.ForgeFiles;
 import spawnkeeper.model.ServerProfile;
 
@@ -10,14 +13,15 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.jar.Attributes;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import java.util.zip.ZipFile;
 
 /** Reads which game and mod loader a server runs. What is not certain stays unknown. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ServerSetup {
 
     private static final Pattern FORGE_JAR = Pattern.compile("forge-(\\d[\\w.]*)-\\d[\\w.-]*\\.jar");
@@ -34,9 +38,6 @@ public final class ServerSetup {
     private static final Pattern NEOFORGE_VERSION = Pattern.compile(
             "(?:(?<old>2[01]\\.\\d+)|(?<full>(?:2[6-9]|[3-9]\\d)\\.\\d+\\.\\d+))\\.\\d+(?:-beta)?");
 
-    private ServerSetup() {
-    }
-
     public static GameSetup detect(ServerProfile profile) {
         GameSetup setup = fromJar(profile);
         // An official server in a folder with files of Forge still ignores mods.
@@ -46,15 +47,13 @@ public final class ServerSetup {
 
     /** After an update, only the run script tells which of the versions in the libraries is installed. */
     private static GameSetup fromRunScript(ServerProfile profile) {
-        String installed;
-        try {
-            installed = ForgeFiles.installedVersion(profile.directoryPath(), profile.jarName());
-        } catch (IOException e) {
-            return GameSetup.UNKNOWN;
-        }
-        if (installed == null) {
-            return GameSetup.UNKNOWN;
-        }
+        Optional<String> installed = Try.of(
+                        () -> ForgeFiles.installedVersion(profile.directoryPath(), profile.jarName()))
+                .recover(IOException.class, e -> Optional.empty()).get();
+        return installed.map(ServerSetup::fromInstalledVersion).orElse(GameSetup.UNKNOWN);
+    }
+
+    private static GameSetup fromInstalledVersion(String installed) {
         String version = installed.substring(installed.lastIndexOf('/') + 1);
         return installed.contains("/neoforge/")
                 ? new GameSetup(Loader.NEOFORGE, neoForgeGameVersion(version)) : forge(version);
@@ -82,9 +81,9 @@ public final class ServerSetup {
             return new GameSetup(Loader.FORGE, forge.group(1));
         }
         try (ZipFile jar = new ZipFile(profile.jarPath().toFile())) {
-            byte[] install = Archives.read(jar, "install.properties");
-            if (install != null) {
-                Properties properties = load(install);
+            Optional<byte[]> install = Archives.read(jar, "install.properties");
+            if (install.isPresent()) {
+                Properties properties = load(install.get());
                 if (properties.containsKey("fabric-loader-version")) {
                     return new GameSetup(Loader.FABRIC, properties.getProperty("game-version", "").trim());
                 }
@@ -120,8 +119,8 @@ public final class ServerSetup {
 
     /** Servers from Minecraft 1.14 on contain their version. */
     private static String gameVersion(ZipFile jar) throws IOException {
-        byte[] version = Archives.read(jar, "version.json");
-        return version == null ? "" : new ObjectMapper().readTree(version).path("id").asText();
+        Optional<byte[]> version = Archives.read(jar, "version.json");
+        return version.isEmpty() ? "" : new ObjectMapper().readTree(version.get()).path("id").asText();
     }
 
     private static Properties load(byte[] content) throws IOException {
@@ -151,11 +150,9 @@ public final class ServerSetup {
         if (!Files.isDirectory(directory)) {
             return List.of();
         }
-        try (Stream<Path> files = Files.list(directory)) {
-            return files.filter(Files::isDirectory).map(file -> file.getFileName().toString()).toList();
-        } catch (IOException e) {
-            return List.of();
-        }
+        return Try.withResources(() -> Files.list(directory))
+                .of(files -> files.filter(Files::isDirectory).map(file -> file.getFileName().toString()).toList())
+                .recover(IOException.class, e -> List.of()).get();
     }
 
 }

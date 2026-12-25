@@ -23,6 +23,7 @@ import javafx.stage.DirectoryChooser;
 import spawnkeeper.mods.catalog.ClientSync;
 import spawnkeeper.mods.catalog.InstallPlan;
 import spawnkeeper.mods.catalog.InstalledMod;
+import spawnkeeper.mods.catalog.ModVersion;
 import spawnkeeper.mods.catalog.ServerMods;
 import spawnkeeper.mods.catalog.ServerMods.Overview;
 import spawnkeeper.mods.local.ClientFolder;
@@ -31,6 +32,7 @@ import spawnkeeper.server.Server;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
 import java.util.function.BiConsumer;
@@ -167,7 +169,7 @@ public class ModsController {
 
     @FXML
     void updateAll() {
-        update(overview.mods().stream().filter(mod -> overview.update(mod) != null).toList());
+        update(overview.mods().stream().filter(mod -> overview.update(mod).isPresent()).toList());
     }
 
     private void update(List<InstalledMod> selected) {
@@ -234,8 +236,9 @@ public class ModsController {
                     pane.emptyProperty())) {
                 List<ClientSync.Item> chosen = pane.chosen();
                 change("catalog.sync.running", () -> service.apply(target, plan, chosen, this::showProgress),
-                        kept -> context.dialogs().info(kept == null ? texts.get("catalog.sync.done", chosen.size())
-                                : texts.get("catalog.sync.done.replaced", chosen.size(), kept)));
+                        kept -> context.dialogs().info(
+                                kept.map(moved -> texts.get("catalog.sync.done.replaced", chosen.size(), moved))
+                                        .orElseGet(() -> texts.get("catalog.sync.done", chosen.size()))));
             }
         }, context.dialogs()::error);
     }
@@ -392,14 +395,15 @@ public class ModsController {
             if (empty) {
                 return;
             }
-            var newer = overview == null ? null : overview.update(mod);
+            Optional<ModVersion> newer = Optional.ofNullable(overview).flatMap(shown -> shown.update(mod));
             boolean blocked = modList.getProperties().containsKey("blocked");
             title.setText(mod.title());
             details.setText(!mod.isKnown() ? texts.get("catalog.unknown", mod.entry().fileName())
-                    : newer != null ? texts.get("catalog.update.available", mod.version().number(), newer.number())
+                    : newer.isPresent() ? texts.get("catalog.update.available", mod.version().number(),
+                    newer.get().number())
                     : mod.version().number() + "  \u00b7  " + texts.get("catalog.client." + mod.version().side().clientNeed()));
-            update.setVisible(newer != null);
-            update.setManaged(newer != null);
+            update.setVisible(newer.isPresent());
+            update.setManaged(newer.isPresent());
             update.setDisable(blocked);
             page.setVisible(mod.isKnown());
             page.setManaged(mod.isKnown());

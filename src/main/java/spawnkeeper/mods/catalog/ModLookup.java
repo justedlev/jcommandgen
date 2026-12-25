@@ -1,5 +1,6 @@
 package spawnkeeper.mods.catalog;
 
+import lombok.RequiredArgsConstructor;
 import spawnkeeper.UserException;
 import spawnkeeper.mods.catalog.InstallPlan.Notice;
 import spawnkeeper.mods.catalog.ModVersion.Dependency;
@@ -10,10 +11,12 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /** Finds the mods that other mods need, and collects what the user should know about them. */
+@RequiredArgsConstructor
 final class ModLookup {
 
     private final ModCatalog catalog;
@@ -22,34 +25,30 @@ final class ModLookup {
     private final Map<String, ModVersion> pinned = new HashMap<>();
     private final List<Notice> notices = new ArrayList<>();
 
-    ModLookup(ModCatalog catalog, ModTarget target) {
-        this.catalog = catalog;
-        this.target = target;
-    }
-
-    /** Returns the project a dependency belongs to, or null if it is not in the catalog. */
-    String project(Dependency dependency) throws IOException, InterruptedException, UserException {
+    /** Returns the project a dependency belongs to, or nothing if it is not in the catalog. */
+    Optional<String> project(Dependency dependency) throws IOException, InterruptedException, UserException {
         if (dependency.projectId() != null || dependency.versionId() == null) {
-            return dependency.projectId();
+            return Optional.ofNullable(dependency.projectId());
         }
-        ModVersion version = pinned(dependency);
-        return version == null ? null : version.projectId();
+        return pinned(dependency).map(ModVersion::projectId);
     }
 
     /** Returns the versions of the dependency that fit: the one its author chose, or else all, best first. */
     List<ModVersion> candidates(String project, Dependency dependency)
             throws IOException, InterruptedException, UserException {
-        ModVersion version = dependency.versionId() == null ? null : pinned(dependency);
-        return version != null && version.projectId().equals(project) && version.file() != null && version.fits(target)
-                ? List.of(version) : catalog.versions(project, target);
+        Optional<ModVersion> chosen = dependency.versionId() == null ? Optional.empty() : pinned(dependency)
+                .filter(version -> version.projectId().equals(project) && version.file() != null
+                        && version.fits(target));
+        return chosen.isPresent() ? List.of(chosen.get()) : catalog.versions(project, target);
     }
 
-    private ModVersion pinned(Dependency dependency) throws IOException, InterruptedException, UserException {
+    private Optional<ModVersion> pinned(Dependency dependency)
+            throws IOException, InterruptedException, UserException {
         String id = dependency.versionId();
         if (!pinned.containsKey(id)) {
             pinned.put(id, catalog.versions(List.of(id)).get(id));
         }
-        return pinned.get(id);
+        return Optional.ofNullable(pinned.get(id));
     }
 
     void know(Collection<InstalledMod> mods) {

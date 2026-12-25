@@ -1,14 +1,15 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class SafeFiles {
-
-    private SafeFiles() {
-    }
 
     /** Replaces the file in one step, so an interrupted write never leaves it half-written. */
     static void write(Path file, byte[] content) throws IOException {

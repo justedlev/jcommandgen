@@ -2,6 +2,8 @@ package spawnkeeper.download;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import spawnkeeper.UserException;
 
 import javax.net.ssl.SSLException;
@@ -31,16 +33,17 @@ import java.util.concurrent.Flow;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.DoubleConsumer;
 
-/** Requests to the services that provide servers. A request fails when no data arrives for some time. */
-final class Downloader {
-
-    static final Duration STALL_TIMEOUT = Duration.ofSeconds(30);
+/** Requests to the services that provide servers and mods. A request fails when no data arrives for some time. */
+@RequiredArgsConstructor
+public final class Downloader {
 
     /** Paper rejects requests that do not name the application and a way to contact its authors. */
-    static final String USER_AGENT = "spawnkeeper (https://github.com/justedlev/spawnkeeper)";
+    private static final String USER_AGENT = "spawnkeeper (https://github.com/justedlev/spawnkeeper)";
 
+    private static final int MAX_ANSWER = 32 * 1024 * 1024;
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final HttpClient CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
@@ -52,18 +55,39 @@ final class Downloader {
         boolean passes(Path file) throws IOException;
     }
 
-    private final Duration stallTimeout;
-
-    /** @param stallTimeout how long to wait for more data; the total time of a download is not limited */
-    Downloader(Duration stallTimeout) {
-        this.stallTimeout = stallTimeout;
+    /** Receives a file in parts. An exception stops the transfer. */
+    public interface Receiver {
+        void accept(byte[] part) throws IOException, UserException;
     }
 
-    JsonNode json(URI uri) throws IOException, InterruptedException, UserException {
+    /** The service has answered with an error. */
+    @Getter
+    public static final class StatusException extends IOException {
+
+        private final int status;
+        private final URI uri;
+
+        private StatusException(int status, URI uri) {
+            super("HTTP " + status + ": " + uri);
+            this.status = status;
+            this.uri = uri;
+        }
+
+    }
+
+    private final String userAgent;
+    /** How long to wait for more data. The total time of a download is not limited. */
+    private final Duration stallTimeout;
+
+    Downloader(Duration stallTimeout) {
+        this(USER_AGENT, stallTimeout);
+    }
+
+    public JsonNode json(URI uri) throws IOException, InterruptedException, UserException {
         return json(HttpRequest.newBuilder(uri));
     }
 
-    JsonNode post(URI uri, JsonNode content) throws IOException, InterruptedException, UserException {
+    public JsonNode post(URI uri, JsonNode content) throws IOException, InterruptedException, UserException {
         return json(HttpRequest.newBuilder(uri).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(content.toString())));
     }
@@ -117,32 +141,45 @@ final class Downloader {
 
     private void fetch(URI uri, Path target, long size, DoubleConsumer progress)
             throws IOException, InterruptedException, UserException {
-        try (Body body = open(HttpRequest.newBuilder(uri)); OutputStream output = Files.newOutputStream(target)) {
-            long received = 0;
-            byte[] chunk;
-            while ((chunk = body.next()) != null) {
-                output.write(chunk);
-                received += chunk.length;
+        AtomicLong received = new AtomicLong();
+        try (OutputStream output = Files.newOutputStream(target)) {
+            fetch(uri, part -> {
+                output.write(part);
+                long total = received.addAndGet(part.length);
                 if (size > 0) {
-                    progress.accept(Math.min(1.0, (double) received / size));
+                    progress.accept(Math.min(1.0, (double) total / size));
                 }
+            });
+        }
+    }
+
+    public void fetch(URI uri, Receiver receiver) throws IOException, InterruptedException, UserException {
+        fetch(HttpRequest.newBuilder(uri), receiver);
+    }
+
+    private void fetch(HttpRequest.Builder request, Receiver receiver)
+            throws IOException, InterruptedException, UserException {
+        try (Body body = open(request)) {
+            byte[] part;
+            while ((part = body.next()) != null) {
+                receiver.accept(part);
             }
         }
     }
 
     private JsonNode json(HttpRequest.Builder request) throws IOException, InterruptedException, UserException {
         ByteArrayOutputStream content = new ByteArrayOutputStream();
-        try (Body body = open(request)) {
-            byte[] chunk;
-            while ((chunk = body.next()) != null) {
-                content.write(chunk);
+        fetch(request, part -> {
+            if (content.size() + part.length > MAX_ANSWER) {
+                throw new IOException("The answer is too long");
             }
-        }
+            content.write(part);
+        });
         return MAPPER.readTree(content.toByteArray());
     }
 
     private Body open(HttpRequest.Builder builder) throws IOException, InterruptedException, UserException {
-        HttpRequest httpRequest = builder.header("User-Agent", USER_AGENT).build();
+        HttpRequest httpRequest = builder.header("User-Agent", userAgent).build();
         // HttpRequest.timeout is not used, because since Java 26 it limits the total time of the download.
         CompletableFuture<HttpResponse<Flow.Publisher<List<ByteBuffer>>>> request = CLIENT.sendAsync(
                 httpRequest, HttpResponse.BodyHandlers.ofPublisher());
@@ -161,7 +198,7 @@ final class Downloader {
         response.body().subscribe(body);
         if (response.statusCode() != 200) {
             body.close();
-            throw new IOException("HTTP " + response.statusCode() + ": " + httpRequest.uri());
+            throw new StatusException(response.statusCode(), httpRequest.uri());
         }
         return body;
     }
@@ -186,8 +223,9 @@ final class Downloader {
 
     /**
      * The content of a response, read by one thread. The stream of the HTTP client is not used, because it has no time
-     * limit for a single read and ignores interrupts in Java 17.
+     * limit for a single read.
      */
+    @RequiredArgsConstructor
     private static final class Body implements Flow.Subscriber<List<ByteBuffer>>, AutoCloseable {
 
         /** Without data, this is the end of the content or, with an error, a failure. */
@@ -198,10 +236,6 @@ final class Downloader {
         private final Duration stallTimeout;
         private Flow.Subscription subscription;
         private boolean closed;
-
-        Body(Duration stallTimeout) {
-            this.stallTimeout = stallTimeout;
-        }
 
         /** Returns the next part of the content, or null at the end. */
         byte[] next() throws IOException, InterruptedException, UserException {

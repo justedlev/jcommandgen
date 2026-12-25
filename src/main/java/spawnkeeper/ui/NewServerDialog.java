@@ -148,8 +148,8 @@ final class NewServerDialog extends Dialog<ServerProfile> {
     private ServerSource source() {
         return switch (type.getValue()) {
             case VANILLA -> context.catalog();
-            case PAPER -> new PaperCatalog();
-            case FABRIC -> new FabricCatalog(context.catalog());
+            case PAPER -> new PaperCatalog(context.configuration());
+            case FABRIC -> new FabricCatalog(context.configuration(), context.catalog());
         };
     }
 

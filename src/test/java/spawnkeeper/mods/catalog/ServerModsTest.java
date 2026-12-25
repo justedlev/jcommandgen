@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.mods.catalog.ServerMods.Overview;
@@ -17,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -38,7 +40,7 @@ class ServerModsTest {
         service = new ServerMods(modrinth.catalog());
         Path files = Files.createDirectory(directory.resolve("server"));
         mods = files.resolve("mods");
-        server = new ServerManager(AppStorage.inHome(directory))
+        server = new ServerManager(AppStorage.inHome(directory), Configuration.defaults())
                 .add(ServerProfile.create("Test", ModTargetTest.launcher(files, "1.21.1")));
     }
 
@@ -144,8 +146,8 @@ class ServerModsTest {
 
         Overview overview = service.load(server);
         assertNull(overview.problem());
-        assertEquals("a2", overview.update(overview.mods().get(0)).id());
-        assertNull(overview.update(overview.mods().get(1)));
+        assertEquals("a2", overview.update(overview.mods().get(0)).orElseThrow().id());
+        assertEquals(Optional.empty(), overview.update(overview.mods().get(1)));
         assertFalse(overview.mods().get(2).isKnown());
 
         InstallPlan plan = service.planUpdate(overview, overview.mods().subList(0, 1));
@@ -163,7 +165,7 @@ class ServerModsTest {
 
         ModTargetTest.launcher(directory.resolve("server"), "1.20.1");
         Overview overview = service.load(server);
-        assertEquals("a1", overview.update(overview.mods().get(0)).id());
+        assertEquals("a1", overview.update(overview.mods().get(0)).orElseThrow().id());
     }
 
     @Test

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.files.Backups;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Timeout(60)
 class BackupSchedulerTest {
 
+    private static final Duration RETRY_DELAY = Duration.ofHours(1);
     private static final BackupSchedule SCHEDULE = new BackupSchedule(6, 2);
 
     @TempDir
@@ -36,7 +38,7 @@ class BackupSchedulerTest {
     Path directory;
 
     private final TestClock clock = new TestClock();
-    private BackupScheduler scheduler = new BackupScheduler(clock);
+    private BackupScheduler scheduler = new BackupScheduler(clock, RETRY_DELAY);
     private ServerManager manager;
     private Server server;
 
@@ -71,7 +73,7 @@ class BackupSchedulerTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        manager = new ServerManager(AppStorage.inHome(home));
+        manager = new ServerManager(AppStorage.inHome(home), Configuration.defaults());
         Eula.setAccepted(directory, true);
         server = manager.add(ServerProfile.create("Test", FakeServer.createJar(directory)));
         clock.watched = server;
@@ -128,7 +130,7 @@ class BackupSchedulerTest {
         start();
         check();
         assertEquals(List.of(), backups());
-        assertFalse(new Server(server.profile()).automaticBackups().schedule().enabled());
+        assertFalse(new Server(server.profile(), Configuration.defaults()).automaticBackups().schedule().enabled());
     }
 
     @Test
@@ -169,11 +171,11 @@ class BackupSchedulerTest {
     void remembersTheLastBackupAfterTheApplicationWasClosed() throws Exception {
         start();
         check();
-        scheduler = new BackupScheduler(clock);
+        scheduler = new BackupScheduler(clock, RETRY_DELAY);
         checkAfter(Duration.ofHours(5));
         assertEquals(1, backups().size());
 
-        scheduler = new BackupScheduler(clock);
+        scheduler = new BackupScheduler(clock, RETRY_DELAY);
         checkAfter(Duration.ofDays(2));
         check();
         assertEquals(2, backups().size());
@@ -251,7 +253,7 @@ class BackupSchedulerTest {
         assertFalse(server.isBusy());
 
         // The same result means that there was no new attempt.
-        checkAfter(BackupScheduler.RETRY_DELAY.minusSeconds(1));
+        checkAfter(RETRY_DELAY.minusSeconds(1));
         assertSame(failed, server.automaticBackups().result());
         Files.move(world, directory.resolve("world"));
         checkAfter(Duration.ofSeconds(1));
@@ -328,23 +330,24 @@ class BackupSchedulerTest {
 
     @Test
     void savesTheScheduleNextToTheServers() throws Exception {
-        assertEquals(SCHEDULE, new ServerManager(AppStorage.inHome(home)).servers().get(0)
+        assertEquals(SCHEDULE, new ServerManager(AppStorage.inHome(home), Configuration.defaults()).servers().get(0)
                 .automaticBackups().schedule());
 
         // Data from a version without automatic backups.
         Files.delete(home.resolve(".spawnkeeper/backups.json"));
-        Server loaded = new ServerManager(AppStorage.inHome(home)).servers().get(0);
+        Server loaded = new ServerManager(AppStorage.inHome(home), Configuration.defaults()).servers().get(0);
         assertEquals(server.profile(), loaded.profile());
         assertEquals(BackupSchedule.OFF, loaded.automaticBackups().schedule());
 
         Files.writeString(home.resolve(".spawnkeeper/backups.json"),
                 "{\"" + server.profile().id() + "\": {\"intervalHours\": 5}, \"removed\": {\"new\": true}}");
-        assertEquals(new BackupSchedule(5, 10), new ServerManager(AppStorage.inHome(home)).servers().get(0)
+        assertEquals(new BackupSchedule(5, 10), new ServerManager(AppStorage.inHome(home), Configuration.defaults())
+                .servers().get(0)
                 .automaticBackups().schedule());
 
         // Starting with empty settings would overwrite the saved ones.
         Files.writeString(home.resolve(".spawnkeeper/backups.json"), "{");
-        assertThrows(IOException.class, () -> new ServerManager(AppStorage.inHome(home)));
+        assertThrows(IOException.class, () -> new ServerManager(AppStorage.inHome(home), Configuration.defaults()));
     }
 
 }

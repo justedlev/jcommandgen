@@ -12,21 +12,16 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public final class Dialogs {
 
+    @Getter
     private final Window owner;
     private final Texts texts;
     private boolean showingError;
-
-    public Dialogs(Window owner, Texts texts) {
-        this.owner = owner;
-        this.texts = texts;
-    }
-
-    public Window owner() {
-        return owner;
-    }
 
     public void error(String message) {
         showingError = true;

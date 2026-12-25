@@ -3,6 +3,7 @@ package spawnkeeper.mods.local;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.files.Eula;
@@ -35,7 +36,7 @@ class ModCopyTest {
         client = directory.resolve("client/mods");
         Path folder = Files.createDirectories(directory.resolve("server"));
         serverMods = folder.resolve("mods");
-        server = new ServerManager(AppStorage.inHome(directory.resolve("home")))
+        server = new ServerManager(AppStorage.inHome(directory.resolve("home")), Configuration.defaults())
                 .add(ServerProfile.create("A", FakeServer.createJar(folder)));
     }
 

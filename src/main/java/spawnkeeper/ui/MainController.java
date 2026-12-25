@@ -40,12 +40,12 @@ import spawnkeeper.server.ServerPorts;
 import spawnkeeper.server.ServerState;
 import spawnkeeper.server.UsageMonitor;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 public class MainController {
@@ -56,7 +56,7 @@ public class MainController {
     private final Texts texts;
     // Server threads update their own state; the window reads it at a fixed rate, however much a server logs.
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.millis(200), event -> refresh()));
-    private final UsageMonitor usage = new UsageMonitor();
+    private final UsageMonitor usage;
     private final UsageTexts usageTexts;
     private List<ServerState> shownStates = List.of();
     private List<Boolean> shownBackupProblems = List.of();
@@ -123,6 +123,7 @@ public class MainController {
         this.context = context;
         this.texts = context.texts();
         this.usageTexts = new UsageTexts(texts);
+        this.usage = new UsageMonitor(context.configuration().usageInterval());
     }
 
     @FXML
@@ -227,12 +228,11 @@ public class MainController {
         }
         FileChooser chooser = new FileChooser();
         chooser.setTitle(texts.get("import.title"));
-        File file = ServerFileChooser.choose(context, chooser);
-        if (file != null) {
+        ServerFileChooser.choose(context, chooser).ifPresent(file -> {
             Path jar = file.toPath().toAbsolutePath();
             Path folder = jar.getParent().getFileName();
             add(ServerProfile.create(folder == null ? "Minecraft" : folder.toString(), jar), false);
-        }
+        });
     }
 
     @FXML
@@ -286,7 +286,7 @@ public class MainController {
     void openFolder() {
         Path folder = selected().profile().directoryPath();
         context.background().run(() -> {
-            FolderOpener.open(folder);
+            FolderOpener.open(folder, context.configuration().folderTimeout());
             return null;
         }, done -> { }, context.dialogs()::error);
     }
@@ -332,7 +332,7 @@ public class MainController {
 
     @FXML
     void selectAll() {
-        if (editing.field() != null) {
+        if (editing.field().isPresent()) {
             editing.edit(TextInputControl::selectAll);
         } else if (consoleTab.isSelected()) {
             consoleController.selectAll();
@@ -481,15 +481,15 @@ public class MainController {
     }
 
     private void updateEditMenu() {
-        TextInputControl field = editing.field();
-        boolean editable = field != null && field.isEditable();
+        Optional<TextInputControl> field = editing.field();
+        Optional<TextInputControl> editable = field.filter(TextInputControl::isEditable);
         boolean console = serverPane.isVisible() && consoleTab.isSelected();
-        undoItem.setDisable(!editable || !field.isUndoable());
-        redoItem.setDisable(!editable || !field.isRedoable());
-        cutItem.setDisable(!editable || !editing.hasSelection());
+        undoItem.setDisable(editable.filter(TextInputControl::isUndoable).isEmpty());
+        redoItem.setDisable(editable.filter(TextInputControl::isRedoable).isEmpty());
+        cutItem.setDisable(editable.isEmpty() || !editing.hasSelection());
         copyItem.setDisable(!editing.hasSelection() && !(console && consoleController.hasSelection()));
-        pasteItem.setDisable(!editable || !Clipboard.getSystemClipboard().hasString());
-        selectAllItem.setDisable(field == null && !console);
+        pasteItem.setDisable(editable.isEmpty() || !Clipboard.getSystemClipboard().hasString());
+        selectAllItem.setDisable(field.isEmpty() && !console);
     }
 
     private void updateMenu(Server server) {

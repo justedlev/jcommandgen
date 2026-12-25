@@ -1,27 +1,25 @@
 package spawnkeeper.download;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.DoubleConsumer;
 
 /** Downloads official servers listed in Mojang's version manifest. */
 public final class VersionCatalog implements ServerSource {
 
-    private static final URI MANIFEST =
-            URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
-
     private final URI manifest;
     private final Downloader downloader;
 
-    public VersionCatalog() {
-        this(MANIFEST, Downloader.STALL_TIMEOUT);
+    public VersionCatalog(Configuration configuration) {
+        this(configuration.mojang(), configuration.stallTimeout());
     }
 
     VersionCatalog(URI manifest, Duration stallTimeout) {
@@ -31,12 +29,9 @@ public final class VersionCatalog implements ServerSource {
 
     @Override
     public List<Version> versions() throws IOException, InterruptedException, UserException {
-        List<Version> versions = new ArrayList<>();
-        for (JsonNode node : downloader.json(manifest).path("versions")) {
-            versions.add(new Version(node.path("id").asText(), node.path("type").asText().equals("release"),
-                    URI.create(node.path("url").asText())));
-        }
-        return versions;
+        return downloader.json(manifest).path("versions").valueStream()
+                .map(node -> new Version(node.path("id").asText(), node.path("type").asText().equals("release"),
+                        URI.create(node.path("url").asText()))).toList();
     }
 
     @Override
@@ -55,12 +50,8 @@ public final class VersionCatalog implements ServerSource {
 
     /** Returns the major Java version that a version of Minecraft needs, or 0 if unknown. */
     int javaVersion(String id) throws IOException, InterruptedException, UserException {
-        for (Version version : versions()) {
-            if (version.id().equals(id)) {
-                return javaVersion(downloader.json(version.details()));
-            }
-        }
-        return 0;
+        Optional<Version> known = versions().stream().filter(version -> version.id().equals(id)).findFirst();
+        return known.isPresent() ? javaVersion(downloader.json(known.get().details())) : 0;
     }
 
     private static int javaVersion(JsonNode details) {

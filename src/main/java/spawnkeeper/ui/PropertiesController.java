@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 
@@ -134,12 +135,12 @@ public class PropertiesController {
 
     @FXML
     void save() {
-        Map<String, String> checked = check();
-        if (checked == null) {
+        Optional<Map<String, String>> checked = check();
+        if (checked.isEmpty()) {
             return;
         }
         try {
-            PropertiesFile.update(file(), checked);
+            PropertiesFile.update(file(), checked.get());
             boolean active = server.process().state().isActive();
             reload();
             status.setText(texts.get(active ? "properties.saved.restart" : "properties.saved"));
@@ -149,10 +150,10 @@ public class PropertiesController {
     }
 
     /**
-     * Returns the values to save, or marks the wrong ones and returns null. Only changed settings are checked, so a
+     * Returns the values to save, or marks the wrong ones and returns nothing. Only changed settings are checked, so a
      * value that was already wrong in the file does not prevent saving the others.
      */
-    private Map<String, String> check() {
+    private Optional<Map<String, String>> check() {
         Map<String, String> checked = new LinkedHashMap<>();
         VBox firstWrong = null;
         for (Map.Entry<String, VBox> cell : cells.entrySet()) {
@@ -169,14 +170,14 @@ public class PropertiesController {
             }
         }
         if (firstWrong == null) {
-            return checked;
+            return Optional.of(checked);
         }
         status.setText(texts.get("properties.invalid"));
         // The filter could hide the wrong setting.
         filter.clear();
         scrollTo(firstWrong);
         firstWrong.getChildren().get(0).requestFocus();
-        return null;
+        return Optional.empty();
     }
 
     private void showError(VBox cell, String text) {

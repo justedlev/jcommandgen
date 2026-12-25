@@ -1,5 +1,8 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.MalformedInputException;
@@ -13,10 +16,8 @@ import java.util.Map;
 import java.util.Properties;
 
 /** Edits a Java properties file while keeping its comments, order, and unknown keys. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PropertiesFile {
-
-    private PropertiesFile() {
-    }
 
     /** Returns the values in file order, or an empty map if the file does not exist. */
     public static Map<String, String> read(Path file) throws IOException {

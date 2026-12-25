@@ -1,5 +1,6 @@
 package spawnkeeper.server;
 
+import lombok.Getter;
 import spawnkeeper.model.BackupSchedule;
 
 import java.nio.file.Path;
@@ -20,7 +21,10 @@ public final class AutomaticBackups {
     public record Result(Instant time, Path created, Throwable error) {
     }
 
+    @Getter
     private volatile BackupSchedule schedule = BackupSchedule.OFF;
+    /** The last result since the application was started or the backups were turned on. Null if there is none. */
+    @Getter
     private volatile Result result;
     private volatile boolean working;
 
@@ -28,15 +32,6 @@ public final class AutomaticBackups {
     static Map<String, BackupSchedule> schedules(List<Server> servers) {
         return servers.stream().collect(Collectors.toMap(
                 server -> server.profile().id(), server -> server.automaticBackups().schedule()));
-    }
-
-    public BackupSchedule schedule() {
-        return schedule;
-    }
-
-    /** The last result since the application was started or the backups were turned on. Null if there is none. */
-    public Result result() {
-        return result;
     }
 
     /** Whether an automatic backup is being made. */

@@ -1,8 +1,13 @@
 package spawnkeeper.mods.catalog;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /** Where a mod runs, as Modrinth describes it in the {@code environment} field. */
+@RequiredArgsConstructor
 public enum ModSide {
 
     CLIENT_AND_SERVER(true, ClientNeed.REQUIRED),
@@ -22,20 +27,11 @@ public enum ModSide {
     }
 
     private final boolean server;
+    @Getter
     private final ClientNeed clientNeed;
 
-    ModSide(boolean server, ClientNeed clientNeed) {
-        this.server = server;
-        this.clientNeed = clientNeed;
-    }
-
     static ModSide of(String name) {
-        for (ModSide side : values()) {
-            if (side.id().equals(name)) {
-                return side;
-            }
-        }
-        return UNKNOWN;
+        return Stream.of(values()).filter(side -> side.id().equals(name)).findFirst().orElse(UNKNOWN);
     }
 
     String id() {
@@ -45,10 +41,6 @@ public enum ModSide {
     /** Whether the mod can run on a dedicated server. Also true if this is not known. */
     public boolean worksOnServer() {
         return server;
-    }
-
-    public ClientNeed clientNeed() {
-        return clientNeed;
     }
 
 }

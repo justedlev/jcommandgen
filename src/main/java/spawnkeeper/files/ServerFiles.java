@@ -1,5 +1,7 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
@@ -24,6 +26,7 @@ import java.util.stream.Stream;
  * Deletes a server from the disk. An added server can be in a folder with other things, so only files that a server is
  * known to use are deleted. Symbolic links are deleted themselves, but never followed.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ServerFiles {
 
     private static final String PROPERTIES = "server.properties";
@@ -67,9 +70,6 @@ public final class ServerFiles {
             kept = List.copyOf(kept);
         }
 
-    }
-
-    private ServerFiles() {
     }
 
     /** Finds out what would be deleted, without changing anything. */

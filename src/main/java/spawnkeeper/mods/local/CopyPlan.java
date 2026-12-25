@@ -11,6 +11,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * What to copy for a selection of mods.
@@ -26,9 +28,8 @@ public record CopyPlan(List<ModFile> selected, List<ModFile> dependencies, Map<S
     public static CopyPlan of(ClientScan scan, Collection<ModFile> selection) {
         Set<ModFile> selected = new LinkedHashSet<>(selection);
         Set<ModFile> all = new LinkedHashSet<>(selected);
-        Set<String> available = new TreeSet<>();
-        scan.serverMods().forEach(mod -> available.addAll(mod.provided()));
-        selected.forEach(mod -> available.addAll(mod.provided()));
+        Set<String> available = Stream.concat(scan.serverMods().stream(), selected.stream())
+                .flatMap(mod -> mod.provided().stream()).collect(Collectors.toCollection(TreeSet::new));
         Map<String, Set<String>> missing = new TreeMap<>();
         Deque<ModFile> open = new ArrayDeque<>(selected);
         while (!open.isEmpty()) {
@@ -66,13 +67,8 @@ public record CopyPlan(List<ModFile> selected, List<ModFile> dependencies, Map<S
     }
 
     private static Set<String> conflicts(Collection<ModFile> mods) {
-        Set<String> conflicts = new TreeSet<>();
-        for (ModFile mod : mods) {
-            if (mods.stream().anyMatch(other -> other != mod && other.sharesIdWith(mod))) {
-                conflicts.add(mod.name());
-            }
-        }
-        return conflicts;
+        return mods.stream().filter(mod -> mods.stream().anyMatch(other -> other != mod && other.sharesIdWith(mod)))
+                .map(ModFile::name).collect(Collectors.toCollection(TreeSet::new));
     }
 
 }

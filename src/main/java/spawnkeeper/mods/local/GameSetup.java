@@ -1,7 +1,8 @@
 package spawnkeeper.mods.local;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The mod loader and Minecraft version of a client or server.
@@ -29,25 +30,33 @@ public record GameSetup(Loader loader, String minecraftVersion) {
 
     /** Reasons why mods of the client may not work on the server. */
     static List<Warning> compare(GameSetup client, GameSetup server) {
-        List<Warning> warnings = new ArrayList<>();
-        if (server.loader == Loader.NONE) {
-            warnings.add(Warning.of("mods.warning.loader.none"));
-        } else if (!server.loader.isKnown()) {
-            warnings.add(Warning.of("mods.warning.loader.server"));
-        } else if (!client.loader.isKnown()) {
-            warnings.add(Warning.of("mods.warning.loader.client", server.loader.title()));
-        } else if (client.loader != server.loader) {
-            warnings.add(Warning.of("mods.warning.loader.different", client.loader.title(), server.loader.title()));
+        return Stream.of(compareLoaders(client.loader, server.loader),
+                compareVersions(client.minecraftVersion, server.minecraftVersion)).flatMap(Optional::stream).toList();
+    }
+
+    private static Optional<Warning> compareLoaders(Loader client, Loader server) {
+        if (server == Loader.NONE) {
+            return Optional.of(Warning.of("mods.warning.loader.none"));
         }
-        if (server.minecraftVersion.isEmpty()) {
-            warnings.add(Warning.of("mods.warning.version.server"));
-        } else if (client.minecraftVersion.isEmpty()) {
-            warnings.add(Warning.of("mods.warning.version.client", server.minecraftVersion));
-        } else if (!client.minecraftVersion.equals(server.minecraftVersion)) {
-            warnings.add(Warning.of("mods.warning.version.different",
-                    client.minecraftVersion, server.minecraftVersion));
+        if (!server.isKnown()) {
+            return Optional.of(Warning.of("mods.warning.loader.server"));
         }
-        return warnings;
+        if (!client.isKnown()) {
+            return Optional.of(Warning.of("mods.warning.loader.client", server.title()));
+        }
+        return client == server ? Optional.empty()
+                : Optional.of(Warning.of("mods.warning.loader.different", client.title(), server.title()));
+    }
+
+    private static Optional<Warning> compareVersions(String client, String server) {
+        if (server.isEmpty()) {
+            return Optional.of(Warning.of("mods.warning.version.server"));
+        }
+        if (client.isEmpty()) {
+            return Optional.of(Warning.of("mods.warning.version.client", server));
+        }
+        return client.equals(server) ? Optional.empty()
+                : Optional.of(Warning.of("mods.warning.version.different", client, server));
     }
 
 }

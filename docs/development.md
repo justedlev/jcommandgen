@@ -32,6 +32,7 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 
 | Package | Responsibility |
 |---|---|
+| `spawnkeeper` | The start of the application, `Configuration`, and `UserException` |
 | `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments |
 | `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, backups, and deleting a server |
@@ -42,6 +43,54 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
 and the texts are in `src/main/resources/i18n`.
+
+## Technical settings
+
+`Configuration` contains the technical settings, such as time limits and the addresses of the services. The defaults and
+the explanation of each value are in `src/main/resources/spawnkeeper.properties`. A file with the same name in the data
+folder can change single values. It is only read, never written.
+
+Classes receive `Configuration`, or the values they need, through their constructor. A wrong value or an unknown name
+must not prevent the start: the default is used, and `AppLog` gets a warning. The warning does not contain the value,
+because an address can include a password and log files are shared.
+
+To add a setting, add it to the file, to `Configuration`, to the test of the defaults, and to the table in the
+[user guide](user-guide.md#technical-settings). Do not make a value configurable if changing it can lose data or
+weaken a check. For example, these stay in the code: the number of backups to keep if the saved number is damaged, the host that
+mod files may come from, checksums, limits for archives, and the `User-Agent`.
+
+## Code style
+
+The code uses a functional style where it makes the code clearer, not everywhere.
+
+**Optional.** A method returns `Optional` if it may find nothing. Fields, parameters, and record components do not use
+it: they can be null, and their comment says so.
+
+**Streams.** They replace loops that only filter, map, or collect. Keep a loop if its body throws a checked exception,
+stops early to report a problem, or tracks several values. Close streams over files, such as those of `Files.list`.
+`Collectors.toMap` fails if a key appears twice, for example when a server has two copies of the same mod.
+
+**Lombok.** `@NoArgsConstructor(access = AccessLevel.PRIVATE)` is for classes with only static methods, and
+`@RequiredArgsConstructor` for constructors that only assign fields. `@Getter` creates accessors with names like those
+of records, such as `title()`, because of `lombok.config`. That file also forbids `@SneakyThrows`. Do not use
+`@UtilityClass`: Lombok advises against it, because it breaks static imports. Data classes are records. Lombok is only
+needed to compile, so it is not part of the application. It prints a warning about `sun.misc.Unsafe`
+during the build. IntelliJ IDEA supports it without a plugin, and other editors may need one.
+
+**Vavr.** It has one purpose: a default value for one type of exception.
+
+```java
+return Try.of(() -> ForgeFiles.memory(directory))
+        .recover(IOException.class, e -> new ForgeFiles.Memory(null, null)).get();
+```
+
+`get` throws every other exception again, as `catch (IOException e)` would. Do not use `getOrElse` or `toJavaOptional`,
+which hide all of them. `Try.withResources` closes what it opens. The compiler does not check the exceptions inside a
+`Try`, so use `try`/`catch` for several types, for several steps, and if the caller has to handle an error.
+
+**Exceptions to this style.** Saving, copying, deleting, backing up, and restoring files must stop at the first error or
+undo their work, so this code has plain loops and `try`/`catch`. The same applies to classes that several threads use,
+such as `ServerProcess`.
 
 ## Forge and NeoForge servers
 
@@ -72,8 +121,8 @@ a running server fails instead of being incomplete.
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
-**Resource usage.** `UsageMonitor` measures the selected server about once a second on its own thread, and the window
-only reads the last result. `UsageReader` gets the counters from [OSHI](https://github.com/oshi/oshi), and
+**Resource usage.** `UsageMonitor` measures the selected server regularly, by default once a second, on its own thread,
+and the window only reads the last result. `UsageReader` gets the counters from [OSHI](https://github.com/oshi/oshi), and
 `UsageSample` calculates usage from two samples. Java can read the processor time of another process but not its memory,
 and on Windows that needs native code, so a library is simpler than code for each system. Neither system has a simple
 counter for the network traffic of one process, so the traffic is that of the whole computer and must be labeled that
@@ -91,8 +140,8 @@ way. Only physical adapters count, because the traffic of virtual ones also pass
   no checksum for it, so the class checks the archive and the Minecraft version inside. The needed Java version comes
   from `VersionCatalog`.
 
-**Downloads.** All sources share `Downloader`. It stops a download when no data arrives for 30 seconds. It does not limit the total time,
-because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.
+**Downloads.** All sources and `ModCatalog` share `Downloader`. It stops a download when no data arrives for 30
+seconds. It does not limit the total time, because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files

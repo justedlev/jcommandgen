@@ -1,5 +1,7 @@
 package spawnkeeper.server;
 
+import lombok.Getter;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.model.ServerProfile;
 
@@ -7,26 +9,22 @@ import java.io.IOException;
 import java.util.concurrent.Callable;
 
 /** A managed server: its saved profile and its process. */
+@Getter
 public final class Server {
 
-    private final ServerProcess process = new ServerProcess();
+    private final Configuration configuration;
+    private final ServerProcess process;
     private volatile ServerProfile profile;
     private final AutomaticBackups automaticBackups = new AutomaticBackups();
 
-    Server(ServerProfile profile) {
+    Server(ServerProfile profile, Configuration configuration) {
         this.profile = profile;
-    }
-
-    public ServerProfile profile() {
-        return profile;
+        this.configuration = configuration;
+        process = new ServerProcess(configuration);
     }
 
     void setProfile(ServerProfile profile) {
         this.profile = profile;
-    }
-
-    public ServerProcess process() {
-        return process;
     }
 
     public void start() throws UserException, IOException {
@@ -55,10 +53,6 @@ public final class Server {
 
     public void restart() {
         process.restart(profile);
-    }
-
-    public AutomaticBackups automaticBackups() {
-        return automaticBackups;
     }
 
 }

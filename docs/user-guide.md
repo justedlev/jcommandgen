@@ -140,7 +140,7 @@ its first start, because the server creates the rest itself.
 | Java program | The Java that runs this server. Leave it empty to use the same one as Spawnkeeper. |
 | Java arguments | Additional options for Java, for example `-XX:+UseZGC` or `-Dname=value`. Set the memory with the two settings above, not here. |
 | Server arguments | Additional options for the server, for example `--port 25566`. |
-| Restart automatically after a crash | Restarts up to 3 times in a row. The count starts again after 10 minutes without a crash. |
+| Restart automatically after a crash | Restarts up to 3 times in a row. The count starts again after 10 minutes without a crash. You can [change both numbers](#technical-settings). |
 | Skip the 20-second wait | Starts an outdated server version without its warning delay. |
 | Show the server's own window | Opens the window that Minecraft servers include. |
 
@@ -223,7 +223,7 @@ sets how many of them stay. Both settings apply at once.
 - **To keep an automatic backup for good,** rename its file, for example to `before the update.zip`. Automatic backups
   are the files named `auto-`, the date, and the time, so do not give such a name to your own files.
 - **If a backup fails,** the list of servers shows "backup problem", and the **Backups** tab shows the reason until a
-  backup succeeds. Spawnkeeper tries again after an hour.
+  backup succeeds. Spawnkeeper tries again after an hour, unless you [change this time](#technical-settings).
 
 ## Mods
 
@@ -348,12 +348,47 @@ Spawnkeeper** shows the version you have.
 | Log files with the errors of Spawnkeeper | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |
+| Technical settings, if you create the file | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | Settings of automatic backups | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 
 Only one copy of Spawnkeeper can use the same data at a time. The installed version and portable versions in different
 folders have separate data, so they can be open together.
 
 Some network drives do not support this check. If your data is on one, do not open Spawnkeeper twice.
+
+## Technical settings
+
+Some values that rarely need a change are not in the window. To change them:
+
+1. In the folder with the list of servers, shown in [Where your data is](#where-your-data-is), create a text file with
+   the name `spawnkeeper.properties`.
+2. Add a line for each value you want to change, for example `backup.save-timeout-seconds=300`.
+3. Restart Spawnkeeper.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `service.mojang.url` | Mojang's version list | Address of the list of Minecraft versions |
+| `service.paper.url` | `https://fill.papermc.io/` | Address of the Paper downloads service |
+| `service.fabric.url` | `https://meta.fabricmc.net/` | Address of Fabric Meta |
+| `service.modrinth.url` | `https://api.modrinth.com/v2/` | Address where mods are searched |
+| `service.releases.url` | Releases on GitHub | Address of the list of Spawnkeeper versions |
+| `download.stall-timeout-seconds` | 30 | How long a download may receive no data before it is stopped |
+| `release-check.timeout-seconds` | 15 | How long the search for a new version of Spawnkeeper may take |
+| `backup.save-timeout-seconds` | 60 | How long a running server may take to save its world before a backup |
+| `backup.retry-delay-minutes` | 60 | Time between a failed automatic backup and the next attempt |
+| `server.automatic-restarts` | 3 | How often in a row a crashed server is restarted, if this is turned on for the server |
+| `server.stable-uptime-minutes` | 10 | After how many minutes without a crash this count starts again |
+| `console.lines` | 5000 | How many lines the console shows |
+| `usage.interval-millis` | 1000 | Time between two measurements of the resource usage |
+| `folder.open-timeout-seconds` | 10 | How long to wait on Linux for the program that opens a folder |
+| `log.file-size-kb` | 1024 | Size of one log file |
+| `log.files` | 2 | Number of log files |
+
+If a name is wrong or a value cannot be used, Spawnkeeper uses the default and writes a warning to its log file. The
+[default file](../src/main/resources/spawnkeeper.properties) shows which values are allowed.
+
+**Only enter addresses you trust.** The services decide which server files are downloaded, and these programs run on
+your computer. Addresses must start with `https://`. Mod files always come from Modrinth's own file server.
 
 ## Portable version
 
@@ -397,7 +432,8 @@ servers that it runs itself, not about other programs.
 firewall must allow it. Spawnkeeper does not set this up.
 
 **"The server did not confirm that the world was saved."** The server took longer than 60 seconds to save. Try again
-later, or stop the server and back it up then. Servers older than Minecraft 1.5.2, and CraftBukkit for 1.6 and earlier,
+later, stop the server and back it up then, or [allow more time](#technical-settings). Servers
+older than Minecraft 1.5.2, and CraftBukkit for 1.6 and earlier,
 never confirm it reliably. Always stop them before a backup.
 
 **Spawnkeeper could not read its saved data.** One of the files in the `.spawnkeeper` folder, or in `data` for the

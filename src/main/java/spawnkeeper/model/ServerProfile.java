@@ -1,6 +1,7 @@
 package spawnkeeper.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.vavr.control.Try;
 import spawnkeeper.UserException;
 import spawnkeeper.files.ForgeFiles;
 
@@ -54,12 +55,9 @@ public record ServerProfile(String id, String name, String directory, String jar
     }
 
     private static ForgeFiles.Memory forgeMemory(Path directory) {
-        try {
-            return ForgeFiles.memory(directory);
-        } catch (IOException e) {
-            // The limits are only a suggestion, and the user sees them in the settings.
-            return new ForgeFiles.Memory(null, null);
-        }
+        // The limits are only a suggestion, and the user sees them in the settings.
+        return Try.of(() -> ForgeFiles.memory(directory))
+                .recover(IOException.class, e -> new ForgeFiles.Memory(null, null)).get();
     }
 
     public ServerProfile withPaths(String newDirectory, String newJavaPath) {
@@ -98,11 +96,7 @@ public record ServerProfile(String id, String name, String directory, String jar
     }
 
     private static boolean isFile(String path) {
-        try {
-            return Files.isRegularFile(Path.of(path));
-        } catch (InvalidPathException e) {
-            return false;
-        }
+        return Try.of(() -> Files.isRegularFile(Path.of(path))).recover(InvalidPathException.class, e -> false).get();
     }
 
 }
