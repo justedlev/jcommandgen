@@ -178,15 +178,15 @@ class FilesTest {
         AppStorage storage = AppStorage.inHome(home);
         assertEquals(Map.of(), storage.loadSettings().shortcuts());
         assertTrue(storage.loadSettings().checkReleases());
-        var settings = new AppStorage.Settings("ru", Map.of("start", "F5"), false, Theme.LIGHT);
+        var settings = new AppStorage.Settings("ru", Map.of("start", "F5"), false, Theme.LIGHT, false);
         storage.saveSettings(settings);
         assertEquals(settings, storage.loadSettings());
         Files.writeString(home.resolve(".spawnkeeper").resolve("settings.json"), "{\"language\":\"ru\"}");
-        assertEquals(new AppStorage.Settings("ru", Map.of(), true, Theme.DARK), storage.loadSettings());
+        assertEquals(new AppStorage.Settings("ru", Map.of(), true, Theme.DARK, true), storage.loadSettings());
         // A newer version may have more themes.
         Files.writeString(home.resolve(".spawnkeeper").resolve("settings.json"),
                 "{\"language\":\"ru\",\"theme\":\"OCEAN\"}");
-        assertEquals(new AppStorage.Settings("ru", Map.of(), true, Theme.DARK), storage.loadSettings());
+        assertEquals(new AppStorage.Settings("ru", Map.of(), true, Theme.DARK, true), storage.loadSettings());
     }
 
 }

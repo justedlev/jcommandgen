@@ -47,32 +47,39 @@ public final class AppStorage {
      * @param shortcuts     changed keyboard shortcuts by menu item
      * @param checkReleases whether to look for a newer version of the application at the start
      * @param theme         the look of the application. One from a newer version counts as not chosen
+     * @param wrapLines     whether long lines in the console continue on the next row
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Settings(String language, Map<String, String> shortcuts, Boolean checkReleases,
-                           @JsonFormat(with = JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL) Theme theme) {
+                           @JsonFormat(with = JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL) Theme theme,
+                           Boolean wrapLines) {
 
         public Settings {
             // Files from older versions do not contain all values.
             shortcuts = shortcuts == null ? Map.of() : Map.copyOf(shortcuts);
             checkReleases = checkReleases == null || checkReleases;
             theme = theme == null ? Theme.DARK : theme;
+            wrapLines = wrapLines == null || wrapLines;
         }
 
         public Settings withLanguage(String language) {
-            return new Settings(language, shortcuts, checkReleases, theme);
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
         }
 
         public Settings withShortcuts(Map<String, String> shortcuts) {
-            return new Settings(language, shortcuts, checkReleases, theme);
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
         }
 
         public Settings withCheckReleases(boolean checkReleases) {
-            return new Settings(language, shortcuts, checkReleases, theme);
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
         }
 
         public Settings withTheme(Theme theme) {
-            return new Settings(language, shortcuts, checkReleases, theme);
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
+        }
+
+        public Settings withWrapLines(boolean wrapLines) {
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
         }
 
     }
@@ -209,7 +216,7 @@ public final class AppStorage {
         Path file = directory.resolve(SETTINGS);
         return Files.exists(file)
                 ? MAPPER.readValue(file.toFile(), Settings.class)
-                : new Settings(Locale.getDefault().toLanguageTag(), Map.of(), true, Theme.DARK);
+                : new Settings(Locale.getDefault().toLanguageTag(), Map.of(), true, Theme.DARK, true);
     }
 
     public void saveSettings(Settings settings) throws IOException {
