@@ -114,7 +114,7 @@ class InterfaceTest {
         Texts texts = new Texts("en");
         try (TestWindow window = open("en")) {
             window.fireMenuItem("createServer");
-            window.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
+            TestWindow.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
         }
     }
 
@@ -124,8 +124,8 @@ class InterfaceTest {
         Texts texts = new Texts("en");
         try (TestWindow window = open("en")) {
             window.fireMenuItem("createServer");
-            window.answer(texts.get("create.title"), texts.get("action.cancel"));
-            window.awaitNoDialog(texts.get("create.title"));
+            TestWindow.answer(texts.get("create.title"), texts.get("action.cancel"));
+            TestWindow.awaitNoDialog(texts.get("create.title"));
             assertTrue(window.isShown("emptyPane"));
             assertEquals(List.of(), AppStorage.inHome(home).loadServers());
         }
@@ -152,12 +152,12 @@ class InterfaceTest {
             window.selectTab("settingsTab");
             window.type("name", "Survival");
             window.fireMenuItem("removeServer");
-            window.answer("Spawnkeeper", texts.get("settings.remove"));
-            window.answer("Spawnkeeper", texts.get("unsaved.discard"));
+            TestWindow.answer("Spawnkeeper", texts.get("settings.remove"));
+            TestWindow.answer("Spawnkeeper", texts.get("unsaved.discard"));
             window.await("emptyPane", Region.class, pane -> pane.getHeight() > 0);
 
             window.fireMenuItem("createServer");
-            window.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
+            TestWindow.awaitDialog(texts.get("create.title"), texts.get("action.cancel"));
         }
     }
 
@@ -293,7 +293,7 @@ class InterfaceTest {
             window.click("startButton");
             window.awaitText("stateLabel", texts.get("state.RUNNING"));
             window.fireMenuItem("exit");
-            window.answer("Spawnkeeper", texts.get("action.cancel"));
+            TestWindow.answer("Spawnkeeper", texts.get("action.cancel"));
             window.click("stopButton");
             assertStopped(window, texts);
         }

@@ -47,9 +47,9 @@ public class MainController {
     private final Texts texts;
     // Server threads update their own state; the window reads it at a fixed rate, however much a server logs.
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.millis(200), event -> refresh()));
+    private final ExitSteps exit;
     private List<ServerState> shownStates = List.of();
     private List<Boolean> shownBackupProblems = List.of();
-    private boolean exiting;
     /** The server in the forms. The selection in the list can differ until the user decides about unsaved changes. */
     private Server shown;
     private boolean reloading;
@@ -104,6 +104,7 @@ public class MainController {
     public MainController(UiContext context) {
         this.context = context;
         this.texts = context.texts();
+        this.exit = new ExitSteps(context.manager(), context.dialogs(), texts, Platform::exit);
     }
 
     @FXML
@@ -406,25 +407,10 @@ public class MainController {
 
     /** Exits, after finishing backup work and stopping the running servers if the user agrees. */
     public void exit() {
-        if (!exiting && !unsavedChanges.canLeave()) {
-            return;
-        }
-        boolean active = context.manager().hasActiveServers();
-        if (!context.manager().hasUnfinishedWork()) {
-            Platform.exit();
-        } else if (!exiting) {
-            if (context.dialogs().confirm(texts.get(active ? "exit.confirm" : "exit.backup.confirm"),
-                    texts.get(active ? "exit.stop" : "exit.backup.finish"))) {
-                // The regular refresh stops the servers and exits when everything has finished.
-                exiting = true;
-                closeForms();
-                refresh();
-            }
-        } else if (!active) {
-            context.dialogs().info(texts.get("exit.backup.waiting"));
-        } else if (context.dialogs().confirm(texts.get("exit.waiting"), texts.get("exit.force"),
-                texts.get("exit.keep-waiting"))) {
-            context.manager().killAll();
+        if ((exit.isAccepted() || unsavedChanges.canLeave()) && exit.request()) {
+            // The regular refresh stops the servers and exits when everything has finished.
+            closeForms();
+            refresh();
         }
     }
 
@@ -479,7 +465,7 @@ public class MainController {
         Tab tab = tabs.getSelectionModel().getSelectedItem();
         saveItem.setDisable(server == null || !(tab == propertiesTab && propertiesController.canSave()
                 || tab == settingsTab && settingsController.canSave()));
-        startItem.setDisable(state.isActive() || exiting || busy);
+        startItem.setDisable(state.isActive() || exit.isAccepted() || busy);
         stopItem.setDisable(!canStop);
         restartItem.setDisable(!canStop);
         killItem.setDisable(state != ServerState.STOPPING);
@@ -597,13 +583,8 @@ public class MainController {
     }
 
     private void refresh() {
-        if (exiting) {
-            if (context.manager().hasUnfinishedWork()) {
-                context.manager().stopIdle();
-            } else if (!context.dialogs().isShowingError()) {
-                Platform.exit();
-                return;
-            }
+        if (exit.isAccepted() && exit.proceed()) {
+            return;
         }
         dropDeletedServers();
         List<ServerState> states = serverList.getItems().stream().map(item -> item.process().state()).toList();
@@ -631,7 +612,7 @@ public class MainController {
         setShown(stopButton, canStop);
         setShown(restartButton, canStop);
         setShown(killButton, state == ServerState.STOPPING);
-        startButton.setDisable(exiting || server.isBusy());
+        startButton.setDisable(exit.isAccepted() || server.isBusy());
         consoleController.refresh();
         settingsController.refresh();
         backupsController.refreshState();
