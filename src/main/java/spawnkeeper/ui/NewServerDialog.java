@@ -20,6 +20,7 @@ import javafx.scene.layout.Priority;
 import javafx.stage.DirectoryChooser;
 import javafx.util.StringConverter;
 import spawnkeeper.UserException;
+import spawnkeeper.download.FabricCatalog;
 import spawnkeeper.download.PaperCatalog;
 import spawnkeeper.download.ServerSource;
 import spawnkeeper.download.ServerSource.Download;
@@ -41,7 +42,7 @@ import java.util.stream.Stream;
 final class NewServerDialog extends Dialog<ServerProfile> {
 
     /** The names are part of the text keys. */
-    private enum Type { VANILLA, PAPER }
+    private enum Type { VANILLA, PAPER, FABRIC }
 
     private final UiContext context;
     private final Texts texts;
@@ -146,6 +147,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         return switch (type.getValue()) {
             case VANILLA -> context.catalog();
             case PAPER -> new PaperCatalog();
+            case FABRIC -> new FabricCatalog(context.catalog());
         };
     }
 

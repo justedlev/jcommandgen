@@ -53,6 +53,16 @@ public final class VersionCatalog implements ServerSource {
         return new Download(jar, javaVersion(details));
     }
 
+    /** Returns the major Java version that a version of Minecraft needs, or 0 if unknown. */
+    int javaVersion(String id) throws IOException, InterruptedException, UserException {
+        for (Version version : versions()) {
+            if (version.id().equals(id)) {
+                return javaVersion(downloader.json(version.details()));
+            }
+        }
+        return 0;
+    }
+
     private static int javaVersion(JsonNode details) {
         return details.path("javaVersion").path("majorVersion").asInt(0);
     }
