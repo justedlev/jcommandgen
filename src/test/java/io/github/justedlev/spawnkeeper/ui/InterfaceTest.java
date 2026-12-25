@@ -8,9 +8,11 @@ import io.github.justedlev.spawnkeeper.files.Eula;
 import io.github.justedlev.spawnkeeper.files.PropertiesFile;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.justedlev.spawnkeeper.server.FakeServer;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.HeaderBar;
@@ -253,12 +255,66 @@ class InterfaceTest {
             window.selectTab("consoleTab");
             window.type("command", "/say hello");
             window.click("sendButton");
-            window.await("lines", ListView.class, list -> ((ListView<?>) list).getItems().stream()
-                    .anyMatch(line -> line.toString().endsWith("INFO]: say hello")));
+            awaitLine(window, "INFO]: say hello");
 
             window.click("stopButton");
             assertStopped(window, texts);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void clearsConsole(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First", "Second")) {
+            window.selectTab("consoleTab");
+            assertTrue(window.isDisabled("clearButton"));
+            assertEquals(texts.get("console.clear"), window.read("clearButton", Node.class, Node::getAccessibleText));
+            MenuItem clear = window.read("lines", ListView.class, list -> list.getContextMenu().getItems().stream()
+                    .filter(item -> texts.get("console.clear").equals(item.getText())).findFirst().orElseThrow());
+            assertTrue(TestWindow.onInterface(clear::isDisable));
+
+            window.click("startButton");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            window.type("command", "say old");
+            window.click("sendButton");
+            awaitLine(window, "INFO]: say old");
+            window.click("clearButton");
+            window.type("command", "say new");
+            window.click("sendButton");
+            awaitLine(window, "INFO]: say new");
+            assertEquals(List.of("> say new", "[12:00:02] [Server thread/INFO]: say new"), consoleLines(window));
+
+            // The console reads the whole log again when a server is selected.
+            window.selectServer("Second");
+            window.awaitText("serverName", "Second");
+            assertEquals(List.of(), consoleLines(window));
+            window.selectServer("First");
+            window.awaitText("serverName", "First");
+            assertEquals(List.of("> say new", "[12:00:02] [Server thread/INFO]: say new"), consoleLines(window));
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+
+            window.click("stopButton");
+            window.awaitText("stateLabel", texts.get("state.STOPPED"));
+            awaitLine(window, "Exit code: 0");
+            TestWindow.onInterface(() -> {
+                clear.fire();
+                return null;
+            });
+            assertEquals(List.of(), consoleLines(window));
+            assertTrue(window.isDisabled("clearButton"));
+            assertTrue(TestWindow.onInterface(clear::isDisable));
+        }
+    }
+
+    private static void awaitLine(TestWindow window, String end) throws Exception {
+        window.await("lines", ListView.class, list -> ((ListView<?>) list).getItems().stream()
+                .anyMatch(line -> line.toString().endsWith(end)));
+    }
+
+    private static List<String> consoleLines(TestWindow window) throws Exception {
+        return window.read("lines", ListView.class,
+                list -> ((ListView<?>) list).getItems().stream().map(Object::toString).toList());
     }
 
     @Test

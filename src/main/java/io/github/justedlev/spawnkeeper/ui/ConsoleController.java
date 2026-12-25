@@ -5,6 +5,8 @@ import io.github.justedlev.spawnkeeper.server.Server;
 import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.materialfx.controls.MFXTextField;
 import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.fxml.FXML;
 import javafx.geometry.Orientation;
 import javafx.scene.control.ContextMenu;
@@ -32,6 +34,7 @@ public class ConsoleController {
     private long position;
 
     @FXML private Label javaHint;
+    @FXML private MFXButton clearButton;
     @FXML private ListView<String> lines;
     @FXML private Label playersTitle;
     @FXML private ListView<String> players;
@@ -50,7 +53,12 @@ public class ConsoleController {
         lines.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         MenuItem copy = new MenuItem(texts.get("console.copy"));
         copy.setOnAction(event -> copySelection());
-        lines.setContextMenu(new ContextMenu(copy));
+        MenuItem clear = new MenuItem(texts.get("console.clear"));
+        clear.setOnAction(event -> clear());
+        lines.setContextMenu(new ContextMenu(copy, clear));
+        BooleanBinding empty = Bindings.isEmpty(lines.getItems());
+        clear.disableProperty().bind(empty);
+        clearButton.disableProperty().bind(empty);
         players.setPlaceholder(new Label(texts.get("console.players.none")));
         players.setCellFactory(list -> new PlayerCell());
         command.addEventFilter(KeyEvent.KEY_PRESSED, this::browseHistory);
@@ -69,7 +77,8 @@ public class ConsoleController {
     void refresh() {
         ConsoleLog.Chunk chunk = server.process().log().readSince(position);
         if (!chunk.lines().isEmpty()) {
-            boolean follow = isScrolledToEnd();
+            // After clearing, the scroll bar keeps its old position until the next layout.
+            boolean follow = lines.getItems().isEmpty() || isScrolledToEnd();
             position = chunk.position();
             lines.getItems().addAll(chunk.lines());
             int excess = lines.getItems().size() - context.configuration().consoleLines();
@@ -104,6 +113,12 @@ public class ConsoleController {
             lines.scrollTo(lines.getItems().size() - 1);
             refresh();
         }
+    }
+
+    @FXML
+    void clear() {
+        server.process().log().clear();
+        lines.getItems().clear();
     }
 
     private boolean isScrolledToEnd() {

@@ -176,7 +176,11 @@
 .tab:selected .mfx-font-icon { -mfx-color: -sk-grass; }
 .tab:selected .focus-indicator { -fx-border-color: transparent; }
 
-.console { -fx-background-color: #0b0d0a; -fx-background-radius: 14; -fx-font-family: "Monospaced"; -fx-font-size: 12px; -fx-padding: 12 6 12 6; }
+.console { -fx-background-color: #0b0d0a; -fx-background-radius: 14; }
+.console-options { -fx-border-color: transparent transparent -sk-line transparent; -fx-padding: 4 8 4 8; }
+.console-options .mfx-button { -fx-background-color: transparent; -fx-padding: 6 9 6 9; }
+.console-options .mfx-button:hover { -fx-background-color: -sk-hover; }
+.console .list-view { -fx-font-family: "Monospaced"; -fx-font-size: 12px; -fx-padding: 8 6 12 6; }
 .console .list-cell { -fx-background-radius: 0; -fx-padding: 2 10 2 10; }
 .console .list-cell.warning { -fx-text-fill: -sk-warning; }
 .console .list-cell.error { -fx-text-fill: -sk-danger; }

@@ -30,6 +30,11 @@ public final class ConsoleLog {
         total++;
     }
 
+    /** Removes all lines. The position keeps growing, so readers still find the lines added later. */
+    public synchronized void clear() {
+        lines.clear();
+    }
+
     public synchronized long position() {
         return total;
     }
