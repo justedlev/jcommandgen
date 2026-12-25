@@ -6,8 +6,8 @@
 - [Console and players](#console-and-players)
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
-- [Add mods from your client](#add-mods-from-your-client)
 - [Backups](#backups)
+- [Add mods from your client](#add-mods-from-your-client)
 - [Application menu](#application-menu)
 - [Where your data is](#where-your-data-is)
 - [Portable version](#portable-version)
@@ -79,6 +79,20 @@ the current settings and folder, so create it again if you change them.
 
 **Remove from list** only removes the server from Spawnkeeper. Its files stay on your computer.
 
+## Backups
+
+![The Backups tab with one backup](images/backups.png)
+
+**Back up now** saves the world as a `.zip` file in the server's `backups` folder. It also works while the server is
+running, but if the server stops or crashes meanwhile, no backup is made. A backup contains the Overworld, the Nether,
+and the End, but not plugins, mods, or settings.
+
+To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
+moves to a `before-restore-...` folder inside `backups`.
+
+Spawnkeeper does not make backups on a schedule and does not delete old ones. Remove the ones you don't need to free
+up space, and copy important ones to another disk.
+
 ## Add mods from your client
 
 If you already play with mods, Spawnkeeper can copy the ones that the server needs too. The server must have a mod
@@ -106,20 +120,6 @@ client and the server are different or could not be detected.
 Spawnkeeper never changes the client folder, and never replaces mods on the server. It does not copy the settings of the
 mods, which are usually in the `config` folder.
 
-## Backups
-
-![The Backups tab with one backup](images/backups.png)
-
-**Back up now** saves the world as a `.zip` file in the server's `backups` folder. It also works while the server is
-running, but if the server stops or crashes meanwhile, no backup is made. A backup contains the Overworld, the Nether,
-and the End, but not plugins, mods, or settings.
-
-To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
-moves to a `before-restore-...` folder inside `backups`.
-
-Spawnkeeper does not make backups on a schedule and does not delete old ones. Remove the ones you don't need to free
-up space, and copy important ones to another disk.
-
 ## Application menu
 
 The button in the upper-left corner of the window opens the application menu.
@@ -129,7 +129,7 @@ The button in the upper-left corner of the window opens the application menu.
 | File | Create or add a server, save the changes in the open tab, and exit |
 | Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console |
 | View | Switch between the tabs, and full screen |
-| Server | Start, stop, back up, or remove the selected server, add mods to it, and more |
+| Server | Start, stop, back up, or remove the selected server, and more |
 | Window | Minimize and maximize |
 | Language | The available languages |
 | Help | This guide, keyboard shortcuts, releases, problem reports, third-party software, and a description of Spawnkeeper with its version |

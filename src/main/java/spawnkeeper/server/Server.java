@@ -32,12 +32,12 @@ public final class Server {
         process.start(profile);
     }
 
-    /** Whether the world is being backed up or restored, or other server files are being changed. */
+    /** Whether the world files are being backed up or restored. */
     public boolean isBusy() {
         return process.isReserved();
     }
 
-    /** Changes files of the stopped server. It cannot be started, removed, or backed up meanwhile. */
+    /** Changes files of the stopped server. Meanwhile it is busy: it cannot be started, removed, or backed up. */
     public <T> T whileStopped(Callable<T> work) throws Exception {
         synchronized (process) {
             if (process.state().isActive()) {
