@@ -53,6 +53,11 @@ uses the last value of a repeated option. The script itself never runs: **Force 
 
 ## How it works
 
+**Ports.** `ServerProcess` remembers the `ServerAddress` it was started with, because `server.properties` may change
+while the server runs. `ServerPorts` compares it with the file of the server that is about to start. A conflict is
+only a warning: programs such as proxies do not use `server.properties`, so the port in it can be wrong. Automatic
+restarts are not checked.
+
 **Processes.** `ServerProcess` starts a server and reads its output on a separate thread. The state changes when known
 lines appear in the log, such as `Done (4.1s)! For help`. `LogEvents` contains these patterns. They must not match chat
 messages, or players could fake them.

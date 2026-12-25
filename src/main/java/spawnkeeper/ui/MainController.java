@@ -32,6 +32,7 @@ import spawnkeeper.files.FolderOpener;
 import spawnkeeper.model.ServerProfile;
 import spawnkeeper.server.ResourceUsage;
 import spawnkeeper.server.Server;
+import spawnkeeper.server.ServerPorts;
 import spawnkeeper.server.ServerState;
 import spawnkeeper.server.UsageMonitor;
 
@@ -213,13 +214,16 @@ public class MainController {
         if (file != null) {
             Path jar = file.toPath().toAbsolutePath();
             Path folder = jar.getParent().getFileName();
-            add(ServerProfile.create(folder == null ? "Minecraft" : folder.toString(), jar));
+            add(ServerProfile.create(folder == null ? "Minecraft" : folder.toString(), jar), false);
         }
     }
 
     @FXML
     void start() {
         Server server = selected();
+        if (!confirmPort(server, "port.start")) {
+            return;
+        }
         Path directory = server.profile().directoryPath();
         try {
             if (!Eula.isAccepted(directory)) {
@@ -244,8 +248,12 @@ public class MainController {
 
     @FXML
     void restart() {
-        selected().restart();
-        refresh();
+        Server server = selected();
+        // Asked before stopping, so the server keeps running if the user cancels.
+        if (confirmPort(server, "port.restart")) {
+            server.restart();
+            refresh();
+        }
     }
 
     @FXML
@@ -413,9 +421,29 @@ public class MainController {
         }
     }
 
+    /** Asks before a start that is likely to fail. It may still work: some programs do not use server.properties. */
+    private boolean confirmPort(Server server, String action) {
+        return ServerPorts.findConflict(server, context.manager().servers())
+                .map(conflict -> context.dialogs().confirm(texts.get("port.confirm", conflict.server().profile().name(),
+                        conflict.port(), server.profile().name()), texts.get(action)))
+                .orElse(true);
+    }
+
+    /** Adds a server that was just created, and gives it a port of its own. */
     private void add(ServerProfile profile) {
+        add(profile, true);
+    }
+
+    private void add(ServerProfile profile, boolean created) {
         try {
-            reloadServers(context.manager().add(profile));
+            Server server = context.manager().add(profile);
+            try {
+                if (created) {
+                    ServerPorts.assignFree(server, context.manager().servers());
+                }
+            } finally {
+                reloadServers(server);
+            }
         } catch (UserException | IOException e) {
             context.dialogs().error(e);
         }
