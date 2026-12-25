@@ -74,6 +74,11 @@ public final class AppStorage {
         return serversDirectory;
     }
 
+    /** Where {@link AppLog} writes its files. */
+    public Path logDirectory() {
+        return directory;
+    }
+
     /** Fails if the portable version is in a folder where it cannot save anything. */
     public void checkWritable() throws UserException {
         if (portableRoot == null) {

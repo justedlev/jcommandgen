@@ -126,6 +126,7 @@ Changing the language does not affect running servers, but save your changes fir
 | Data | Installed version | Portable version |
 |---|---|---|
 | List of servers, language, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
+| Log files with the errors of Spawnkeeper | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |
 
@@ -149,6 +150,13 @@ The portable version does not see the servers of an installed version. Click **A
 the same server from both at once.
 
 ## Solve problems
+
+**Report a problem.** Spawnkeeper writes unexpected errors to `spawnkeeper.0.log`, and older ones to
+`spawnkeeper.1.log`. [Where your data is](#where-your-data-is) shows the folder. Each file can grow to about 1 MB, and
+the oldest messages are then deleted. Add the part about the problem to your
+[report](https://github.com/justedlev/spawnkeeper/issues/new/choose), but check it for private data first, because
+reports are public. The files do not contain console commands or server output, but they can contain folder names, which
+often include your user name, and server names.
 
 **"This server needs a newer version of Java."** Install the version the server needs, then choose its `java` program
 (`java.exe` on Windows) in **Launch settings**.

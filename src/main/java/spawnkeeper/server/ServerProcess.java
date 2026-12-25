@@ -1,6 +1,7 @@
 package spawnkeeper.server;
 
 import spawnkeeper.UserException;
+import spawnkeeper.files.AppLog;
 import spawnkeeper.files.Eula;
 import spawnkeeper.model.ServerProfile;
 
@@ -235,6 +236,7 @@ public final class ServerProcess {
             try {
                 launch(profile);
             } catch (UserException | IOException e) {
+                AppLog.error(e);
                 state = ServerState.CRASHED;
                 log.add("[Spawnkeeper] Restart failed: " + e.getMessage());
             }
