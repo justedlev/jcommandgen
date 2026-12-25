@@ -41,8 +41,7 @@ public final class ServerFiles {
     /** The small file with which current versions of Forge start. */
     private static final Pattern FORGE_STARTER = Pattern.compile("forge-.+-shim\\.jar");
 
-    /** Forge and NeoForge create these, but users also give their own scripts such names. */
-    private static final Set<String> RUN_SCRIPTS = Set.of("run.sh", "run.bat");
+    /** Shows that Forge or NeoForge created a run script. Users also give their own scripts such names. */
     private static final Pattern FORGE_ARGUMENTS =
             Pattern.compile("@\"?libraries[/\\\\]net[/\\\\](?:minecraftforge|neoforged)[/\\\\]");
     private static final int MAX_SCRIPT_SIZE = 64 * 1024;
@@ -112,7 +111,7 @@ public final class ServerFiles {
 
     /** Scripts are recognized by their content, so this still works after a deletion that was not completed. */
     private static boolean isForgeFile(Path file, String name) throws IOException {
-        if (!RUN_SCRIPTS.contains(name)) {
+        if (!ForgeFiles.isRunScript(name)) {
             return FORGE_STARTER.matcher(name).matches();
         }
         // ISO 8859-1 accepts every byte, so the encoding of the script does not matter.
