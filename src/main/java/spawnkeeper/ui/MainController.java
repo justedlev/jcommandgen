@@ -71,6 +71,7 @@ public class MainController {
     @FXML private MenuItem killItem;
     @FXML private MenuItem backupItem;
     @FXML private MenuItem removeItem;
+    @FXML private MenuItem deleteItem;
     @FXML private Menu languageMenu;
     @FXML private VBox emptyPane;
     @FXML private VBox serverPane;
@@ -286,6 +287,12 @@ public class MainController {
     }
 
     @FXML
+    void deleteServer() {
+        tabs.getSelectionModel().select(settingsTab);
+        settingsController.delete();
+    }
+
+    @FXML
     void minimize() {
         stage().setIconified(true);
     }
@@ -388,6 +395,7 @@ public class MainController {
         killItem.setDisable(state != ServerState.STOPPING);
         backupItem.setDisable(busy);
         removeItem.setDisable(state.isActive() || busy);
+        deleteItem.setDisable(state.isActive() || busy);
     }
 
     private Server selected() {
@@ -402,6 +410,19 @@ public class MainController {
             serverList.getSelectionModel().selectFirst();
         }
         show(selected());
+    }
+
+    /** A deletion ends in the background, possibly after this window has replaced the one where it began. */
+    private void dropDeletedServers() {
+        List<Server> servers = context.manager().servers();
+        if (servers.containsAll(serverList.getItems())) {
+            return;
+        }
+        if (servers.contains(selected())) {
+            serverList.getItems().retainAll(servers);
+        } else {
+            reloadServers(null);
+        }
     }
 
     private void refreshProfile() {
@@ -438,6 +459,7 @@ public class MainController {
                 return;
             }
         }
+        dropDeletedServers();
         List<ServerState> states = serverList.getItems().stream().map(item -> item.process().state()).toList();
         if (!states.equals(shownStates)) {
             shownStates = states;

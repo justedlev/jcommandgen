@@ -6,6 +6,7 @@
 - [Console and players](#console-and-players)
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
+- [Remove or delete a server](#remove-or-delete-a-server)
 - [Backups](#backups)
 - [Application menu](#application-menu)
 - [Where your data is](#where-your-data-is)
@@ -39,7 +40,7 @@ that start from a `run` script are not supported yet.
   save are lost.
 
 If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
-it. If a world is being backed up or restored, Spawnkeeper finishes that before it closes.
+it. If a world is being backed up or restored, or a server is being deleted, Spawnkeeper finishes that before it closes.
 
 ## Console and players
 
@@ -76,7 +77,24 @@ its first start, because the server creates the rest itself.
 **Create start script** saves a `.cmd` or `.sh` file that starts the server without Spawnkeeper. The script contains
 the current settings and folder, so create it again if you change them.
 
-**Remove from list** only removes the server from Spawnkeeper. Its files stay on your computer.
+## Remove or delete a server
+
+**Remove from list** in **Launch settings** only removes the server from Spawnkeeper. Its files stay on your computer.
+
+To delete a server completely, stop it, open the application menu, and choose **Server** > **Delete with files**.
+Spawnkeeper shows the full path of the folder and asks first. This deletes the worlds and the backups in the folder
+permanently: they do not go to the recycle bin or trash. Copy the backups you need to another place before.
+
+- **Other files stay.** Spawnkeeper deletes only what it recognizes as server files, such as worlds, plugins, mods, and
+  logs. If the folder contains anything else, the confirmation lists what will be deleted and what will stay. If it
+  does not, the folder is deleted too.
+- **Links are not followed.** A symbolic link in the folder is deleted, but not the files it points to.
+- **Some folders are refused:** a folder that contains another server from the list, that is itself a link, or that is
+  also used for other things, such as your home folder, `Downloads`, a whole drive, or the folder of the game.
+- **The server must not be in use,** by a backup or by another program.
+
+If some files cannot be deleted, a message says so and the server stays in the list. The files that were already deleted
+cannot be brought back. Close the programs that use the rest and try again.
 
 ## Backups
 
@@ -101,7 +119,7 @@ The button in the upper-left corner of the window opens the application menu.
 | File | Create or add a server, save the changes in the open tab, and exit |
 | Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console |
 | View | Switch between the tabs, and full screen |
-| Server | Start, stop, back up, or remove the selected server, and more |
+| Server | Start, stop, back up, remove, or delete the selected server, and more |
 | Window | Minimize and maximize |
 | Language | The available languages |
 | Help | This guide, keyboard shortcuts, releases, problem reports, third-party software, and a description of Spawnkeeper with its version |

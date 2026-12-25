@@ -70,12 +70,12 @@ public final class ServerProcess {
         requestStop();
     }
 
-    /** Whether the world files are being backed up or restored. */
+    /** Whether the server's files are being backed up, restored, or deleted. */
     public synchronized boolean isReserved() {
         return reserved;
     }
 
-    /** Reserves the world files. Until {@link #release()}, no server process is launched. */
+    /** Reserves the server's files. Until {@link #release()}, no server process is launched. */
     synchronized void reserve(boolean onlyStopped) throws UserException {
         if (reserved) {
             throw new UserException("error.server.busy");

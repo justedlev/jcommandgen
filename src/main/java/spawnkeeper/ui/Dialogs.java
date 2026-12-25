@@ -2,6 +2,7 @@ package spawnkeeper.ui;
 
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -69,6 +70,16 @@ public final class Dialogs {
         ButtonType reject = new ButtonType(cancel, ButtonBar.ButtonData.CANCEL_CLOSE);
         return alert(Alert.AlertType.CONFIRMATION, "Spawnkeeper", message, accept, reject)
                 .showAndWait().filter(accept::equals).isPresent();
+    }
+
+    /** Asks before an action that cannot be undone. Pressing Enter cancels it. */
+    public boolean confirmIrreversible(String message, String action) {
+        ButtonType accept = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
+        ButtonType reject = new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = alert(Alert.AlertType.WARNING, "Spawnkeeper", message, accept, reject);
+        ((Button) alert.getDialogPane().lookupButton(accept)).setDefaultButton(false);
+        ((Button) alert.getDialogPane().lookupButton(reject)).setDefaultButton(true);
+        return alert.showAndWait().filter(accept::equals).isPresent();
     }
 
     public boolean acceptEula(Runnable openAgreement) {
