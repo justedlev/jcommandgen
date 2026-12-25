@@ -39,6 +39,8 @@ public class SettingsController {
     @FXML private Label ramHint;
     @FXML private MFXTextField jar;
     @FXML private MFXTextField java;
+    @FXML private MFXTextField javaArguments;
+    @FXML private MFXTextField serverArguments;
     @FXML private MFXToggleButton autoRestart;
     @FXML private MFXToggleButton skipOutdated;
     @FXML private MFXToggleButton serverWindow;
@@ -56,8 +58,9 @@ public class SettingsController {
         ramHint.setText(texts.get("settings.ram.hint", SYSTEM_RAM_MB));
         java.setPromptText(texts.get("settings.java.prompt", LaunchCommand.defaultJava()));
         List<ObservableValue<?>> inputs = List.of(name.textProperty(), minRam.textProperty(), maxRam.textProperty(),
-                jar.textProperty(), java.textProperty(), autoRestart.selectedProperty(),
-                skipOutdated.selectedProperty(), serverWindow.selectedProperty());
+                jar.textProperty(), java.textProperty(), javaArguments.textProperty(),
+                serverArguments.textProperty(), autoRestart.selectedProperty(), skipOutdated.selectedProperty(),
+                serverWindow.selectedProperty());
         inputs.forEach(input -> input.addListener((observable, old, value) -> {
             if (!loading) {
                 setChanged(true);
@@ -87,6 +90,8 @@ public class SettingsController {
         maxRam.setText(Integer.toString(profile.maxRamMb()));
         jar.setText(profile.jarName());
         java.setText(profile.javaPath());
+        javaArguments.setText(profile.javaArguments());
+        serverArguments.setText(profile.serverArguments());
         autoRestart.setSelected(profile.autoRestart());
         skipOutdated.setSelected(profile.skipOutdatedWarning());
         serverWindow.setSelected(profile.serverWindow());
@@ -188,7 +193,8 @@ public class SettingsController {
         }
         ServerProfile current = server.profile();
         return new ServerProfile(current.id(), name.getText().trim(), current.directory(), jar.getText(), min, max,
-                java.getText(), serverWindow.isSelected(), skipOutdated.isSelected(), autoRestart.isSelected());
+                java.getText(), javaArguments.getText(), serverArguments.getText(),
+                serverWindow.isSelected(), skipOutdated.isSelected(), autoRestart.isSelected());
     }
 
     private File existingDirectory() {
