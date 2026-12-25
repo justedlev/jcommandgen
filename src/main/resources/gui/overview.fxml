@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="spawnkeeper.ui.OverviewController">
+      fx:controller="io.github.justedlev.spawnkeeper.ui.OverviewController">
     <HBox styleClass="stats" spacing="12">
         <HBox styleClass="card, stat" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
             <MFXFontIcon description="fas-users" size="18"/>

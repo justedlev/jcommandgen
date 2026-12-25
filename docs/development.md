@@ -17,8 +17,8 @@ java -jar target/spawnkeeper-0.11.0.jar
 `./mvnw package` also copies the dependencies to `target/lib`. JavaFX libraries contain native code, so a build only runs
 on the operating system it was made on.
 
-To start the application from an IDE, run `spawnkeeper.SpawnkeeperLauncher`, not `SpawnkeeperApplication`. JavaFX
-refuses to start an `Application` class from the class path.
+To start the application from an IDE, run `SpawnkeeperLauncher`, not `SpawnkeeperApplication`. JavaFX refuses to start
+an `Application` class from the class path.
 
 To keep test data away from your own servers, use another home folder:
 
@@ -30,18 +30,20 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 
 ## Structure
 
+All packages are inside `io.github.justedlev.spawnkeeper`:
+
 | Package | Responsibility |
 |---|---|
-| `spawnkeeper` | The start of the application, `Configuration`, and `UserException` |
-| `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments |
-| `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
-| `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, backups, and deleting a server |
-| `spawnkeeper.download` | Mojang's version list and server downloads |
-| `spawnkeeper.mods.catalog` | Finding mods on Modrinth, installing them on a server, and copying them to a client |
-| `spawnkeeper.mods.local` | Reading mod files of clients and servers, and copying mods to a server |
-| `spawnkeeper.ui` | JavaFX controllers and dialogs |
+| The package itself | The start of the application, `Configuration`, and `UserException` |
+| `model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments |
+| `server` | Server processes, log parsing, the list of servers, and backups of running servers |
+| `files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, backups, and deleting a server |
+| `download` | Mojang's version list and server downloads |
+| `mods.catalog` | Finding mods on Modrinth, installing them on a server, and copying them to a client |
+| `mods.local` | Reading mod files of clients and servers, and copying mods to a server |
+| `ui` | JavaFX controllers and dialogs |
 
-Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
+Only `ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
 and the texts are in `src/main/resources/i18n`.
 
 ## Technical settings
@@ -212,7 +214,7 @@ them. The server in the forms is `selected()`, not the selection in the list, wh
 **Third-party software.** Maven writes the runtime dependencies and their versions to `third-party.txt`. If you add a
 library from a new group, add its license to `ThirdParty` and `NOTICE`. `ThirdPartyTest` fails until you do.
 
-**New versions.** `ReleaseCheck`, in `spawnkeeper.download`, reads the list of releases from GitHub's public API. It
+**New versions.** `ReleaseCheck`, in the package `download`, reads the list of releases from GitHub's public API. It
 does not use the address of the latest release, because that one ignores prereleases, and beta versions are prereleases.
 Only tags such as `v1.2.3` count. The request must not contain anything about the user or the computer. `ReleaseNotice`
 checks once per start and ignores errors. A build that is not packaged has no version and does not check.

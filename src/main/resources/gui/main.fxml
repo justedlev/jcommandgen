@@ -23,7 +23,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="spawnkeeper.ui.MainController" stylesheets="@style.css">
+            fx:controller="io.github.justedlev.spawnkeeper.ui.MainController" stylesheets="@style.css">
     <top>
         <HeaderBar styleClass="title-bar">
             <left>

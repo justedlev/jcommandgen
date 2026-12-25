@@ -33,7 +33,7 @@ options=(
     --vendor justedlev
     --input "$input"
     --main-jar "spawnkeeper-$version.jar"
-    --main-class spawnkeeper.SpawnkeeperLauncher
+    --main-class io.github.justedlev.spawnkeeper.SpawnkeeperLauncher
     --java-options --enable-native-access=ALL-UNNAMED
     --add-modules "$modules"
     --jlink-options "--strip-java-debug-attributes --no-man-pages --no-header-files"

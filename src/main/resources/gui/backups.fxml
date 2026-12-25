@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="spawnkeeper.ui.BackupsController" styleClass="page" spacing="12">
+      fx:controller="io.github.justedlev.spawnkeeper.ui.BackupsController" styleClass="page" spacing="12">
     <HBox spacing="8" alignment="CENTER_LEFT">
         <MFXButton fx:id="createButton" text="%backups.create" onAction="#create" minWidth="-Infinity" styleClass="button, mfx-button, primary"><graphic><MFXFontIcon description="fas-box-archive" size="14"/></graphic></MFXButton>
         <MFXButton fx:id="restoreButton" text="%backups.restore" onAction="#restore" minWidth="-Infinity"><graphic><MFXFontIcon description="fas-clock-rotate-left" size="14"/></graphic></MFXButton>
