@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.download.Downloader;
+import spawnkeeper.files.Checksums;
 import spawnkeeper.mods.catalog.ModVersion.Dependency;
 
 import java.io.IOException;
@@ -24,7 +25,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -151,7 +151,7 @@ public final class ModCatalog {
     /** Downloads a mod and verifies its checksum. The target is deleted if this fails. */
     void download(ModVersion.File file, Path target, LongConsumer onReceived)
             throws IOException, InterruptedException, UserException {
-        MessageDigest digest = ModFolder.sha512();
+        MessageDigest digest = Checksums.digest(ModFolder.ALGORITHM);
         boolean complete = false;
         AtomicLong received = new AtomicLong();
         try (OutputStream output = Files.newOutputStream(target)) {
@@ -166,7 +166,7 @@ public final class ModCatalog {
                 });
                 return null;
             });
-            if (!HexFormat.of().formatHex(digest.digest()).equals(file.sha512())) {
+            if (!Checksums.finish(digest).equals(file.sha512())) {
                 throw new UserException("error.download.checksum");
             }
             complete = true;
