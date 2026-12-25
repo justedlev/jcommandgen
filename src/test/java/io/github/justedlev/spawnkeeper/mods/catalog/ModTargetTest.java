@@ -35,6 +35,20 @@ class ModTargetTest {
     }
 
     @Test
+    void acceptsNeoForgeServers() throws Exception {
+        assertEquals(new ModTarget(Loader.NEOFORGE, "1.21.1"),
+                ModTarget.detect(profile(forge(directory, "neoforged/neoforge/21.1.77"))));
+        // A test version for a snapshot does not tell its Minecraft version for certain.
+        Path snapshot = Files.createDirectory(directory.resolve("snapshot"));
+        assertProblem("error.catalog.unknown-version",
+                forge(snapshot, "neoforged/neoforge/26.1.0.0-alpha.2+snapshot-1"));
+        // NeoForge for Minecraft 1.20.1 runs mods for Forge.
+        Path early = Files.createDirectory(directory.resolve("early"));
+        assertEquals(new ModTarget(Loader.FORGE, "1.20.1"),
+                ModTarget.detect(profile(forge(early, "neoforged/forge/1.20.1-47.1.106"))));
+    }
+
+    @Test
     void acceptsForgeServers() throws Exception {
         assertEquals(new ModTarget(Loader.FORGE, "1.20.1"),
                 ModTarget.detect(profile(forge(directory, "minecraftforge/forge/1.20.1-47.4.32"))));
@@ -68,7 +82,6 @@ class ModTargetTest {
         assertProblem("error.catalog.loader", jar("a.jar", "net.minecraft.bundler.Main", Map.of()));
         assertProblem("error.catalog.loader",
                 jar("b.jar", "org.quiltmc.loader.impl.launch.server.QuiltServerLauncher", Map.of()));
-        assertProblem("error.catalog.loader", forge(directory, "neoforged/neoforge/21.1.77"));
         assertProblem("error.catalog.loader", Files.writeString(directory.resolve("damaged.jar"), "text"));
         assertProblem("error.jar.missing", directory.resolve("missing.jar"));
     }
