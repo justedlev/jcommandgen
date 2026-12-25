@@ -1,5 +1,7 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
@@ -21,6 +23,7 @@ import java.util.logging.Logger;
  *
  * <p>Never pass passwords, console commands, or server output to it, because such reports are public.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AppLog {
 
     /** The newest messages are in the file with the number 0. */
@@ -29,9 +32,6 @@ public final class AppLog {
     private static final int FILES = 2;
     /** Not the root logger, so that messages of the libraries stay out of the file. */
     private static final Logger LOGGER = Logger.getLogger("spawnkeeper");
-
-    private AppLog() {
-    }
 
     /** Starts to write to files in the given directory and to log uncaught exceptions. */
     public static void start(Path directory) {

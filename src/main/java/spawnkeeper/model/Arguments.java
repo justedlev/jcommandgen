@@ -1,5 +1,7 @@
 package spawnkeeper.model;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 
 import java.util.ArrayList;
@@ -12,10 +14,8 @@ import java.util.List;
  * backslashes, because they are common in Windows paths. An argument can therefore never contain a double quote, which
  * could not be passed on safely in a Windows batch file.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Arguments {
-
-    private Arguments() {
-    }
 
     public static List<String> split(String line) throws UserException {
         List<String> arguments = new ArrayList<>();

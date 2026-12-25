@@ -1,5 +1,7 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
@@ -7,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,6 +21,7 @@ import java.util.regex.Pattern;
  * script tells which version is installed. The scripts are read, never run: another process between this application and
  * the server would survive a forced stop.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ForgeFiles {
 
     /** Names of the scripts that the installers create. */
@@ -39,9 +43,6 @@ public final class ForgeFiles {
     public record Memory(Integer min, Integer max) {
     }
 
-    private ForgeFiles() {
-    }
-
     public static boolean isRunScript(String fileName) {
         return RUN_SCRIPTS.contains(fileName);
     }
@@ -54,7 +55,7 @@ public final class ForgeFiles {
             versionDirectory(directory, name);
         } else if (OTHER_JAR.matcher(name).matches()) {
             for (String script : RUN_SCRIPTS) {
-                if (Files.isRegularFile(directory.resolve(script)) && findVersion(directory.resolve(script)) != null) {
+                if (Files.isRegularFile(directory.resolve(script)) && findVersion(directory.resolve(script)).isPresent()) {
                     return directory.resolve(script);
                 }
             }
@@ -78,31 +79,31 @@ public final class ForgeFiles {
 
     /**
      * Returns the folder of the installed version, relative to the server's folder and separated by {@code /}. Its last
-     * two parts are the name of the loader and its version. Null if no run script of Forge or NeoForge is found.
+     * two parts are the name of the loader and its version. Empty if no run script of Forge or NeoForge is found.
      *
      * @param serverFile the file that starts the server. If it is not a run script, the ones next to it are used.
      */
-    public static String installedVersion(Path directory, String serverFile) throws IOException {
+    public static Optional<String> installedVersion(Path directory, String serverFile) throws IOException {
         for (String script : isRunScript(serverFile) ? List.of(serverFile) : RUN_SCRIPTS) {
             Path file = directory.resolve(script);
-            String version = Files.isRegularFile(file) ? findVersion(file) : null;
-            if (version != null) {
+            Optional<String> version = Files.isRegularFile(file) ? findVersion(file) : Optional.empty();
+            if (version.isPresent()) {
                 return version;
             }
         }
-        return null;
+        return Optional.empty();
     }
 
-    /** Returns the file with the user's own options for Java, or null if there is none. */
-    public static String userArgumentFile(Path directory) {
-        return Files.isRegularFile(directory.resolve(USER_ARGUMENTS)) ? USER_ARGUMENTS : null;
+    /** Returns the file with the user's own options for Java, or nothing if there is none. */
+    public static Optional<String> userArgumentFile(Path directory) {
+        return Optional.of(USER_ARGUMENTS).filter(file -> Files.isRegularFile(directory.resolve(file)));
     }
 
     /** Reads the memory limits from the user's own options for Java. */
     public static Memory memory(Path directory) throws IOException {
         Integer min = null;
         Integer max = null;
-        if (userArgumentFile(directory) != null) {
+        if (userArgumentFile(directory).isPresent()) {
             for (String line : lines(directory.resolve(USER_ARGUMENTS))) {
                 for (String option : line.replaceFirst("#.*", "").trim().split("[\\s\"']+")) {
                     Matcher matcher = MEMORY.matcher(option);
@@ -127,21 +128,14 @@ public final class ForgeFiles {
     }
 
     private static String versionDirectory(Path directory, String runScript) throws UserException, IOException {
-        String version = findVersion(directory.resolve(runScript));
-        if (version == null) {
-            throw new UserException("error.forge.script", directory.resolve(runScript));
-        }
-        return version;
+        return findVersion(directory.resolve(runScript))
+                .orElseThrow(() -> new UserException("error.forge.script", directory.resolve(runScript)));
     }
 
-    private static String findVersion(Path runScript) throws IOException {
-        for (String line : lines(runScript)) {
-            Matcher matcher = ARGUMENT_FILE.matcher(line);
-            if (!COMMENT.matcher(line).matches() && matcher.find()) {
-                return matcher.group(1).replace('\\', '/');
-            }
-        }
-        return null;
+    private static Optional<String> findVersion(Path runScript) throws IOException {
+        return lines(runScript).stream().filter(line -> !COMMENT.matcher(line).matches())
+                .map(ARGUMENT_FILE::matcher).filter(Matcher::find)
+                .map(matcher -> matcher.group(1).replace('\\', '/')).findFirst();
     }
 
     private static List<String> lines(Path file) throws IOException {

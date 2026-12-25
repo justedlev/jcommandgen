@@ -47,8 +47,8 @@ public final class ServerSetup {
 
     /** After an update, only the run script tells which of the versions in the libraries is installed. */
     private static GameSetup fromRunScript(ServerProfile profile) {
-        Optional<String> installed = Try.of(() -> Optional.ofNullable(
-                        ForgeFiles.installedVersion(profile.directoryPath(), profile.jarName())))
+        Optional<String> installed = Try.of(
+                        () -> ForgeFiles.installedVersion(profile.directoryPath(), profile.jarName()))
                 .recover(IOException.class, e -> Optional.empty()).get();
         return installed.map(ServerSetup::fromInstalledVersion).orElse(GameSetup.UNKNOWN);
     }

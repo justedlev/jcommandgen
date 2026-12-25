@@ -26,10 +26,9 @@ public final class LaunchCommand {
         boolean forge = ForgeFiles.isRunScript(profile.jarName());
         List<String> command = new ArrayList<>();
         command.add(profile.javaPath().isEmpty() ? defaultJava() : profile.javaPath());
-        String userArguments = forge ? ForgeFiles.userArgumentFile(profile.directoryPath()) : null;
-        if (userArguments != null) {
+        if (forge) {
             // Comes first, so that the memory and other settings of this application win.
-            command.add("@" + userArguments);
+            ForgeFiles.userArgumentFile(profile.directoryPath()).ifPresent(file -> command.add("@" + file));
         }
         command.add("-Xms" + profile.minRamMb() + "M");
         command.add("-Xmx" + profile.maxRamMb() + "M");

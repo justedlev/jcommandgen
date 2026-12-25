@@ -1,5 +1,7 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
@@ -39,6 +41,7 @@ import java.util.zip.ZipOutputStream;
  * <p>A backup follows links, so it contains the files that the server sees. A restore never does: it moves links like
  * any other file and does not touch what they lead to. Measuring and deleting do not follow links either.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Backups {
 
     public static final String DIRECTORY = "backups";
@@ -73,9 +76,6 @@ public final class Backups {
 
     /** When an automatic backup was made, according to its name. Copying a file can change its other times. */
     private record AutomaticBackup(Path file, LocalDateTime time, int number) {
-    }
-
-    private Backups() {
     }
 
     /** Returns the existing backups, newest first. This can be slow, because it measures the replaced worlds. */

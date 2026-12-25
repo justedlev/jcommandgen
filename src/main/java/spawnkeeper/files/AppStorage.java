@@ -3,6 +3,9 @@ package spawnkeeper.files;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import spawnkeeper.UserException;
 import spawnkeeper.model.BackupSchedule;
 import spawnkeeper.model.ServerProfile;
@@ -24,6 +27,7 @@ import java.util.function.UnaryOperator;
  * <p>The portable version keeps everything in its own folder. Paths inside that folder are saved relative to it, so
  * they stay correct when the folder is moved.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AppStorage {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -64,17 +68,13 @@ public final class AppStorage {
     }
 
     private final Path directory;
+    /** Where new servers are created unless the user chooses another place. */
+    @Getter
     private final Path serversDirectory;
     /** The folder of the portable version, or null if the application is installed. */
     private final Path portableRoot;
     /** Kept for as long as this object exists, because an unreachable channel is closed and loses its lock. */
     private FileChannel lockChannel;
-
-    private AppStorage(Path directory, Path serversDirectory, Path portableRoot) {
-        this.directory = directory;
-        this.serversDirectory = serversDirectory;
-        this.portableRoot = portableRoot;
-    }
 
     /** The storage for this copy of the application: its own folder if it is portable, or the home folder. */
     public static AppStorage create() {
@@ -94,11 +94,6 @@ public final class AppStorage {
     /** Where {@link AppLog} writes its files. */
     public Path logDirectory() {
         return directory;
-    }
-
-    /** Where new servers are created unless the user chooses another place. */
-    public Path serversDirectory() {
-        return serversDirectory;
     }
 
     /** Folders that hold more than one server. Neither they nor the folders around them can be deleted as a server. */

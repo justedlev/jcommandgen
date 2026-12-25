@@ -1,5 +1,7 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 
 import java.util.Map;
@@ -8,6 +10,7 @@ import java.util.Map;
  * Checks the values of known numeric settings in {@code server.properties}. The server does not report wrong
  * values clearly: it replaces text with the default and moves a view distance into the range it supports.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PropertyRules {
 
     private static final Map<String, Range> RANGES = Map.of(
@@ -15,9 +18,6 @@ public final class PropertyRules {
             "server-port", new Range(1, 65535),
             "max-players", new Range(0, Integer.MAX_VALUE),
             "view-distance", new Range(2, 32));
-
-    private PropertyRules() {
-    }
 
     /**
      * Returns the value to save. Spaces around a known number are removed, because the server would use the default

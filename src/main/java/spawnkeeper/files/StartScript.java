@@ -1,5 +1,7 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 import spawnkeeper.model.ServerProfile;
 import spawnkeeper.server.LaunchCommand;
@@ -13,10 +15,8 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /** Creates a script that starts a server without this application. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class StartScript {
-
-    private StartScript() {
-    }
 
     public static void write(ServerProfile profile, Path file) throws UserException, IOException {
         boolean batch = file.getFileName().toString().toLowerCase(Locale.ROOT).matches(".*\\.(cmd|bat)");

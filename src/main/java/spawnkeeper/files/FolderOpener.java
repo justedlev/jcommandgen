@@ -1,5 +1,7 @@
 package spawnkeeper.files;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
@@ -13,12 +15,10 @@ import java.util.concurrent.TimeUnit;
  * Shows folders in the file manager of the operating system. JavaFX cannot do this: on Windows, its
  * {@code HostServices.showDocument} always starts the web browser.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FolderOpener {
 
     private static final Duration WAIT = Duration.ofSeconds(10);
-
-    private FolderOpener() {
-    }
 
     /** Can take several seconds, so do not call it on the JavaFX thread. */
     public static void open(Path folder) throws UserException, InterruptedException {
