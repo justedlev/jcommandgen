@@ -51,6 +51,10 @@
                             <MenuItem fx:id="pasteItem" id="paste" text="%edit.paste" accelerator="Shortcut+V" onAction="#paste"/>
                             <SeparatorMenuItem/>
                             <MenuItem fx:id="selectAllItem" id="selectAll" text="%edit.select-all" accelerator="Shortcut+A" onAction="#selectAll"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem fx:id="findItem" id="find" text="%console.find" accelerator="Shortcut+F" onAction="#find"/>
+                            <MenuItem fx:id="findNextItem" id="findNext" text="%console.find.next" accelerator="F3" onAction="#findNext"/>
+                            <MenuItem fx:id="findPreviousItem" id="findPrevious" text="%console.find.previous" accelerator="Shift+F3" onAction="#findPrevious"/>
                         </Menu>
                         <Menu fx:id="viewMenu" text="%menu.view">
                             <MenuItem fx:id="dashboardItem" id="dashboard" text="%pane.dashboard" accelerator="Shortcut+0" onAction="#showDashboard"/>

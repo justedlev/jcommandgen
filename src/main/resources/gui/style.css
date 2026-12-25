@@ -220,6 +220,10 @@
 .console { -fx-background-color: -sk-console; -fx-background-radius: 14; }
 .console-options { -fx-border-color: transparent -sk-line transparent transparent; -fx-padding: 8 3 8 3; }
 .console-options .mfx-button, .console-options .toggle-button { -fx-padding: 0.9em 0.538em 0.538em 0.538em; -fx-pref-width: 2.3em; }
+.console-find { -fx-border-color: transparent transparent -sk-line transparent; -fx-padding: 6 8 6 8; }
+.console-find .label { -fx-padding: 0 8 0 8; }
+.console-match { -fx-fill: -sk-match; -fx-stroke: null; }
+.console .list-cell:selected .console-match { -fx-stroke: -sk-warning; }
 .console .list-view { -fx-font-family: "Monospaced"; -fx-font-size: 12px; -fx-padding: 12 6 12 0; }
 .console .list-cell { -fx-background-radius: 0; -fx-padding: 2 10 2 10; }
 .console .list-cell.warning { -fx-text-fill: -sk-warning; }

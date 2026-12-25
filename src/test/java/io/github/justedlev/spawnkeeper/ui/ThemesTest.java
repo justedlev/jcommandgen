@@ -5,6 +5,7 @@ import javafx.application.ColorScheme;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -42,16 +43,16 @@ class ThemesTest {
     /** What is written on what. Buttons use the same text on each of their colors. */
     private static final Map<String, List<String>> TEXTS = Map.ofEntries(
             Map.entry("-sk-text", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
-                    "-sk-field", "-sk-console", "-fx-accent")),
+                    "-sk-field", "-sk-console", "-sk-match", "-fx-accent")),
             Map.entry("-sk-muted", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
                     "-sk-field", "-sk-console")),
             Map.entry("-sk-prompt", List.of("-sk-field")),
             Map.entry("-sk-grass", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-console",
-                    "-sk-running-back")),
+                    "-sk-match", "-sk-running-back")),
             Map.entry("-sk-warning", List.of("-fx-background", "-sk-surface", "-sk-raised", "-sk-console",
-                    "-sk-warning-back")),
+                    "-sk-match", "-sk-warning-back")),
             Map.entry("-sk-danger", List.of("-fx-background", "-sk-surface", "-sk-raised", "-sk-console",
-                    "-sk-danger-back")),
+                    "-sk-match", "-sk-danger-back")),
             Map.entry("-sk-notice-text", List.of("-sk-warning-back")),
             Map.entry("-sk-button-text", List.of("-sk-button", "-sk-primary", "-sk-danger-button")));
 
@@ -61,7 +62,8 @@ class ThemesTest {
             ObjectProperty<ColorScheme> system = new SimpleObjectProperty<>(ColorScheme.LIGHT);
             List<Theme> saved = new ArrayList<>();
             Stage stage = new Stage();
-            stage.setScene(new Scene(new StackPane(), 100, 100));
+            // JavaFX loads its standard stylesheet, which paints the background, together with the first control.
+            stage.setScene(new Scene(new StackPane(new Label()), 100, 100));
             try (Themes themes = new Themes(Theme.DARK, system, saved::add)) {
                 themes.apply(stage);
                 assertScheme(ColorScheme.DARK, stage);

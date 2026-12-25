@@ -303,7 +303,9 @@ user's changes, which are saved in `settings.json` by item `id`, so do not renam
 **Console.** Each line is a cell of a `ListView`. Wrapped lines have different heights, which the list only estimates
 until it shows them, so its position is not exact. `ConsoleScroll` corrects it after the layouts that follow a change. It
 also remembers whether the console follows new lines. Call `beforeChange` before changing the lines or their heights, and
-do not read the scroll bar to find out whether the end is shown.
+do not read the scroll bar to find out whether the end is shown. `ConsoleController` keeps all lines, and the list has
+only those that the filter shows. `ConsoleLine` recognizes warnings, errors, and the lines that belong to them. Found
+texts are marked behind the text of a cell, so marking does not change the height of a line.
 
 **Checked settings.** `PropertyRules` contains the allowed ranges for known numbers in `server.properties`. The ranges
 follow the Minecraft server's own code. `PropertiesController` checks only the settings that the user changed.
