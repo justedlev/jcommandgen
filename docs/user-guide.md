@@ -20,6 +20,7 @@
 4. Click **Download and create**.
 
 The server comes directly from Mojang, and Spawnkeeper checks that the file is not damaged.
+If there is no connection or the download stops, click **Try again**.
 
 If the version needs a newer Java than the one Spawnkeeper uses, a message tells you which one to install. Then choose
 it in **Launch settings**.
