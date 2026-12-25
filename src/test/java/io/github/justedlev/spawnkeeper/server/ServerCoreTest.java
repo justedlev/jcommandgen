@@ -173,6 +173,29 @@ class ServerCoreTest {
     }
 
     @Test
+    void clearedConsoleShowsOnlyNewLines() {
+        ConsoleLog log = new ConsoleLog(3);
+        List.of("1", "2", "3", "4").forEach(log::add);
+        long read = log.position();
+        log.add("unread");
+        long cleared = log.position();
+
+        log.clear();
+        assertEquals(cleared, log.position());
+        for (long position : List.of(0L, read, cleared)) {
+            assertEquals(new ConsoleLog.Chunk(List.of(), cleared), log.readSince(position));
+        }
+
+        log.add("new");
+        assertEquals(cleared + 1, log.position());
+        for (long position : List.of(0L, read, cleared)) {
+            assertEquals(List.of("new"), log.readSince(position).lines());
+        }
+        List.of("a", "b", "c").forEach(log::add);
+        assertEquals(List.of("a", "b", "c"), log.readSince(cleared).lines());
+    }
+
+    @Test
     void savesServersAndRejectsSharedDirectory(@TempDir Path directory) throws Exception {
         AppStorage storage = AppStorage.inHome(directory);
         ServerManager manager = new ServerManager(storage, Configuration.defaults());

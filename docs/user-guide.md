@@ -124,6 +124,10 @@ Type a command and press Enter. A leading `/` is optional. Press the up and down
 The console shows the last 5,000 lines. To copy some, select them and press Ctrl+C. The complete log is in the `logs`
 folder of the server, or in `server.log` for Minecraft 1.6 and earlier.
 
+To see only new lines, for example before you test a mod, select **Clear console** (the eraser button on the left side
+of the console), or right-click the console and choose it there. This removes the lines from Spawnkeeper only. The log
+files of the server are kept.
+
 Before Minecraft 1.6, a player whom you kick or ban stays in the list until the server stops or they join and leave
 again.
 

@@ -195,7 +195,11 @@
 .tab:selected .mfx-font-icon { -mfx-color: -sk-grass; }
 .tab:selected .focus-indicator { -fx-border-color: transparent; }
 
-.console { -fx-background-color: #0b0d0a; -fx-background-radius: 14; -fx-font-family: "Monospaced"; -fx-font-size: 12px; -fx-padding: 12 6 12 6; }
+.console { -fx-background-color: #0b0d0a; -fx-background-radius: 14; }
+.console-options { -fx-border-color: transparent -sk-line transparent transparent; -fx-padding: 8 3 8 3; }
+.console-options .mfx-button { -fx-background-color: transparent; -fx-background-radius: 7; -fx-border-radius: 7; -fx-padding: 5 5 5 5; }
+.console-options .mfx-button:hover { -fx-background-color: -sk-hover; }
+.console .list-view { -fx-font-family: "Monospaced"; -fx-font-size: 12px; -fx-padding: 12 6 12 0; }
 .console .list-cell { -fx-background-radius: 0; -fx-padding: 2 10 2 10; }
 .console .list-cell.warning { -fx-text-fill: -sk-warning; }
 .console .list-cell.error { -fx-text-fill: -sk-danger; }
