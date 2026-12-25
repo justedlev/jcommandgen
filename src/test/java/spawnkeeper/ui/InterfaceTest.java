@@ -52,7 +52,8 @@ class InterfaceTest {
             PropertiesFile.update(directory.resolve("server.properties"), Map.of("motd", "Welcome to " + name));
         }
         Path data = Files.createDirectory(home.resolve(".spawnkeeper"));
-        mapper.writeValue(data.resolve("settings.json").toFile(), Map.of("language", language));
+        // The tests must not use the internet, for example to look for new releases.
+        mapper.writeValue(data.resolve("settings.json").toFile(), Map.of("language", language, "checkReleases", false));
         mapper.writeValue(data.resolve("servers.json").toFile(), profiles);
         return TestWindow.open(home);
     }

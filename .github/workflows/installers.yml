@@ -53,7 +53,7 @@ jobs:
 
       - name: Install packaging tools
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm xvfb
+        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm xvfb libgtk-3-0
 
       - name: Build installer
         # The build runs the interface tests, which need a display
