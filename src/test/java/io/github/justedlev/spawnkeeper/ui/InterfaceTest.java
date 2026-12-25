@@ -366,8 +366,18 @@ class InterfaceTest {
             window.await("uptimeValue", Label.class, label -> label.getText().matches("0:00:\\d\\d"));
             window.await("memoryValue", Label.class, label -> label.getText().matches("\\d+ / 512 MB"));
 
+            for (String chart : List.of("playersChart", "cpuChart", "memoryChart", "networkChart")) {
+                window.await(chart, UsageChart.class, shown -> shown.lineCount() > 0);
+            }
+            window.await("highestMemory", Label.class,
+                    label -> label.getText().matches("Highest since the start: \\d+ MB"));
+            window.await("highestCpu", Label.class,
+                    label -> label.getText().matches("Highest since the start: [\\d.]+%"));
+
             window.selectServer("First");
             window.awaitText("playersValue", unknown);
+            window.await("memoryChart", UsageChart.class, chart -> chart.lineCount() == 0);
+            window.awaitText("highestMemory", "Highest since the start: " + unknown);
             window.awaitText("memoryValue", unknown + " / 512 MB");
         }
     }

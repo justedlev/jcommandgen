@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -88,21 +89,22 @@ class ServerProcessTest {
 
     @Test
     void measuresRunningServerOnly() throws Exception {
-        try (UsageMonitor monitor = new UsageMonitor(Duration.ofSeconds(1))) {
-            monitor.watch(server.process());
-            assertEquals(ResourceUsage.UNKNOWN, monitor.latest());
+        UsageHistory history = server.usage();
+        try (UsageMonitor monitor = new UsageMonitor(Duration.ofMillis(300), () -> List.of(server))) {
             server.start();
-            monitor.watch(server.process());
-            await(() -> monitor.latest().cpu().isPresent());
-            ResourceUsage usage = monitor.latest();
+            await(() -> history.latest().cpu().isPresent());
+            ResourceUsage usage = history.latest();
             assertTrue(usage.cpu().getAsDouble() >= 0 && usage.cpu().getAsDouble() <= 1);
             // A Java process needs at least some megabytes, and the whole computer has less than a petabyte.
             assertTrue(usage.memory().orElseThrow() > 5L << 20 && usage.memory().orElseThrow() < 1L << 50);
+            server.process().send("Steve joined the game");
+            await(() -> history.points().getLast().players().equals(OptionalInt.of(1)));
 
             server.process().kill();
             await(() -> !server.process().state().isActive());
-            monitor.watch(server.process());
-            assertEquals(ResourceUsage.UNKNOWN, monitor.latest());
+            await(() -> history.latest().equals(ResourceUsage.UNKNOWN));
+            assertTrue(history.highestMemory().isPresent());
+            assertTrue(history.points().size() > 1);
         }
     }
 

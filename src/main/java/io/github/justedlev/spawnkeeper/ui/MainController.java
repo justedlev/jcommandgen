@@ -216,7 +216,6 @@ public class MainController {
     /** Stops updating this window. Called before it is replaced by one in another language. */
     public void dispose() {
         refresh.stop();
-        overviewController.close();
     }
 
     @FXML
@@ -630,7 +629,7 @@ public class MainController {
         }
         Server server = selected();
         updateMenu(server);
-        overviewController.refresh(server);
+        overviewController.refresh(server, overview.isVisible());
         if (server == null) {
             return;
         }

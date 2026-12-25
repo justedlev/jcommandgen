@@ -2,12 +2,15 @@
 
 <?import io.github.palexdev.materialfx.controls.MFXScrollPane?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import io.github.justedlev.spawnkeeper.ui.UsageChart?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Line?>
 
 <MFXScrollPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
                fx:controller="io.github.justedlev.spawnkeeper.ui.OverviewController" fitToWidth="true">
@@ -47,6 +50,44 @@
                     <Label fx:id="downloadValue" styleClass="stat-value"><tooltip><Tooltip text="%overview.download"/></tooltip><graphic><MFXFontIcon description="fas-arrow-down" size="13"/></graphic></Label>
                     <Label fx:id="uploadValue" styleClass="stat-value"><tooltip><Tooltip text="%overview.upload"/></tooltip><graphic><MFXFontIcon description="fas-arrow-up" size="13"/></graphic></Label>
                 </HBox>
+            </VBox>
+        </GridPane>
+        <GridPane hgap="12" vgap="12">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="50"/>
+                <ColumnConstraints percentWidth="50"/>
+            </columnConstraints>
+            <VBox styleClass="card" spacing="8">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="%overview.players" styleClass="section" minWidth="-Infinity"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                </HBox>
+                <UsageChart fx:id="playersChart"/>
+            </VBox>
+            <VBox styleClass="card" spacing="8" GridPane.columnIndex="1">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="%overview.cpu" styleClass="section" minWidth="-Infinity"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="highestCpu" styleClass="caption"/>
+                </HBox>
+                <UsageChart fx:id="cpuChart"/>
+            </VBox>
+            <VBox styleClass="card" spacing="8" GridPane.rowIndex="1">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="%overview.memory" styleClass="section" minWidth="-Infinity"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="highestMemory" styleClass="caption"/>
+                </HBox>
+                <UsageChart fx:id="memoryChart"/>
+            </VBox>
+            <VBox styleClass="card" spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="%overview.network" styleClass="section" minWidth="-Infinity"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <HBox spacing="5" alignment="CENTER_LEFT"><Line endX="12" styleClass="chart-key, series-0"/><Label accessibleText="%overview.download" minWidth="-Infinity"><tooltip><Tooltip text="%overview.download"/></tooltip><graphic><MFXFontIcon description="fas-arrow-down" size="11"/></graphic></Label></HBox>
+                    <HBox spacing="5" alignment="CENTER_LEFT"><Line endX="12" styleClass="chart-key, series-1"/><Label accessibleText="%overview.upload" minWidth="-Infinity"><tooltip><Tooltip text="%overview.upload"/></tooltip><graphic><MFXFontIcon description="fas-arrow-up" size="11"/></graphic></Label></HBox>
+                </HBox>
+                <UsageChart fx:id="networkChart"/>
             </VBox>
         </GridPane>
     </VBox>

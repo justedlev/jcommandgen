@@ -84,7 +84,7 @@ it. If a world is being backed up or restored, or a server is being deleted, Spa
 
 ## Dashboard
 
-![The dashboard of a running server](images/dashboard.png)
+![The dashboard of a running server with its charts](images/dashboard.png)
 
 Two buttons next to the state of the server switch between its two panes:
 
@@ -105,6 +105,17 @@ that the value is not available.
 | CPU | The share of the whole processor that the server uses. If the processor has 8 threads, a server that keeps one of them busy shows about 12.5%. |
 | Memory | The memory the server uses now, and the **Maximum memory** from **Launch settings**. Java also needs memory outside this limit, so the first number can be higher. |
 | Network | The download (↓) and upload (↑) speed of the whole computer, not only of the server. Other programs count too, but players on the same computer do not. |
+
+The charts below the cards show the same values over time:
+
+- They begin when the server starts, and go back up to one hour. Spawnkeeper records all running servers, not only the
+  selected one.
+- Point to a chart to see the value at that time.
+- A gap means that the server was stopped or that the value was not available.
+- The dashed line in the memory chart is the **Maximum memory** from **Launch settings**.
+- **Highest since the start** is the highest value since the server last started. It stays until the next start.
+
+The charts are not saved, so they start again when you close Spawnkeeper.
 
 ## Console and players
 
