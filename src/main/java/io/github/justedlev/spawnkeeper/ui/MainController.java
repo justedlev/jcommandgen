@@ -180,9 +180,12 @@ public class MainController {
         manageButton.setSelected(true);
     }
 
-    /** A tab stays selected while the dashboard hides it. */
+    /**
+     * A tab stays selected while the dashboard hides it. {@link Tab#isSelected} is still false when the selection model
+     * reports a new tab, so it cannot be used here.
+     */
     private boolean isOpen(Tab tab) {
-        return tabs.isVisible() && tab.isSelected();
+        return tabs.isVisible() && tabs.getSelectionModel().getSelectedItem() == tab;
     }
 
     private void showNewVersion() {
@@ -572,7 +575,7 @@ public class MainController {
     /** Discards changes and prevents new ones, which would be lost when the application exits by itself. */
     private void closeForms() {
         if (shown != null) {
-            propertiesController.show(shown);
+            propertiesController.show(shown, isOpen(propertiesTab));
             settingsController.show(shown);
         }
         propertiesTab.getContent().setDisable(true);
@@ -617,7 +620,7 @@ public class MainController {
         if (server != null) {
             refreshProfile();
             consoleController.show(server);
-            propertiesController.show(server);
+            propertiesController.show(server, isOpen(propertiesTab));
             settingsController.show(server);
             backupsController.show(server);
             modsController.show(server, isOpen(modsTab));

@@ -421,6 +421,87 @@ class InterfaceTest {
     }
 
     @Test
+    void propertiesFollowFile() throws Exception {
+        try (TestWindow window = open("en", "First", "Second")) {
+            Path file = servers.resolve("First").resolve("server.properties");
+            window.selectTab("propertiesTab");
+            window.awaitProperty("motd", "Welcome to First");
+
+            window.selectTab("consoleTab");
+            PropertiesFile.update(file, Map.of("motd", "Changed", "new-setting", "1"));
+            window.selectTab("propertiesTab");
+            window.awaitProperty("motd", "Changed");
+            window.awaitProperty("new-setting", "1");
+
+            // Edits are more important than changes to the file, until the user reloads it.
+            window.typeProperty("motd", "Edited");
+            PropertiesFile.update(file, Map.of("motd", "Changed again"));
+            window.selectTab("consoleTab");
+            window.selectTab("propertiesTab");
+            window.awaitProperty("motd", "Edited");
+            assertEquals("Changed again", PropertiesFile.read(file).get("motd"));
+            window.click("reloadButton");
+            window.awaitProperty("motd", "Changed again");
+            assertTrue(window.isDisabled("saveButton"));
+
+            // A server selected while the tab is closed is shown when it opens.
+            window.selectTab("consoleTab");
+            window.selectServer("Second");
+            window.selectTab("propertiesTab");
+            window.awaitProperty("motd", "Welcome to Second");
+        }
+    }
+
+    @Test
+    void propertiesStayWhileFileIsUnchanged() throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("propertiesTab");
+            window.withProperty("motd", field -> {
+                field.appendText("!");
+                return null;
+            });
+            window.awaitProperty("motd", "Welcome to First!");
+            assertFalse(window.isDisabled("saveButton"));
+            TextInputControl field = window.withProperty("motd", shown -> {
+                shown.undo();
+                return shown;
+            });
+            window.awaitProperty("motd", "Welcome to First");
+            assertFalse(window.withProperty("motd", TextInputControl::isUndoable));
+            assertTrue(window.isDisabled("saveButton"));
+
+            window.type("filter", "port");
+            assertTrue(window.isPropertyShown("server-port"));
+            assertFalse(window.isPropertyShown("motd"));
+            window.selectTab("consoleTab");
+            window.selectTab("propertiesTab");
+            assertFalse(window.isPropertyShown("motd"));
+            assertSame(field, window.withProperty("motd", shown -> shown));
+        }
+    }
+
+    @Test
+    void marksWrongProperties() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("propertiesTab");
+            window.typeProperty("server-port", "abc");
+            window.type("filter", "motd");
+            window.click("saveButton");
+            window.awaitText("status", texts.get("properties.invalid"));
+            assertTrue(window.isPropertyShown("server-port"));
+            assertTrue(window.withProperty("server-port", Node::getStyleClass).contains("invalid"));
+
+            window.typeProperty("server-port", "25570");
+            assertFalse(window.withProperty("server-port", Node::getStyleClass).contains("invalid"));
+            window.click("saveButton");
+            window.awaitText("status", texts.get("properties.saved"));
+            assertEquals("25570", PropertiesFile.read(
+                    servers.resolve("First").resolve("server.properties")).get("server-port"));
+        }
+    }
+
+    @Test
     void buttonsFollowServerState() throws Exception {
         Texts texts = new Texts("en");
         try (TestWindow window = open("en", "First")) {

@@ -276,11 +276,14 @@ the choice or the colors of the system change. Dialogs get it from `Dialogs.styl
 
 ## MaterialFX
 
-Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), with two exceptions to its usual setup:
+Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), with three exceptions to its usual setup:
 
 - `style.css` imports the MaterialFX stylesheet directly. `UserAgentBuilder` unpacks themes into a shared temporary
   folder, which crashed the application when two copies started together.
 - Dropdowns are the standard JavaFX `ComboBox`. `MFXComboBox` 11.17.0 opens almost empty on the first click.
+- The settings in `PropertiesController` use the standard `TextField` with the style class `mfx-text-field`, so it looks
+  the same. Creating one `MFXTextField` takes more than 10 ms, which made the form with dozens of settings open slowly.
+  The few password fields are still `MFXPasswordField`, because it has a button that shows the password.
 
 ## Mods from the catalog
 

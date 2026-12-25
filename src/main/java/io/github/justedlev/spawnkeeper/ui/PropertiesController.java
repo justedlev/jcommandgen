@@ -19,6 +19,7 @@ import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -62,6 +63,8 @@ public class PropertiesController {
     private final Map<String, String> changes = new LinkedHashMap<>();
     /** The editor of each setting, followed by an explanation if its value is wrong. */
     private final Map<String, VBox> cells = new LinkedHashMap<>();
+    /** The values the form was built from, or null if there is no form. */
+    private Map<String, String> displayed;
     private Server server;
     private Consumer<Map<String, String>> onLoaded = values -> { };
 
@@ -88,35 +91,55 @@ public class PropertiesController {
         onLoaded = action;
     }
 
-    void show(Server newServer) {
+    /** Shows another server. If the tab is not visible, {@link #refresh} builds the form when it opens. */
+    void show(Server newServer, boolean visible) {
         server = newServer;
         filter.clear();
-        reload();
+        clear();
+        load(visible);
     }
 
     /** Reads the file again unless that would discard edits. */
     void refresh() {
         if (server != null && changes.isEmpty()) {
-            reload();
+            load(true);
         }
     }
 
     @FXML
     void reload() {
+        clear();
+        load(true);
+    }
+
+    private void clear() {
         changes.clear();
         rows.getChildren().clear();
         cells.clear();
+        displayed = null;
+    }
+
+    /** Reads the file, and builds the form if the tab is visible and the form does not show these values yet. */
+    private void load(boolean visible) {
         Map<String, String> values;
         try {
             values = PropertiesFile.read(file());
         } catch (IOException e) {
+            clear();
             newFileHint.setVisible(false);
-            saveButton.setDisable(true);
-            status.setText(texts.describe(e));
+            updateStatus(texts.describe(e));
             return;
         }
         newFileHint.setVisible(!Files.exists(file()));
         onLoaded.accept(values);
+        updateStatus("");
+        if (visible && !values.equals(displayed)) {
+            build(values);
+        }
+    }
+
+    private void build(Map<String, String> values) {
+        clear();
         VBox common = section("properties.common");
         COMMON.forEach((key, fallback) -> common.getChildren().add(
                 row(key, texts.get("property." + key), values.getOrDefault(key, fallback))));
@@ -126,7 +149,7 @@ public class PropertiesController {
             VBox section = section("properties.other");
             other.forEach((key, value) -> section.getChildren().add(row(key, null, value)));
         }
-        updateStatus("");
+        displayed = values;
         applyFilter();
     }
 
@@ -253,11 +276,24 @@ public class PropertiesController {
             box.setMaxWidth(Double.MAX_VALUE);
             return track(box, box.valueProperty(), key, value);
         }
-        MFXTextField field = key.endsWith("password") ? new MFXPasswordField() : new MFXTextField();
-        field.setFloatMode(FloatMode.DISABLED);
+        TextField field = key.endsWith("password") ? passwordField() : textField();
         field.setMaxWidth(Double.MAX_VALUE);
         field.setText(value);
         return track(field, field.textProperty(), key, value);
+    }
+
+    /** Creating an {@link MFXTextField} takes over 10 ms, which is too slow for a form with dozens of fields. */
+    private static TextField textField() {
+        TextField field = new TextField();
+        field.getStyleClass().add("mfx-text-field");
+        return field;
+    }
+
+    /** There are only a few passwords, and the standard field has no button to show them. */
+    private static TextField passwordField() {
+        MFXPasswordField field = new MFXPasswordField();
+        field.setFloatMode(FloatMode.DISABLED);
+        return field;
     }
 
     private Control track(Control control, Property<?> property, String key, String original) {
