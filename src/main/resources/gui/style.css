@@ -46,6 +46,7 @@
 .property-key { -fx-font-family: "Monospaced"; -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
 .dialog-pane .hyperlink { -fx-padding: 2 0 2 0; }
 .hyperlink { -fx-text-fill: -sk-grass; }
+.field-error { -fx-font-size: 12px; -fx-text-fill: -sk-danger; }
 .notice { -fx-background-color: #3a3218; -fx-text-fill: #f5dc9f; -fx-padding: 12 16 12 16; -fx-background-radius: 12; }
 
 /* Icons and server state */
@@ -105,6 +106,7 @@
 }
 .mfx-text-field { -fx-padding: 8 12 8 12; }
 .mfx-text-field:focus-within, .combo-box:focused { -fx-border-color: -sk-grass; }
+.mfx-text-field.invalid, .mfx-text-field.invalid:focus-within { -fx-border-color: -sk-danger; }
 .mfx-text-field .text-field { -fx-highlight-fill: #4d8a2c; -fx-prompt-text-fill: #7f8977; }
 .mfx-text-field:disabled { -fx-opacity: 0.5; }
 

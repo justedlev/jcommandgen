@@ -60,9 +60,21 @@ times a second, so a server that logs a lot cannot slow the window down.
 
 **Slow work.** Downloads and backups run through `Background`, which returns results on the JavaFX thread.
 
+**Downloads.** `VersionCatalog` stops a download when no data arrives for 30 seconds. It does not limit the total time,
+because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.
+
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
 are copied, the backup is discarded.
+
+**Links in worlds.** `Backups` follows links when it creates a backup, so nothing is missing from the archive, and refuses
+broken links and loops. A restore moves links without following them, because their targets are outside the server's
+folder and may be used by something else. The restored world is therefore a normal folder.
+
+**Deleting backups.** `Backups.delete` accepts only what `Backups.list` shows: `.zip` files and `before-restore-...`
+folders directly in the server's `backups` folder. It never follows links, including Windows junctions, which Java
+reports as directories. It refuses a folder that contains the current world. `WorldBackup.delete` reserves the server
+meanwhile. Listing measures whole folders, so it also runs through `Background`.
 
 **Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
 from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
@@ -82,6 +94,9 @@ rest of the application only sees absolute paths. To try it from source, add
 **Shortcuts.** Menu items in `main.fxml` have an `id` and, if needed, a default `accelerator`. `Shortcuts` applies the
 user's changes, which are saved in `settings.json` by item `id`, so do not rename one. Each `id` needs a description:
 `shortcut.<id>` in the text files.
+
+**Checked settings.** `PropertyRules` contains the allowed ranges for known numbers in `server.properties`. The ranges
+follow the Minecraft server's own code. `PropertiesController` checks only the settings that the user changed.
 
 **Third-party software.** Maven writes the runtime dependencies and their versions to `third-party.txt`. If you add a
 library from a new group, add its license to `ThirdParty` and `NOTICE`. `ThirdPartyTest` fails until you do.

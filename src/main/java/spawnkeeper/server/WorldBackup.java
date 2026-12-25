@@ -8,7 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 
-/** Creates and restores backups in coordination with the server process. */
+/** Creates, restores, and deletes backups in coordination with the server process. */
 public final class WorldBackup {
 
     private static final Duration SAVE_TIMEOUT = Duration.ofSeconds(60);
@@ -57,6 +57,16 @@ public final class WorldBackup {
         server.process().reserve(true);
         try {
             Backups.restore(server.profile().directoryPath(), backup);
+        } finally {
+            server.process().release();
+        }
+    }
+
+    /** Deletes a backup permanently. The server can be running, because it does not use its backups. */
+    public static void delete(Server server, Path backup) throws IOException, UserException {
+        server.process().reserve(false);
+        try {
+            Backups.delete(server.profile().directoryPath(), backup);
         } finally {
             server.process().release();
         }
