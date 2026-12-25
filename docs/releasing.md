@@ -58,13 +58,17 @@ mark it as ready and choose **Create a merge commit**.
 
 If an installer fails to build, open the failed run in **Actions** and click **Re-run failed jobs**.
 
+If the application does not start after it is installed, the run also fails, and no installers are added to the release.
+Running the job again helps only if the cause was temporary, such as a failed download. Otherwise, fix the problem and
+release a new version.
+
 ## Workflows
 
 | Workflow | When it runs | What it does |
 |---|---|---|
 | Build | Pull requests, `develop`, and `main` | Builds and tests on Linux with JDK 17, 21, and 25, and on Windows with JDK 25 |
 | CodeQL | Pull requests, `develop`, `main`, and every week | Looks for security problems in the code |
-| Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers and portable archives, then starts the `.deb` and portable versions |
+| Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers and portable archives, then installs and starts each of them |
 | Release | `main` | Maintains the release pull request, publishes the release with its installers, and opens the pull request that merges it back into `develop` |
 | Auto Merge | An approving review | Merges the pull request once all requirements are met: with a merge commit between `develop` and `main`, and with a squash otherwise |
 | Auto Assign Assignee | A new pull request | Assigns it to the repository owner |
@@ -86,7 +90,16 @@ contents, issues, pull requests, and workflows. They also need two repository se
 ## Test the installers without a release
 
 On GitHub, open **Actions**, choose **Installers**, and click **Run workflow**. The installers are attached to the
-finished run.
+finished run. An installer that does not pass its test is not attached.
+
+Each installer and portable archive must stay open for 20 seconds:
+
+| Type | Where it is tested |
+|---|---|
+| `exe` | On the Windows runner, installed silently. The main window must be open |
+| `deb` | On the Ubuntu runner, on a virtual display |
+| `rpm` | In a container with the latest Fedora, on a virtual display. Only the dependencies the package names are installed before it, so a missing one is noticed |
+| `zip`, `tar.gz` | On the runner that built it. All data must stay in the folder of the application |
 
 ## Build an installer on your computer
 
