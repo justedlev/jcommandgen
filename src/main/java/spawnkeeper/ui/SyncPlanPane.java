@@ -36,13 +36,13 @@ final class SyncPlanPane extends VBox {
             List<Item> items = plan.items().stream()
                     .filter(item -> item.need() == need && item.state() != State.PRESENT).toList();
             if (!items.isEmpty()) {
-                rows.getChildren().add(InstallPlanPane.wrapped(texts.get("mods.sync." + need), "section"));
+                rows.getChildren().add(InstallPlanPane.wrapped(texts.get("catalog.sync." + need), "section"));
                 items.forEach(item -> rows.getChildren().add(row(item)));
             }
         }
-        addNames(rows, "mods.sync.present", plan.items().stream()
+        addNames(rows, "catalog.sync.present", plan.items().stream()
                 .filter(item -> item.state() == State.PRESENT).map(Item::title).toList());
-        addNames(rows, "mods.sync.server-only", plan.serverOnly());
+        addNames(rows, "catalog.sync.server-only", plan.serverOnly());
         update();
 
         ScrollPane scroll = new ScrollPane(rows);
@@ -50,11 +50,11 @@ final class SyncPlanPane extends VBox {
         scroll.setPrefViewportWidth(540);
         scroll.setPrefViewportHeight(Math.min(340, 60 + 48 * boxes.size()));
         scroll.getStyleClass().add("plain-scroll");
-        getChildren().addAll(InstallPlanPane.wrapped(texts.get("mods.sync.folder", plan.folder()), "muted"), scroll);
+        getChildren().addAll(InstallPlanPane.wrapped(texts.get("catalog.sync.folder", plan.folder()), "muted"), scroll);
         for (InstallPlan.Notice notice : plan.notices()) {
             getChildren().add(InstallPlanPane.wrapped(texts.get(notice.key(), notice.arguments().toArray()), "notice"));
         }
-        getChildren().add(InstallPlanPane.wrapped(texts.get("mods.sync.hint", plan.target().gameVersion()), "muted"));
+        getChildren().add(InstallPlanPane.wrapped(texts.get("catalog.sync.hint", plan.target().gameVersion()), "muted"));
     }
 
     /** Whether nothing is chosen. */
@@ -79,9 +79,9 @@ final class SyncPlanPane extends VBox {
             update();
         });
         boxes.put(item, box);
-        Label details = InstallPlanPane.wrapped(item.state() == State.CONFLICT ? texts.get("mods.sync.conflict",
+        Label details = InstallPlanPane.wrapped(item.state() == State.CONFLICT ? texts.get("catalog.sync.conflict",
                 item.replaced().stream().map(SyncPlanPane::describe).collect(Collectors.joining(", ")))
-                : texts.get(item.source() == null ? "mods.sync.download" : "mods.sync.copy"), "caption");
+                : texts.get(item.source() == null ? "catalog.sync.download" : "catalog.sync.copy"), "caption");
         if (item.state() == State.CONFLICT) {
             details.getStyleClass().add("starting");
         }

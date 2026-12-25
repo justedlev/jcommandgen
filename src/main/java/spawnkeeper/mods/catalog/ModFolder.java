@@ -58,7 +58,7 @@ public record ModFolder(Path directory) {
     /** Refuses names that could write outside the folder, or that not every system can store. */
     static void checkName(String name) throws UserException {
         if (!isMod(name) || name.length() > 200 || FORBIDDEN.matcher(name).find() || DEVICE.matcher(name).matches()) {
-            throw new UserException("error.mods.file-name", FORBIDDEN.matcher(name).replaceAll("_"));
+            throw new UserException("error.catalog.file-name", FORBIDDEN.matcher(name).replaceAll("_"));
         }
     }
 
@@ -81,7 +81,7 @@ public record ModFolder(Path directory) {
             String name = addition.fileName().toLowerCase(Locale.ROOT);
             if (!added.add(name) || !removed.contains(name)
                     && Files.exists(directory.resolve(addition.fileName()), LinkOption.NOFOLLOW_LINKS)) {
-                throw new UserException("error.mods.file-exists", addition.fileName());
+                throw new UserException("error.catalog.file-exists", addition.fileName());
             }
         }
 
@@ -134,7 +134,7 @@ public record ModFolder(Path directory) {
     private void checkUnchanged(Entry entry) throws IOException, UserException {
         Path file = directory.resolve(entry.fileName());
         if (!Files.isRegularFile(file) || !checksum(file).equals(entry.sha512())) {
-            throw new UserException("error.mods.changed", entry.fileName());
+            throw new UserException("error.catalog.changed", entry.fileName());
         }
     }
 

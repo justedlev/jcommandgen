@@ -37,11 +37,11 @@ final class InstallPlanner {
         for (ModProject project : projects) {
             lookup.know(project.id(), project.title());
             if (installed.stream().anyMatch(mod -> mod.isProject(project.id()))) {
-                throw new UserException("error.mods.installed", project.title());
+                throw new UserException("error.catalog.installed", project.title());
             }
             versions.add(catalog.versions(project.id(), target).stream()
                     .filter(version -> version.side().worksOnServer()).findFirst()
-                    .orElseThrow(() -> new UserException("error.mods.no-version", project.title(),
+                    .orElseThrow(() -> new UserException("error.catalog.no-version", project.title(),
                             target.gameVersion())));
         }
         return plan(versions);
@@ -76,7 +76,7 @@ final class InstallPlanner {
             throws IOException, InterruptedException, UserException {
         String project = lookup.project(dependency);
         if (project == null) {
-            lookup.notice("mods.notice.external", lookup.title(parent.projectId()));
+            lookup.notice("catalog.notice.external", lookup.title(parent.projectId()));
             return null;
         }
         // Authors often name just the version that was current then, so any installed one that fits is kept.
@@ -85,7 +85,7 @@ final class InstallPlanner {
         }
         List<ModVersion> candidates = lookup.candidates(project, dependency);
         if (candidates.isEmpty()) {
-            throw new UserException("error.mods.dependency", lookup.title(parent.projectId()), lookup.title(project),
+            throw new UserException("error.catalog.dependency", lookup.title(parent.projectId()), lookup.title(project),
                     target.gameVersion());
         }
         for (ModVersion candidate : candidates) {
@@ -93,7 +93,7 @@ final class InstallPlanner {
                 return candidate;
             }
         }
-        lookup.notice("mods.notice.client-only", lookup.title(parent.projectId()), lookup.title(project));
+        lookup.notice("catalog.notice.client-only", lookup.title(parent.projectId()), lookup.title(project));
         return null;
     }
 
@@ -112,7 +112,7 @@ final class InstallPlanner {
                 for (ModVersion other : all) {
                     boolean isNew = planned.containsValue(version) || planned.containsValue(other);
                     if (isNew && other != version && excluded.matches(other)) {
-                        throw new UserException("error.mods.incompatible", lookup.title(version.projectId()),
+                        throw new UserException("error.catalog.incompatible", lookup.title(version.projectId()),
                                 lookup.title(other.projectId()));
                     }
                 }

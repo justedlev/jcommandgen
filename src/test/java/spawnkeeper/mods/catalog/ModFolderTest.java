@@ -36,7 +36,7 @@ class ModFolderTest {
     @ValueSource(strings = {"../evil.jar", "..\\evil.jar", "/tmp/evil.jar", "C:evil.jar", "a/b.jar", ".jar", ".hidden.jar",
             "evil.exe", "", "nul.jar", "COM1.x.jar", "line\nbreak.jar", "zero\0.jar", "what?.jar"})
     void refusesUnsafeNames(String name) throws IOException {
-        assertEquals("error.mods.file-name", assertThrows(UserException.class,
+        assertEquals("error.catalog.file-name", assertThrows(UserException.class,
                 () -> folder.change(List.of(), List.of(new Addition(source, name)), null)).key());
         assertEquals(List.of(), names(mods));
         assertEquals(List.of("mods", "source"), names(directory));
@@ -63,9 +63,9 @@ class ModFolderTest {
     @Test
     void neverOverwritesOtherFiles() throws IOException {
         Files.writeString(mods.resolve("a.jar"), "user");
-        assertEquals("error.mods.file-exists", assertThrows(UserException.class,
+        assertEquals("error.catalog.file-exists", assertThrows(UserException.class,
                 () -> folder.change(List.of(), List.of(new Addition(source, "a.jar")), null)).key());
-        assertEquals("error.mods.file-exists", assertThrows(UserException.class, () -> folder.change(List.of(),
+        assertEquals("error.catalog.file-exists", assertThrows(UserException.class, () -> folder.change(List.of(),
                 List.of(new Addition(source, "b.jar"), new Addition(source, "B.jar")), null)).key());
         assertEquals("user", Files.readString(mods.resolve("a.jar")));
         assertEquals(List.of("a.jar"), names(mods));
@@ -106,7 +106,7 @@ class ModFolderTest {
         Files.writeString(mods.resolve("a.jar"), "old");
         var entries = folder.list();
         Files.writeString(mods.resolve("a.jar"), "changed by the user");
-        assertEquals("error.mods.changed", assertThrows(UserException.class,
+        assertEquals("error.catalog.changed", assertThrows(UserException.class,
                 () -> folder.change(entries, List.of(), null)).key());
         assertEquals("changed by the user", Files.readString(mods.resolve("a.jar")));
     }

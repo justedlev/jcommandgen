@@ -4,6 +4,7 @@ import spawnkeeper.UserException;
 import spawnkeeper.mods.catalog.InstallPlan.Notice;
 import spawnkeeper.mods.catalog.ModSide.ClientNeed;
 import spawnkeeper.mods.catalog.ModVersion.Dependency;
+import spawnkeeper.mods.local.ClientFolder;
 import spawnkeeper.server.Server;
 
 import java.io.IOException;
@@ -93,7 +94,7 @@ public final class ClientSync {
     /** Compares the server with the client folder, without changing either of them. */
     public Plan plan(Server server, Path clientFolder) throws IOException, InterruptedException, UserException {
         Path folder = modsFolder(server, clientFolder);
-        ModTarget target = ModTarget.detect(server.profile().jarPath());
+        ModTarget target = ModTarget.detect(server.profile());
         List<InstalledMod> serverMods = ServerMods.identify(catalog, ServerMods.folder(server).list());
         List<InstalledMod> clientMods = ServerMods.identify(catalog, new ModFolder(folder).list());
         ModLookup lookup = new ModLookup(catalog, target);
@@ -124,7 +125,7 @@ public final class ClientSync {
         drafts.forEach((key, draft) -> items.add(item(key, draft, clientMods)));
         addWarnings(items, clientMods, target, lookup);
         if (!Files.isDirectory(folder)) {
-            lookup.notice("mods.sync.no-folder");
+            lookup.notice("catalog.sync.no-folder");
         }
         return new Plan(folder, target, List.copyOf(items), List.copyOf(serverOnly), lookup.notices());
     }
@@ -137,12 +138,13 @@ public final class ClientSync {
         if (real.startsWith(server.profile().directoryPath().toRealPath())) {
             throw new UserException("error.sync.server-folder");
         }
-        if (real.getFileName() != null && real.getFileName().toString().equalsIgnoreCase("mods")) {
-            return real;
+        Path existing = ClientFolder.findMods(real);
+        if (existing != null) {
+            return existing;
         }
         // Some launchers keep the game in a folder inside the one of the instance.
         for (String game : List.of(".minecraft", "minecraft")) {
-            if (!Files.isDirectory(real.resolve("mods")) && Files.isDirectory(real.resolve(game))) {
+            if (Files.isDirectory(real.resolve(game))) {
                 return real.resolve(game).resolve("mods");
             }
         }
@@ -161,14 +163,14 @@ public final class ClientSync {
             for (Dependency dependency : draft.version.dependencies(Dependency.Type.REQUIRED)) {
                 String project = lookup.project(dependency);
                 if (project == null) {
-                    lookup.notice("mods.notice.external", draft.title);
+                    lookup.notice("catalog.notice.external", draft.title);
                 } else if (drafts.containsKey(project)) {
                     draft.requires.add(project);
                 } else if (!settled.contains(project)) {
                     ModVersion added = lookup.candidates(project, dependency).stream()
                             .filter(version -> version.side().clientNeed() != ClientNeed.NONE).findFirst().orElse(null);
                     if (added == null) {
-                        lookup.notice("mods.sync.dependency", draft.title, lookup.title(project));
+                        lookup.notice("catalog.sync.dependency", draft.title, lookup.title(project));
                     } else {
                         Draft needed = new Draft(lookup.title(project), null, added, ClientNeed.OPTIONAL);
                         drafts.put(project, needed);
@@ -216,13 +218,13 @@ public final class ClientSync {
         String others = kept.stream().filter(mod -> !mod.version().fits(target)).map(InstalledMod::title)
                 .distinct().collect(Collectors.joining(", "));
         if (!others.isEmpty()) {
-            lookup.notice("mods.sync.other-version", target.gameVersion(), others);
+            lookup.notice("catalog.sync.other-version", target.gameVersion(), others);
         }
         for (Item item : items) {
             for (InstalledMod mod : kept) {
                 if (item.version() != null && (excludes(item.version(), mod.version())
                         || excludes(mod.version(), item.version()))) {
-                    lookup.notice("mods.sync.incompatible", item.title(), mod.title());
+                    lookup.notice("catalog.sync.incompatible", item.title(), mod.title());
                 }
             }
         }
@@ -264,11 +266,11 @@ public final class ClientSync {
             throws IOException, UserException {
         Path source = folder.directory().resolve(entry.fileName());
         if (!Files.isRegularFile(source)) {
-            throw new UserException("error.mods.changed", entry.fileName());
+            throw new UserException("error.catalog.changed", entry.fileName());
         }
         Files.copy(source, target);
         if (!ModFolder.checksum(target).equals(entry.sha512())) {
-            throw new UserException("error.mods.changed", entry.fileName());
+            throw new UserException("error.catalog.changed", entry.fileName());
         }
         return new ModFolder.Addition(target, entry.fileName());
     }

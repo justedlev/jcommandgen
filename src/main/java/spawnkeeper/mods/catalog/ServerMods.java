@@ -49,7 +49,7 @@ public final class ServerMods {
     }
 
     public Overview load(Server server) throws IOException, InterruptedException, UserException {
-        ModTarget target = ModTarget.detect(server.profile().jarPath());
+        ModTarget target = ModTarget.detect(server.profile());
         List<ModFolder.Entry> entries = folder(server).list();
         try {
             List<InstalledMod> mods = identify(catalog, entries);
@@ -116,13 +116,12 @@ public final class ServerMods {
     }
 
     /** Downloads everything first, and changes the server only when all files are complete. */
-    public void apply(Server server, InstallPlan plan, DoubleConsumer progress)
-            throws IOException, InterruptedException, UserException {
+    public void apply(Server server, InstallPlan plan, DoubleConsumer progress) throws Exception {
         for (InstallPlan.Change change : plan.changes()) {
             ModFolder.checkName(change.version().file().name());
         }
         // Fails before the download if the server is running.
-        server.whileStopped(() -> { });
+        server.whileStopped(() -> null);
         try (Downloads downloads = new Downloads(catalog, plan.size(), progress)) {
             List<ModFolder.Addition> additions = new ArrayList<>();
             List<ModFolder.Entry> removals = new ArrayList<>();
@@ -131,16 +130,20 @@ public final class ServerMods {
                 change.replaced().forEach(mod -> removals.add(mod.entry()));
             }
             server.whileStopped(() -> {
-                if (!ModTarget.detect(server.profile().jarPath()).equals(plan.target())) {
-                    throw new UserException("error.mods.server-changed");
+                if (!ModTarget.detect(server.profile()).equals(plan.target())) {
+                    throw new UserException("error.catalog.server-changed");
                 }
                 folder(server).change(removals, additions, null);
+                return null;
             });
         }
     }
 
-    public void remove(Server server, InstalledMod mod) throws IOException, UserException {
-        server.whileStopped(() -> folder(server).change(List.of(mod.entry()), List.of(), null));
+    public void remove(Server server, InstalledMod mod) throws Exception {
+        server.whileStopped(() -> {
+            folder(server).change(List.of(mod.entry()), List.of(), null);
+            return null;
+        });
     }
 
     static ModFolder folder(Server server) {

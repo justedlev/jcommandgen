@@ -52,7 +52,7 @@ class ServerModsTest {
         modrinth.version("a1", "A");
         List<ModProject> found = service.catalog().search(new ModTarget("1.21.1"), "any thing&x=y");
         assertEquals("Mod A", found.get(0).title());
-        assertEquals(List.of("minecraft-server-manager"), modrinth.userAgents);
+        assertEquals(List.of("Spawnkeeper"), modrinth.userAgents);
     }
 
     @Test
@@ -83,7 +83,7 @@ class ServerModsTest {
         assertEquals(List.of("Mod A", "Mod B", "Mod C"), overview.mods().stream().map(InstalledMod::title).toList());
         assertEquals(List.of("Mod A"), ServerMods.dependents(overview, overview.mods().get(1)).stream()
                 .map(InstalledMod::title).toList());
-        assertProblem("error.mods.installed", () -> install("A"));
+        assertProblem("error.catalog.installed", () -> install("A"));
     }
 
     @Test
@@ -93,11 +93,11 @@ class ServerModsTest {
         modrinth.version("c1", "C").needs("required", "A", null);
         modrinth.version("d1", "D").needs("incompatible", "E", null);
         modrinth.version("e1", "E");
-        assertProblem("error.mods.no-version", () -> install("A"));
-        assertProblem("error.mods.no-version", () -> install("B"));
-        assertProblem("error.mods.dependency", () -> install("C"));
-        assertProblem("error.mods.incompatible", () -> install("D", "E"));
-        assertProblem("error.mods.incompatible", () -> {
+        assertProblem("error.catalog.no-version", () -> install("A"));
+        assertProblem("error.catalog.no-version", () -> install("B"));
+        assertProblem("error.catalog.dependency", () -> install("C"));
+        assertProblem("error.catalog.incompatible", () -> install("D", "E"));
+        assertProblem("error.catalog.incompatible", () -> {
             put("d1");
             install("E");
         });
@@ -109,7 +109,7 @@ class ServerModsTest {
         modrinth.version("b1", "B").with("environment", "client_only");
         InstallPlan plan = install("A");
         assertEquals(1, plan.changes().size());
-        assertEquals(List.of("mods.notice.client-only", "mods.notice.external"),
+        assertEquals(List.of("catalog.notice.client-only", "catalog.notice.external"),
                 plan.notices().stream().map(InstallPlan.Notice::key).toList());
     }
 
@@ -126,9 +126,9 @@ class ServerModsTest {
             assertProblem("error.download.checksum", () -> service.apply(server, plan, value -> { }));
         }
         InstallPlan outside = install("C");
-        assertProblem("error.mods.file-name", () -> service.apply(server, outside, value -> { }));
-        assertProblem("error.mods.no-version", () -> install("D"));
-        assertProblem("error.mods.no-version", () -> install("E"));
+        assertProblem("error.catalog.file-name", () -> service.apply(server, outside, value -> { }));
+        assertProblem("error.catalog.no-version", () -> install("D"));
+        assertProblem("error.catalog.no-version", () -> install("E"));
         assertEquals(List.of("f1.jar"), ModFolderTest.names(mods));
         assertFalse(modrinth.requests.contains("/files/c1"));
     }
@@ -177,11 +177,12 @@ class ServerModsTest {
             assertProblem("error.server.busy", () -> service.apply(server, plan, value -> { }));
             assertProblem("error.server.busy", () -> service.remove(server, mod));
             assertProblem("error.server.busy", server::start);
+            return null;
         });
         assertFalse(modrinth.requests.contains("/files/b1"));
 
         ModTargetTest.launcher(directory.resolve("server"), "1.20.1");
-        assertProblem("error.mods.server-changed", () -> service.apply(server, plan, value -> { }));
+        assertProblem("error.catalog.server-changed", () -> service.apply(server, plan, value -> { }));
         service.remove(server, mod);
         assertEquals(List.of(), ModFolderTest.names(mods));
         assertFalse(server.isBusy());
@@ -195,7 +196,7 @@ class ServerModsTest {
         assertInstanceOf(IOException.class, overview.problem());
         assertEquals("a1.jar", overview.mods().get(0).title());
         modrinth.status = 429;
-        assertEquals("error.mods.limit", ((UserException) service.load(server).problem()).key());
+        assertEquals("error.catalog.limit", ((UserException) service.load(server).problem()).key());
     }
 
     @Test

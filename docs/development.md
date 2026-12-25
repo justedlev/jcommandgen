@@ -37,6 +37,7 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 | `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, and backups |
 | `spawnkeeper.download` | Mojang's version list and server downloads |
 | `spawnkeeper.mods.catalog` | Finding mods on Modrinth, installing them on a server, and copying them to a client |
+| `spawnkeeper.mods.local` | Reading mod files of clients and servers, and copying mods to a server |
 | `spawnkeeper.ui` | JavaFX controllers and dialogs |
 
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
@@ -57,23 +58,9 @@ times a second, so a server that logs a lot cannot slow the window down.
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
 are copied, the backup is discarded.
 
-**Reserved servers.** During a backup, a restore, or a change of mods, `ServerProcess` is reserved. The server cannot be
-started or removed from the list, and restarts wait until the work ends. Closing the window also waits, because an
-interrupted restore could leave the server without its world.
-
-**Mods.** `ModTarget` reads the loader and the Minecraft version from the server files, and fails if they are not
-certain. `ModCatalog` is the only class that talks to Modrinth. It treats the answers as untrusted: it checks ids,
-accepts files only from Modrinth's own file server and with a SHA-512 checksum, and checks again that a version fits the
-server. `InstallPlanner` adds dependencies without changing anything, so the interface can show the plan first.
-`ServerMods` downloads to a temporary folder and reserves the server only for the final change. `ModFolder` makes that
-change, checks the file names, and restores the previous files if a step fails.
-
-There is no list of installed mods. They are recognized by their checksums, so files that the user adds or removes by
-hand cannot get out of step. Modrinth requires a `User-Agent`. Ours is a general name, without the user or the project.
-
-**Client sync.** `ClientSync` compares the mods of a server with a client folder and makes a plan. The interface lets
-the user choose from it, and never selects a replacement by itself. Files that the server has are copied from there, so
-both sides get the same version. Mods needed only in the game come from Modrinth.
+**Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
+from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
+leave the server without its world.
 
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.
@@ -101,6 +88,42 @@ Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), wi
   folder, which crashed the application when two copies started together.
 - Dropdowns are the standard JavaFX `ComboBox`. `MFXComboBox` 11.17.0 opens almost empty on the first click.
 
+## Mods from the catalog
+
+**Mods.** `ModTarget` uses `ServerSetup` to find out the loader and the Minecraft version, and fails if they are not
+certain. `ModCatalog` is the only class that talks to Modrinth. It treats the answers as untrusted: it checks ids,
+accepts files only from Modrinth's own file server and with a SHA-512 checksum, and checks again that a version fits the
+server. `InstallPlanner` adds dependencies without changing anything, so the interface can show the plan first.
+`ServerMods` downloads to a temporary folder and reserves the server only for the final change. `ModFolder` makes that
+change, checks the file names, and restores the previous files if a step fails.
+
+There is no list of installed mods. They are recognized by their checksums, so files that the user adds or removes by
+hand cannot get out of step. Modrinth requires a `User-Agent` that identifies the application, so ours is `Spawnkeeper`.
+It contains nothing about the user. In tests, `FakeModrinth` imitates Modrinth on a local web server.
+
+**Client sync.** `ClientSync` compares the mods of a server with a client folder and makes a plan. The interface lets
+the user choose from it, and never selects a replacement by itself. Files that the server has are copied from there, so
+both sides get the same version. Mods needed only in the game come from Modrinth.
+
+## Mods from a client
+
+`ClientScan` reads the mods of a client and compares them with the server, `CopyPlan` adds
+required dependencies to the user's selection, and `ModCopy` copies the files. Everything works offline.
+
+- Mods are untrusted. `ModReader` only reads their descriptions, never loads their code, and limits how much it unpacks,
+  also for libraries packed inside a mod.
+- Forge and NeoForge have no field for the side of a mod. `ModMetadata` uses the few clear hints, and all other mods are
+  shown as unknown. Do not add guesses: a wrong one is worse than asking the user.
+- `ServerSetup` and `ClientFolder` detect the mod loader and the Minecraft version. If one is not certain, it stays
+  unknown and the user sees a warning.
+- `ModCopy` runs inside `Server.whileStopped`, which reserves the server as during a restore. Use it for any other change
+  to the files of a stopped server.
+- `ModCopy` gives the files their final names only after all of them are copied, and removes them again if something
+  fails. It never replaces a file.
+
+`mods.toml` files are read with the TOML module of Jackson, which the application already uses for JSON. They contain
+nested tables and multi-line texts, which are easy to get wrong in a parser of our own.
+
 ## Tests
 
 ```bash
@@ -110,8 +133,8 @@ Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), wi
 To run one class, use `./mvnw test -Dtest=ServerProcessTest`.
 
 The tests need no internet connection and no Minecraft server. `FakeServer` imitates a server console and runs as a real
-process, and `VersionCatalogTest` and `FakeModrinth` use a local web server. The interface has no automated tests, so
-check changes to it by hand in both languages.
+process, and `VersionCatalogTest` uses a local web server. The interface has no automated tests, so check changes to it
+by hand in both languages.
 
 ## Change texts
 

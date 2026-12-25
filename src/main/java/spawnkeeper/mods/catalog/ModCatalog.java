@@ -40,8 +40,8 @@ public final class ModCatalog {
 
     private static final URI API = URI.create("https://api.modrinth.com/v2/");
     private static final URI FILES = URI.create("https://cdn.modrinth.com/");
-    /** Modrinth requires a name for the client. This one says nothing about the user or the project. */
-    private static final String USER_AGENT = "minecraft-server-manager";
+    /** Modrinth requires a name that identifies the application. It must not say anything about the user. */
+    private static final String USER_AGENT = "Spawnkeeper";
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9]{1,64}");
     private static final Pattern SHA512 = Pattern.compile("[0-9a-f]{128}");
@@ -307,7 +307,7 @@ public final class ModCatalog {
         if (response.statusCode() != 200) {
             response.body().close();
             if (response.statusCode() == 429) {
-                throw new UserException("error.mods.limit");
+                throw new UserException("error.catalog.limit");
             }
             throw new IOException("HTTP " + response.statusCode() + ": " + request.uri().getHost());
         }

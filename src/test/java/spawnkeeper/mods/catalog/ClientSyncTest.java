@@ -88,7 +88,7 @@ class ClientSyncTest {
         assertEquals(List.of("Mod A", "Mod B", "Mod C", "Mod E"), plan.items().stream().map(Item::title).toList());
         assertTrue(plan.items().stream().allMatch(item -> item.need() == ClientNeed.REQUIRED));
         assertEquals(Set.of("B", "C"), item(plan, "Mod A").requires());
-        assertEquals(List.of("mods.sync.dependency"), plan.notices().stream().map(InstallPlan.Notice::key).toList());
+        assertEquals(List.of("catalog.sync.dependency"), plan.notices().stream().map(InstallPlan.Notice::key).toList());
 
         assertNull(sync.apply(server, plan, plan.items(), value -> { }));
         assertEquals(List.of("C-c1.jar", "E-e1.jar", "a1.jar", "b1.jar", "own.jar"), ModFolderTest.names(clientMods));
@@ -132,11 +132,11 @@ class ClientSyncTest {
         Plan replaced = sync.plan(server, client);
 
         Files.writeString(clientMods.resolve("a2.jar"), "changed by the user");
-        assertProblem("error.mods.changed", () -> sync.apply(server, replaced, replaced.items(), value -> { }));
+        assertProblem("error.catalog.changed", () -> sync.apply(server, replaced, replaced.items(), value -> { }));
         Files.writeString(clientMods.resolve("a1.jar"), "added by the user");
-        assertProblem("error.mods.file-exists", () -> sync.apply(server, added, added.items(), value -> { }));
+        assertProblem("error.catalog.file-exists", () -> sync.apply(server, added, added.items(), value -> { }));
         Files.writeString(serverMods.resolve("a1.jar"), "changed on the server");
-        assertProblem("error.mods.changed", () -> sync.apply(server, added, added.items(), value -> { }));
+        assertProblem("error.catalog.changed", () -> sync.apply(server, added, added.items(), value -> { }));
 
         assertEquals(List.of("a1.jar", "a2.jar"), ModFolderTest.names(clientMods));
         assertEquals("changed by the user", Files.readString(clientMods.resolve("a2.jar")));
@@ -161,7 +161,7 @@ class ClientSyncTest {
         modrinth.version("b1", "B").with("game_versions", List.of("1.20.1"));
         put(serverMods, "a1");
         put(clientMods, "b1");
-        assertEquals(List.of("mods.sync.other-version", "mods.sync.incompatible"),
+        assertEquals(List.of("catalog.sync.other-version", "catalog.sync.incompatible"),
                 sync.plan(server, client).notices().stream().map(InstallPlan.Notice::key).toList());
     }
 
@@ -174,7 +174,7 @@ class ClientSyncTest {
         Path game = Files.createDirectory(instance.resolve("minecraft"));
         Plan plan = sync.plan(server, instance);
         assertEquals(game.toRealPath().resolve("mods"), plan.folder());
-        assertEquals("mods.sync.no-folder", plan.notices().get(0).key());
+        assertEquals("catalog.sync.no-folder", plan.notices().get(0).key());
         sync.apply(server, plan, plan.items(), value -> { });
         assertEquals(List.of("a1.jar"), ModFolderTest.names(game.resolve("mods")));
 

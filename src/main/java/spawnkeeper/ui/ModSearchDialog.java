@@ -46,8 +46,8 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
         this.overview = overview;
         installed = overview.mods().stream().filter(mod -> mod.isKnown())
                 .map(mod -> mod.version().projectId()).collect(Collectors.toSet());
-        ButtonType install = new ButtonType(texts.get("mods.search.choose"), ButtonBar.ButtonData.OK_DONE);
-        setTitle(texts.get("mods.add"));
+        ButtonType install = new ButtonType(texts.get("catalog.search.choose"), ButtonBar.ButtonData.OK_DONE);
+        setTitle(texts.get("catalog.add"));
         setHeaderText(null);
         setResizable(true);
         getDialogPane().setContent(content());
@@ -72,7 +72,7 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
 
     private Node content() {
         query.setFloatMode(FloatMode.DISABLED);
-        query.setPromptText(texts.get("mods.search.prompt"));
+        query.setPromptText(texts.get("catalog.search.prompt"));
         query.setMaxWidth(Double.MAX_VALUE);
         // Enter searches here. Without the filter, it would also press the default button of the dialog.
         query.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
@@ -81,7 +81,7 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
                 event.consume();
             }
         });
-        search.setText(texts.get("mods.search"));
+        search.setText(texts.get("catalog.search"));
         search.setMinWidth(MFXButton.USE_PREF_SIZE);
         search.addEventHandler(ActionEvent.ACTION, event -> search());
         search.addEventHandler(KeyEvent.KEY_PRESSED, Event::consume);
@@ -94,7 +94,7 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
         status.setWrapText(true);
         status.setMinHeight(Label.USE_PREF_SIZE);
         status.getStyleClass().add("muted");
-        Label hint = new Label(texts.get("mods.search.hint", overview.target().gameVersion()));
+        Label hint = new Label(texts.get("catalog.search.hint", overview.target().gameVersion()));
         hint.setWrapText(true);
         hint.setMinHeight(Label.USE_PREF_SIZE);
         hint.setPrefWidth(620);
@@ -106,7 +106,7 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
         if (work != null) {
             work.cancel(true);
         }
-        status.setText(texts.get("mods.search.running"));
+        status.setText(texts.get("catalog.search.running"));
         String text = query.getText();
         Future<?>[] started = new Future<?>[1];
         started[0] = context.background().run(() -> context.mods().catalog().search(overview.target(), text), found -> {
@@ -114,7 +114,7 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
             if (work == started[0]) {
                 results.getItems().setAll(found);
                 results.scrollTo(0);
-                status.setText(found.isEmpty() ? texts.get("mods.search.none") : "");
+                status.setText(found.isEmpty() ? texts.get("catalog.search.none") : "");
             }
         }, error -> {
             if (work == started[0]) {
@@ -127,7 +127,7 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
     private final class ProjectCell extends ListCell<ModProject> {
 
         private final Label title = new Label();
-        private final Label mark = new Label(texts.get("mods.search.installed"));
+        private final Label mark = new Label(texts.get("catalog.search.installed"));
         private final Label author = new Label();
         private final Label description = new Label();
         private final VBox content = new VBox(2, new HBox(8, title, author, mark), description);
@@ -147,7 +147,7 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
             setGraphic(empty ? null : content);
             if (!empty) {
                 title.setText(project.title());
-                author.setText(texts.get("mods.search.by", project.author(), project.downloads()));
+                author.setText(texts.get("catalog.search.by", project.author(), project.downloads()));
                 description.setText(project.description());
                 mark.setVisible(installed.contains(project.id()));
             }

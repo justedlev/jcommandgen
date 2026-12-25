@@ -56,6 +56,7 @@
                             <MenuItem fx:id="killItem" id="kill" text="%action.kill" onAction="#kill"/>
                             <SeparatorMenuItem/>
                             <MenuItem fx:id="backupItem" id="backUp" text="%backups.create" onAction="#backUp"/>
+                            <MenuItem fx:id="addModsItem" id="addMods" text="%mods.add" onAction="#addMods"/>
                             <MenuItem id="createScript" text="%settings.script" onAction="#createScript"/>
                             <MenuItem id="openFolder" text="%action.folder" onAction="#openFolder"/>
                             <SeparatorMenuItem/>

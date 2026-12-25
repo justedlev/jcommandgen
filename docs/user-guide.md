@@ -8,6 +8,7 @@
 - [Launch settings](#launch-settings)
 - [Backups](#backups)
 - [Mods](#mods)
+- [Add mods from your client](#add-mods-from-your-client)
 - [Application menu](#application-menu)
 - [Where your data is](#where-your-data-is)
 - [Portable version](#portable-version)
@@ -40,7 +41,7 @@ that start from a `run` script are not supported yet.
   save are lost.
 
 If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
-it. If a world is being backed up or restored, or mods are being changed, Spawnkeeper finishes that before it closes.
+it. If a world is being backed up or restored, Spawnkeeper finishes that before it closes.
 
 ## Console and players
 
@@ -123,8 +124,8 @@ To join a server with mods, your own game usually needs some of them too, in the
 
 1. Install Fabric for the same Minecraft version in your launcher, and close the game. Spawnkeeper does not do this for
    you and does not check it.
-2. In the **Mods** tab, click **Copy to client** and choose the folder of the client. For the official launcher this is
-   `.minecraft`. Other launchers have a separate folder for each instance.
+2. In the **Mods** tab, click **Copy to client** and choose the client. Spawnkeeper suggests clients with mods in the
+   usual places. For others, click **Browse** and choose the game folder.
 3. Check the list. Nothing changes until you click **Apply**.
 
 | Group | What it means |
@@ -137,6 +138,33 @@ To join a server with mods, your own game usually needs some of them too, in the
 If the client has another version of a mod, or another file with the same name, it is not selected. If you select it, the
 old file moves to a `mods-replaced-...` folder next to `mods`. Spawnkeeper never deletes mods of the client, and does not
 remove those that you have removed from the server.
+
+## Add mods from your client
+
+If you already play with mods, Spawnkeeper can copy the ones that the server needs too. The server must have a mod
+loader, such as Fabric. An official Mojang server ignores mods.
+
+1. Stop the server, open the application menu, and choose **Server** > **Add mods from a client**.
+2. Choose the folder of your Minecraft client. Spawnkeeper suggests the usual places of the official launcher, Prism
+   Launcher, MultiMC, the Modrinth App, and CurseForge. For others, click **Browse** and choose the game folder or its
+   `mods` folder.
+3. Check the selection, and click **Copy to server**.
+
+| Group | What it contains |
+|---|---|
+| Needed on both client and server | Selected at first, except mods that are in several files or made for another mod loader |
+| Server only | Mods that only do something on a server |
+| Client only | For example, maps or graphics mods. The server does not need them. |
+| Unknown | Mods that do not clearly say where they are needed. This is common for Forge and NeoForge. Look at the description of the mod if you are not sure. |
+| Already on the server | These are skipped, also if the version is different |
+| Damaged files | Files that Spawnkeeper cannot read |
+
+The groups show what the mods say about themselves, which is not always right. Mods that the selected ones need are added
+by themselves, and the window tells you if one is missing. It also warns you if the Minecraft version or mod loader of the
+client and the server are different or could not be detected.
+
+Spawnkeeper never changes the client folder, and never replaces mods on the server. It does not copy the settings of the
+mods, which are usually in the `config` folder.
 
 ## Application menu
 

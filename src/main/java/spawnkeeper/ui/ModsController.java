@@ -7,10 +7,14 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.Node;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -21,6 +25,7 @@ import spawnkeeper.mods.catalog.InstallPlan;
 import spawnkeeper.mods.catalog.InstalledMod;
 import spawnkeeper.mods.catalog.ServerMods;
 import spawnkeeper.mods.catalog.ServerMods.Overview;
+import spawnkeeper.mods.local.ClientFolder;
 import spawnkeeper.server.Server;
 
 import java.io.File;
@@ -103,6 +108,14 @@ public class ModsController {
         }
     }
 
+    /** Shows the mods again after they were changed elsewhere, now or when the tab is opened. */
+    void refresh(boolean visible) {
+        loaded = false;
+        if (visible) {
+            open();
+        }
+    }
+
     void refreshState() {
         boolean active = server.process().state().isActive();
         boolean blocked = !idle || overview == null || active || server.isBusy();
@@ -122,7 +135,7 @@ public class ModsController {
             modList.refresh();
         }
         if (idle && overview != null) {
-            status.setText(active ? texts.get("mods.stop-first") : "");
+            status.setText(active ? texts.get("catalog.stop-first") : "");
         }
     }
 
@@ -131,7 +144,7 @@ public class ModsController {
         Server target = server;
         loaded = true;
         overview = null;
-        run("mods.loading", () -> context.mods().load(target), this::showOverview, error -> {
+        run("catalog.loading", () -> context.mods().load(target), this::showOverview, error -> {
             modList.getItems().clear();
             ((Label) modList.getPlaceholder()).setText("");
             showNotice(texts.describe(error));
@@ -140,9 +153,9 @@ public class ModsController {
 
     private void showOverview(Overview result) {
         overview = result;
-        ((Label) modList.getPlaceholder()).setText(texts.get("mods.none"));
+        ((Label) modList.getPlaceholder()).setText(texts.get("catalog.none"));
         modList.getItems().setAll(result.mods());
-        showNotice(result.problem() == null ? "" : texts.get("mods.offline", texts.describe(result.problem())));
+        showNotice(result.problem() == null ? "" : texts.get("catalog.offline", texts.describe(result.problem())));
     }
 
     @FXML
@@ -163,12 +176,12 @@ public class ModsController {
     }
 
     private void plan(Callable<InstallPlan> planning) {
-        run("mods.checking", planning, plan -> {
+        run("catalog.checking", planning, plan -> {
             // The window keeps updating behind the dialog, so the user could select another server only before it.
             Server target = server;
-            if (context.dialogs().confirm(texts.get("mods.confirm.title"), new InstallPlanPane(texts, plan),
-                    texts.get("mods.confirm.action"), new SimpleBooleanProperty(false))) {
-                change("mods.installing", () -> context.mods().apply(target, plan, this::showProgress));
+            if (context.dialogs().confirm(texts.get("catalog.confirm.title"), new InstallPlanPane(texts, plan),
+                    texts.get("catalog.confirm.action"), new SimpleBooleanProperty(false))) {
+                change("catalog.installing", () -> context.mods().apply(target, plan, this::showProgress));
             }
         }, context.dialogs()::error);
     }
@@ -180,9 +193,31 @@ public class ModsController {
     /** Copies mods to a client. This only reads the server, so it can be running. */
     @FXML
     void sync() {
+        run("catalog.sync.searching", ClientFolder::suggestions, found -> {
+            if (found.isEmpty()) {
+                chooseClient();
+                return;
+            }
+            ContextMenu menu = new ContextMenu();
+            for (Path client : found) {
+                MenuItem item = new MenuItem(client.toString());
+                item.setMnemonicParsing(false);
+                item.setOnAction(event -> sync(client));
+                menu.getItems().add(item);
+            }
+            MenuItem other = new MenuItem(texts.get("action.browse"));
+            other.setOnAction(event -> chooseClient());
+            menu.getItems().addAll(new SeparatorMenuItem(), other);
+            menu.show(syncButton, Side.BOTTOM, 0, 4);
+        }, error -> chooseClient());
+    }
+
+    private void chooseClient() {
         DirectoryChooser chooser = new DirectoryChooser();
-        chooser.setTitle(texts.get("mods.sync.choose"));
-        chooser.setInitialDirectory(clientFolder());
+        chooser.setTitle(texts.get("catalog.sync.choose"));
+        if (lastClientFolder != null && lastClientFolder.isDirectory()) {
+            chooser.setInitialDirectory(lastClientFolder);
+        }
         File chosen = chooser.showDialog(context.dialogs().owner());
         if (chosen != null) {
             lastClientFolder = chosen;
@@ -193,37 +228,27 @@ public class ModsController {
     void sync(Path folder) {
         Server target = server;
         ClientSync service = context.mods().clientSync();
-        run("mods.sync.checking", () -> service.plan(target, folder), plan -> {
+        run("catalog.sync.checking", () -> service.plan(target, folder), plan -> {
             SyncPlanPane pane = new SyncPlanPane(texts, plan);
-            if (context.dialogs().confirm(texts.get("mods.sync.title"), pane, texts.get("mods.sync.action"),
+            if (context.dialogs().confirm(texts.get("catalog.sync.title"), pane, texts.get("catalog.sync.action"),
                     pane.emptyProperty())) {
                 List<ClientSync.Item> chosen = pane.chosen();
-                change("mods.sync.running", () -> service.apply(target, plan, chosen, this::showProgress),
-                        kept -> context.dialogs().info(kept == null ? texts.get("mods.sync.done", chosen.size())
-                                : texts.get("mods.sync.done.replaced", chosen.size(), kept)));
+                change("catalog.sync.running", () -> service.apply(target, plan, chosen, this::showProgress),
+                        kept -> context.dialogs().info(kept == null ? texts.get("catalog.sync.done", chosen.size())
+                                : texts.get("catalog.sync.done.replaced", chosen.size(), kept)));
             }
         }, context.dialogs()::error);
-    }
-
-    /** Suggests the folder of the official launcher, because file dialogs often hide it. */
-    private File clientFolder() {
-        if (lastClientFolder != null && lastClientFolder.isDirectory()) {
-            return lastClientFolder;
-        }
-        String windows = System.getenv("APPDATA");
-        File usual = new File(windows == null ? System.getProperty("user.home") : windows, ".minecraft");
-        return usual.isDirectory() ? usual : null;
     }
 
     private void remove(InstalledMod mod) {
         Server target = server;
         List<InstalledMod> dependents = ServerMods.dependents(overview, mod);
         String file = mod.entry().fileName();
-        String message = dependents.isEmpty() ? texts.get("mods.remove.confirm", mod.title(), file)
-                : texts.get("mods.remove.needed", mod.title(), file,
+        String message = dependents.isEmpty() ? texts.get("catalog.remove.confirm", mod.title(), file)
+                : texts.get("catalog.remove.needed", mod.title(), file,
                 dependents.stream().map(InstalledMod::title).distinct().collect(Collectors.joining(", ")));
-        if (context.dialogs().confirm(message, texts.get("mods.remove"))) {
-            change("mods.removing", () -> context.mods().remove(target, mod));
+        if (context.dialogs().confirm(message, texts.get("catalog.remove"))) {
+            change("catalog.removing", () -> context.mods().remove(target, mod));
         }
     }
 
@@ -263,7 +288,7 @@ public class ModsController {
     }
 
     /** Runs a task that only reads. Its result is ignored after a cancellation. */
-    private <T> void run(String messageKey, Callable<T> task, Consumer<T> onSuccess, Consumer<Exception> onError) {
+    private <T> void run(String messageKey, Callable<T> task, Consumer<T> onSuccess, Consumer<Throwable> onError) {
         start(messageKey, task, (result, current) -> {
             if (current) {
                 onSuccess.accept(result);
@@ -276,7 +301,7 @@ public class ModsController {
     }
 
     private <T> void start(String messageKey, Callable<T> task, BiConsumer<T, Boolean> onSuccess,
-                           BiConsumer<Exception, Boolean> onError) {
+                           BiConsumer<Throwable, Boolean> onError) {
         idle = false;
         status.setText(texts.get(messageKey));
         progress.setProgress(MFXProgressBar.INDETERMINATE_PROGRESS);
@@ -316,7 +341,7 @@ public class ModsController {
             finish();
             loaded = overview != null;
             if (!loaded) {
-                showNotice(texts.get("mods.cancelled"));
+                showNotice(texts.get("catalog.cancelled"));
             }
         }
     }
@@ -330,9 +355,9 @@ public class ModsController {
 
         private final Label title = new Label();
         private final Label details = new Label();
-        private final MFXButton update = button("fas-circle-up", "mods.update");
-        private final MFXButton page = button("fas-arrow-up-right-from-square", "mods.page");
-        private final MFXButton remove = button("fas-trash", "mods.remove");
+        private final MFXButton update = button("fas-circle-up", "catalog.update");
+        private final MFXButton page = button("fas-arrow-up-right-from-square", "catalog.page");
+        private final MFXButton remove = button("fas-trash", "catalog.remove");
         private final HBox content;
 
         private ModCell() {
@@ -370,9 +395,9 @@ public class ModsController {
             var newer = overview == null ? null : overview.update(mod);
             boolean blocked = modList.getProperties().containsKey("blocked");
             title.setText(mod.title());
-            details.setText(!mod.isKnown() ? texts.get("mods.unknown", mod.entry().fileName())
-                    : newer != null ? texts.get("mods.update.available", mod.version().number(), newer.number())
-                    : mod.version().number() + "  \u00b7  " + texts.get("mods.client." + mod.version().side().clientNeed()));
+            details.setText(!mod.isKnown() ? texts.get("catalog.unknown", mod.entry().fileName())
+                    : newer != null ? texts.get("catalog.update.available", mod.version().number(), newer.number())
+                    : mod.version().number() + "  \u00b7  " + texts.get("catalog.client." + mod.version().side().clientNeed()));
             update.setVisible(newer != null);
             update.setManaged(newer != null);
             update.setDisable(blocked);

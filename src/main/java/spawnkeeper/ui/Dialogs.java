@@ -72,6 +72,19 @@ public final class Dialogs {
                 .showAndWait().filter(accept::equals).isPresent();
     }
 
+    public boolean acceptEula(Runnable openAgreement) {
+        ButtonType accept = new ButtonType(texts.get("eula.accept"), ButtonBar.ButtonData.OK_DONE);
+        ButtonType reject = new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = alert(Alert.AlertType.CONFIRMATION, texts.get("eula.title"), "", accept, reject);
+        Label text = new Label(texts.get("eula.text"));
+        text.setWrapText(true);
+        text.setPrefWidth(400);
+        Hyperlink link = new Hyperlink(texts.get("eula.link"));
+        link.setOnAction(event -> openAgreement.run());
+        alert.getDialogPane().setContent(new VBox(8, text, link));
+        return alert.showAndWait().filter(accept::equals).isPresent();
+    }
+
     /**
      * Shows details before an action. Closing the dialog cancels it.
      *
@@ -91,19 +104,6 @@ public final class Dialogs {
         button.getStyleClass().add("primary");
         button.disableProperty().bind(disabled);
         return dialog.showAndWait().filter(accept::equals).isPresent();
-    }
-
-    public boolean acceptEula(Runnable openAgreement) {
-        ButtonType accept = new ButtonType(texts.get("eula.accept"), ButtonBar.ButtonData.OK_DONE);
-        ButtonType reject = new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
-        Alert alert = alert(Alert.AlertType.CONFIRMATION, texts.get("eula.title"), "", accept, reject);
-        Label text = new Label(texts.get("eula.text"));
-        text.setWrapText(true);
-        text.setPrefWidth(400);
-        Hyperlink link = new Hyperlink(texts.get("eula.link"));
-        link.setOnAction(event -> openAgreement.run());
-        alert.getDialogPane().setContent(new VBox(8, text, link));
-        return alert.showAndWait().filter(accept::equals).isPresent();
     }
 
     void style(Dialog<?> dialog) {

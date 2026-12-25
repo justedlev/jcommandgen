@@ -70,6 +70,7 @@ public class MainController {
     @FXML private MenuItem restartItem;
     @FXML private MenuItem killItem;
     @FXML private MenuItem backupItem;
+    @FXML private MenuItem addModsItem;
     @FXML private MenuItem removeItem;
     @FXML private Menu languageMenu;
     @FXML private VBox emptyPane;
@@ -279,6 +280,12 @@ public class MainController {
     }
 
     @FXML
+    void addMods() {
+        new ClientModsDialog(context, selected()).showAndWait();
+        modsController.refresh(modsTab.isSelected());
+    }
+
+    @FXML
     void createScript() {
         tabs.getSelectionModel().select(settingsTab);
         settingsController.createScript();
@@ -391,6 +398,7 @@ public class MainController {
         restartItem.setDisable(!canStop);
         killItem.setDisable(state != ServerState.STOPPING);
         backupItem.setDisable(busy);
+        addModsItem.setDisable(state.isActive() || busy);
         removeItem.setDisable(state.isActive() || busy);
     }
 

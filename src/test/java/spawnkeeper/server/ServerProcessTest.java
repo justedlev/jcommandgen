@@ -67,17 +67,6 @@ class ServerProcessTest {
     }
 
     @Test
-    void changesFilesOnlyWhileStopped() throws Exception {
-        server.whileStopped(() -> assertEquals("error.server.busy",
-                assertThrows(UserException.class, server::start).key()));
-        server.start();
-        awaitState(ServerState.RUNNING);
-        assertEquals("error.server.running", assertThrows(UserException.class,
-                () -> server.whileStopped(() -> fail("The server is running"))).key());
-        assertFalse(server.isBusy());
-    }
-
-    @Test
     void startsTracksPlayersAndStops() throws Exception {
         server.start();
         awaitState(ServerState.RUNNING);

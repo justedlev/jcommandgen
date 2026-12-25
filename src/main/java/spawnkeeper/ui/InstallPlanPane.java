@@ -18,8 +18,8 @@ final class InstallPlanPane extends VBox {
                     .collect(Collectors.joining(", "));
             Label title = new Label(change.title() + "  " + change.version().number());
             title.getStyleClass().add("section");
-            Label details = new Label(!replaced.isEmpty() ? texts.get("mods.confirm.replaces", replaced)
-                    : texts.get(change.dependency() ? "mods.confirm.dependency" : "mods.confirm.new"));
+            Label details = new Label(!replaced.isEmpty() ? texts.get("catalog.confirm.replaces", replaced)
+                    : texts.get(change.dependency() ? "catalog.confirm.dependency" : "catalog.confirm.new"));
             details.getStyleClass().add("caption");
             rows.getChildren().add(new VBox(title, details));
         }
@@ -32,7 +32,7 @@ final class InstallPlanPane extends VBox {
         for (InstallPlan.Notice notice : plan.notices()) {
             getChildren().add(wrapped(texts.get(notice.key(), notice.arguments().toArray()), "notice"));
         }
-        getChildren().add(wrapped(texts.get("mods.confirm.hint",
+        getChildren().add(wrapped(texts.get("catalog.confirm.hint",
                 String.format("%.1f", plan.size() / (1024.0 * 1024.0))), "muted"));
     }
 
