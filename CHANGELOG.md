@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/justedlev/spawnkeeper/compare/v0.10.1...v0.11.0) (2026-12-25)
+
+
+### 🚀 Features
+
+* add an application menu with editable shortcuts and more information ([#52](https://github.com/justedlev/spawnkeeper/issues/52)) ([ea25b66](https://github.com/justedlev/spawnkeeper/commit/ea25b665266f1a9de8dbe73bcad647a74925d4f3))
+
 ## [0.10.1](https://github.com/justedlev/spawnkeeper/compare/v0.10.0...v0.10.1) (2026-12-24)
 
 
