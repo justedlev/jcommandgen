@@ -28,6 +28,7 @@ public class SettingsController {
     private final UiContext context;
     private final Texts texts;
     private Runnable onSaved;
+    private UnsavedChanges unsavedChanges;
     private Runnable onRemoved;
     private Server server;
     private boolean loading;
@@ -66,6 +67,11 @@ public class SettingsController {
 
     void onSaved(Runnable action) {
         onSaved = action;
+    }
+
+    /** Sets the changes to ask about before the server is removed. */
+    void setUnsavedChanges(UnsavedChanges changes) {
+        unsavedChanges = changes;
     }
 
     void onRemoved(Runnable action) {
@@ -157,7 +163,7 @@ public class SettingsController {
     @FXML
     void remove() {
         if (!context.dialogs().confirm(texts.get("settings.remove.confirm", server.profile().name()),
-                texts.get("settings.remove"))) {
+                texts.get("settings.remove")) || !unsavedChanges.canLeave()) {
             return;
         }
         try {

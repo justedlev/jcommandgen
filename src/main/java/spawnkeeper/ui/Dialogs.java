@@ -84,6 +84,19 @@ public final class Dialogs {
         return alert.showAndWait().filter(accept::equals).isPresent();
     }
 
+    /** Asks what to do with unsaved changes. Closing the dialog keeps them. */
+    UnsavedChanges.Choice askToSave(String message) {
+        ButtonType save = new ButtonType(texts.get("action.save"), ButtonBar.ButtonData.OK_DONE);
+        ButtonType discard = new ButtonType(texts.get("unsaved.discard"), ButtonBar.ButtonData.NO);
+        ButtonType stay = new ButtonType(texts.get("unsaved.stay"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType answer = alert(Alert.AlertType.CONFIRMATION, "Spawnkeeper", message, save, discard, stay)
+                .showAndWait().orElse(stay);
+        if (answer == save) {
+            return UnsavedChanges.Choice.SAVE;
+        }
+        return answer == discard ? UnsavedChanges.Choice.DISCARD : UnsavedChanges.Choice.STAY;
+    }
+
     void style(Dialog<?> dialog) {
         dialog.initOwner(owner);
         dialog.getDialogPane().getStylesheets().add(

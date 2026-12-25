@@ -78,6 +78,9 @@ user's changes, which are saved in `settings.json` by item `id`, so do not renam
 **Checked settings.** `PropertyRules` contains the allowed ranges for known numbers in `server.properties`. The ranges
 follow the Minecraft server's own code. `PropertiesController` checks only the settings that the user changed.
 
+**Unsaved changes.** Call `UnsavedChanges.canLeave` before an action that loads another server into the forms or closes
+them. The server in the forms is `selected()`, not the selection in the list, which changes before the user has answered.
+
 **Third-party software.** Maven writes the runtime dependencies and their versions to `third-party.txt`. If you add a
 library from a new group, add its license to `ThirdParty` and `NOTICE`. `ThirdPartyTest` fails until you do.
 

@@ -65,6 +65,10 @@ Spawnkeeper checks these settings when you change them and save:
 | Maximum players (`max-players`) | 0 to 2147483647 |
 | View distance (`view-distance`) | 2 to 32 chunks |
 
+If you select or add another server, change the language, remove the server, or close the window before you save,
+Spawnkeeper asks whether to save the changes, discard them, or keep editing. This also applies to **Launch settings**.
+If the changes cannot be saved, the form stays open. Switching between the tabs keeps your changes.
+
 If a value is wrong, Spawnkeeper marks it, explains what is allowed, and saves nothing until you correct it. Other
 settings are saved without a check.
 
@@ -130,7 +134,7 @@ The button in the upper-left corner of the window opens the application menu.
 To change a shortcut, choose **Help** > **Keyboard shortcuts**, click the shortcut, and press the new keys. You can also
 give one to actions that have none, such as **Start**. The shortcuts in the **Edit** menu cannot be changed.
 
-Changing the language does not affect running servers, but save your changes first: unsaved ones are lost.
+Changing the language does not affect running servers.
 
 ## Where your data is
 

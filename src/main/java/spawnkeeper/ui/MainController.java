@@ -38,6 +38,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 public class MainController {
 
@@ -50,6 +51,10 @@ public class MainController {
     private List<ServerState> shownStates = List.of();
     private String maxPlayers = "";
     private boolean exiting;
+    /** The server in the forms. The selection in the list can differ until the user decides about unsaved changes. */
+    private Server shown;
+    private boolean reloading;
+    private UnsavedChanges unsavedChanges;
     private TextEditing editing;
     private Shortcuts shortcuts;
 
@@ -120,7 +125,7 @@ public class MainController {
         shortcuts = new Shortcuts(appMenu.getItems(), context.shortcuts());
 
         serverList.setCellFactory(list -> new ServerCell());
-        serverList.getSelectionModel().selectedItemProperty().addListener((property, old, server) -> show(server));
+        serverList.getSelectionModel().selectedItemProperty().addListener((property, old, server) -> select(server));
         tabs.getSelectionModel().selectedItemProperty().addListener((property, old, tab) -> {
             if (tab == propertiesTab) {
                 propertiesController.refresh();
@@ -128,8 +133,13 @@ public class MainController {
                 backupsController.refresh();
             }
         });
+        unsavedChanges = new UnsavedChanges(names -> context.dialogs().askToSave(
+                texts.get("unsaved.confirm", shown.profile().name(), String.join(", ", names))),
+                form(propertiesTab, propertiesController::canSave, propertiesController::save),
+                form(settingsTab, settingsController::canSave, settingsController::save));
         settingsController.onSaved(this::refreshProfile);
         propertiesController.onLoaded(this::showProperties);
+        settingsController.setUnsavedChanges(unsavedChanges);
         settingsController.onRemoved(() -> reloadServers(null));
         emptyPane.managedProperty().bind(emptyPane.visibleProperty());
         reloadServers(null);
@@ -142,14 +152,24 @@ public class MainController {
     private void addLanguage(String code, String name, ToggleGroup group) {
         RadioMenuItem item = new RadioMenuItem(name);
         item.setToggleGroup(group);
+        item.setUserData(code);
         item.setSelected(code.equals(texts.language()));
         item.setOnAction(event -> {
             if (!code.equals(texts.language())) {
                 // The menu is still handling the click, so replace the window afterwards.
-                Platform.runLater(() -> context.changeLanguage().accept(code));
+                Platform.runLater(() -> changeLanguage(code, group));
             }
         });
         languageMenu.getItems().add(item);
+    }
+
+    private void changeLanguage(String code, ToggleGroup group) {
+        if (unsavedChanges.canLeave()) {
+            context.changeLanguage().accept(code);
+        } else {
+            group.getToggles().stream().filter(item -> texts.language().equals(item.getUserData()))
+                    .forEach(group::selectToggle);
+        }
     }
 
     /** Stops updating this window. Called before it is replaced by one in another language. */
@@ -159,11 +179,17 @@ public class MainController {
 
     @FXML
     void createServer() {
-        new NewServerDialog(context).showAndWait().ifPresent(this::add);
+        // Asked first, because staying after the download would leave a new server that is not in the list.
+        if (unsavedChanges.canLeave()) {
+            new NewServerDialog(context).showAndWait().ifPresent(this::add);
+        }
     }
 
     @FXML
     void importServer() {
+        if (!unsavedChanges.canLeave()) {
+            return;
+        }
         FileChooser chooser = new FileChooser();
         chooser.setTitle(texts.get("import.title"));
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(texts.get("filter.jar"), "*.jar"));
@@ -333,6 +359,9 @@ public class MainController {
 
     /** Exits, after finishing backup work and stopping the running servers if the user agrees. */
     public void exit() {
+        if (!exiting && !unsavedChanges.canLeave()) {
+            return;
+        }
         boolean active = context.manager().hasActiveServers();
         if (!context.manager().hasUnfinishedWork()) {
             Platform.exit();
@@ -341,6 +370,7 @@ public class MainController {
                     texts.get(active ? "exit.stop" : "exit.backup.finish"))) {
                 // The regular refresh stops the servers and exits when everything has finished.
                 exiting = true;
+                closeForms();
                 refresh();
             }
         } else if (!active) {
@@ -391,17 +421,74 @@ public class MainController {
     }
 
     private Server selected() {
-        return serverList.getSelectionModel().getSelectedItem();
+        return shown;
+    }
+
+    private void select(Server server) {
+        if (reloading || server == shown) {
+            return;
+        }
+        if (propertiesController.canSave() || settingsController.canSave()) {
+            // The list is still handling the click, so ask and change the selection back afterwards.
+            Platform.runLater(this::leaveForSelection);
+        } else {
+            show(server);
+        }
+    }
+
+    private void leaveForSelection() {
+        Server target = serverList.getSelectionModel().getSelectedItem();
+        if (target == shown) {
+            return;
+        }
+        selectInList(shown);
+        // The target can leave the list while the question is open.
+        if (unsavedChanges.canLeave() && (target == null || serverList.getItems().contains(target))) {
+            show(target);
+            selectInList(target);
+        }
+    }
+
+    private void selectInList(Server server) {
+        if (server == null) {
+            serverList.getSelectionModel().clearSelection();
+        } else {
+            serverList.getSelectionModel().select(server);
+        }
+    }
+
+    private UnsavedChanges.Form form(Tab tab, BooleanSupplier changed, Runnable save) {
+        return new UnsavedChanges.Form(tab.getText(), changed, () -> {
+            // A form can only point to a wrong value while it is visible.
+            Tab previous = tabs.getSelectionModel().getSelectedItem();
+            tabs.getSelectionModel().select(tab);
+            save.run();
+            if (!changed.getAsBoolean()) {
+                tabs.getSelectionModel().select(previous);
+            }
+        });
+    }
+
+    /** Discards changes and prevents new ones, which would be lost when the application exits by itself. */
+    private void closeForms() {
+        if (shown != null) {
+            propertiesController.show(shown);
+            settingsController.show(shown);
+        }
+        propertiesTab.getContent().setDisable(true);
+        settingsTab.getContent().setDisable(true);
     }
 
     private void reloadServers(Server selection) {
+        reloading = true;
         serverList.getItems().setAll(context.manager().servers());
         if (selection != null) {
             serverList.getSelectionModel().select(selection);
         } else {
             serverList.getSelectionModel().selectFirst();
         }
-        show(selected());
+        reloading = false;
+        show(serverList.getSelectionModel().getSelectedItem());
     }
 
     private void refreshProfile() {
@@ -417,6 +504,7 @@ public class MainController {
     }
 
     private void show(Server server) {
+        shown = server;
         emptyPane.setVisible(server == null);
         serverPane.setVisible(server != null);
         if (server != null) {
