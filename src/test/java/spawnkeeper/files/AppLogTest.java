@@ -3,6 +3,7 @@ package spawnkeeper.files;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.ui.Texts;
 
@@ -37,7 +38,7 @@ class AppLogTest {
     @Test
     void logsShownErrorsWithStackTrace() throws IOException {
         Path data = directory.resolve("100% new/data");
-        AppLog.start(data);
+        AppLog.start(data, Configuration.defaults());
         new Texts("en").describe(new IOException("Диск", new IllegalStateException("cause")));
         String log = Files.readString(data.resolve("spawnkeeper.0.log"));
         assertTrue(log.contains("SEVERE Unexpected error"), log);
@@ -49,7 +50,7 @@ class AppLogTest {
 
     @Test
     void logsUserProblemsWithoutDetails() throws IOException {
-        AppLog.start(directory);
+        AppLog.start(directory, Configuration.defaults());
         new Texts("en").describe(new UserException("error.java.missing", "/home/player/java"));
         String log = log();
         assertTrue(log.contains("INFO error.java.missing"), log);
@@ -59,7 +60,7 @@ class AppLogTest {
 
     @Test
     void logsUncaughtExceptions() throws Exception {
-        AppLog.start(directory);
+        AppLog.start(directory, Configuration.defaults());
         Thread thread = new Thread(() -> {
             throw new StackOverflowError("test");
         }, "worker");
@@ -73,7 +74,7 @@ class AppLogTest {
     @Test
     void limitsSize() throws IOException {
         int limit = 20_000;
-        AppLog.start(directory, limit);
+        AppLog.start(directory, limit, 2);
         for (int i = 0; i < 200; i++) {
             AppLog.error(new IOException("error " + i));
         }
@@ -91,10 +92,10 @@ class AppLogTest {
 
     @Test
     void keepsMessagesOfPreviousStart() throws IOException {
-        AppLog.start(directory);
+        AppLog.start(directory, Configuration.defaults());
         AppLog.error(new IOException("first"));
         stop();
-        AppLog.start(directory);
+        AppLog.start(directory, Configuration.defaults());
         AppLog.error(new IOException("second"));
         assertTrue(log().contains("first"));
         assertTrue(log().contains("second"));
@@ -103,7 +104,7 @@ class AppLogTest {
     @Test
     void worksWithoutFile() throws IOException {
         Path file = Files.createFile(directory.resolve("file"));
-        assertDoesNotThrow(() -> AppLog.start(file));
+        assertDoesNotThrow(() -> AppLog.start(file, Configuration.defaults()));
         assertDoesNotThrow(() -> AppLog.error(new IOException("test")));
     }
 

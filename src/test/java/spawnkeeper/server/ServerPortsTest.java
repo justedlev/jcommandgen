@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import spawnkeeper.Configuration;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.files.Eula;
 import spawnkeeper.files.PropertiesFile;
@@ -29,7 +30,7 @@ class ServerPortsTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        manager = new ServerManager(AppStorage.inHome(directory.resolve("home")));
+        manager = new ServerManager(AppStorage.inHome(directory.resolve("home")), Configuration.defaults());
     }
 
     @AfterEach

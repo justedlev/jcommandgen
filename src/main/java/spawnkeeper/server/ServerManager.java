@@ -1,6 +1,7 @@
 package spawnkeeper.server;
 
 import io.vavr.control.Try;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.files.ServerFiles;
@@ -16,13 +17,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class ServerManager {
 
     private final AppStorage storage;
+    private final Configuration configuration;
     private final List<Server> servers = new CopyOnWriteArrayList<>();
 
-    public ServerManager(AppStorage storage) throws IOException {
+    public ServerManager(AppStorage storage, Configuration configuration) throws IOException {
         this.storage = storage;
+        this.configuration = configuration;
         var schedules = storage.loadBackupSchedules();
         for (ServerProfile profile : storage.loadServers()) {
-            Server server = new Server(profile);
+            Server server = new Server(profile, configuration);
             BackupSchedule schedule = schedules.get(profile.id());
             server.automaticBackups().setSchedule(schedule == null ? BackupSchedule.OFF : schedule);
             servers.add(server);
@@ -41,7 +44,7 @@ public final class ServerManager {
                 throw new UserException("error.server.duplicate", server.profile().name());
             }
         }
-        Server server = new Server(profile);
+        Server server = new Server(profile, configuration);
         servers.add(server);
         try {
             save();

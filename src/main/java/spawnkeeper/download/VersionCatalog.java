@@ -1,6 +1,7 @@
 package spawnkeeper.download;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
@@ -14,14 +15,11 @@ import java.util.function.DoubleConsumer;
 /** Downloads official servers listed in Mojang's version manifest. */
 public final class VersionCatalog implements ServerSource {
 
-    private static final URI MANIFEST =
-            URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
-
     private final URI manifest;
     private final Downloader downloader;
 
-    public VersionCatalog() {
-        this(MANIFEST, Downloader.STALL_TIMEOUT);
+    public VersionCatalog(Configuration configuration) {
+        this(configuration.mojang(), configuration.stallTimeout());
     }
 
     VersionCatalog(URI manifest, Duration stallTimeout) {

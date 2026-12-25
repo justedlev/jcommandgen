@@ -8,6 +8,7 @@ import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.files.Eula;
@@ -45,7 +46,7 @@ class ServerDeletionTest {
         temporary = temporary.toRealPath();
         home = Files.createDirectory(temporary.resolve("home"));
         storage = AppStorage.inHome(home);
-        manager = new ServerManager(storage);
+        manager = new ServerManager(storage, Configuration.defaults());
     }
 
     @Test
@@ -232,7 +233,7 @@ class ServerDeletionTest {
     @Test
     void refusesFoldersOfPortableVersion() throws Exception {
         AppStorage portable = AppStorage.portable(home);
-        manager = new ServerManager(portable);
+        manager = new ServerManager(portable, Configuration.defaults());
         assertRefused("error.delete.folder", add(createFiles("home")));
         assertRefused("error.delete.folder", add(createFiles("home/servers")));
         assertTrue(portable.protectedFolders().contains(Path.of(System.getProperty("user.home"))));

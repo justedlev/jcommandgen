@@ -2,6 +2,7 @@ package spawnkeeper.download;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 
 import java.io.IOException;
@@ -17,8 +18,6 @@ import java.util.function.DoubleConsumer;
  * service</a>.
  */
 public final class PaperCatalog implements ServerSource {
-
-    private static final URI SERVICE = URI.create("https://fill.papermc.io/");
 
     // The other interface of the service does not list which versions have stable builds, so it would take a request
     // for each version. Paper has about 70 versions, and the service returns up to 100 at once.
@@ -43,8 +42,8 @@ public final class PaperCatalog implements ServerSource {
     private final URI service;
     private final Downloader downloader;
 
-    public PaperCatalog() {
-        this(SERVICE, Downloader.STALL_TIMEOUT);
+    public PaperCatalog(Configuration configuration) {
+        this(configuration.paper(), configuration.stallTimeout());
     }
 
     PaperCatalog(URI service, Duration stallTimeout) {

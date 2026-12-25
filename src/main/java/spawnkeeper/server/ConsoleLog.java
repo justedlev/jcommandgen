@@ -1,13 +1,14 @@
 package spawnkeeper.server;
 
+import lombok.RequiredArgsConstructor;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Thread-safe console history that keeps only the most recent lines. */
+@RequiredArgsConstructor
 public final class ConsoleLog {
-
-    public static final int CAPACITY = 5000;
 
     /**
      * @param lines new lines, oldest first
@@ -16,11 +17,13 @@ public final class ConsoleLog {
     public record Chunk(List<String> lines, long position) {
     }
 
+    /** The highest number of lines. */
+    private final int capacity;
     private final ArrayDeque<String> lines = new ArrayDeque<>();
     private long total;
 
     public synchronized void add(String line) {
-        if (lines.size() == CAPACITY) {
+        if (lines.size() == capacity) {
             lines.removeFirst();
         }
         lines.addLast(line);

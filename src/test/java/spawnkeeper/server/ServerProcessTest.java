@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.Backups;
 import spawnkeeper.files.Eula;
@@ -32,7 +33,7 @@ class ServerProcessTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        server = new Server(profile(false));
+        server = new Server(profile(false), Configuration.defaults());
         Eula.setAccepted(directory, true);
     }
 
@@ -87,7 +88,7 @@ class ServerProcessTest {
 
     @Test
     void measuresRunningServerOnly() throws Exception {
-        try (UsageMonitor monitor = new UsageMonitor()) {
+        try (UsageMonitor monitor = new UsageMonitor(Duration.ofSeconds(1))) {
             monitor.watch(server.process());
             assertEquals(ResourceUsage.UNKNOWN, monitor.latest());
             server.start();
@@ -126,7 +127,7 @@ class ServerProcessTest {
         Files.writeString(directory.resolve("run.sh"), "java @" + version + "/unix_args.txt \"$@\"\n");
         ServerProfile created = ServerProfile.create("Forge", directory.resolve("run.sh"));
         server = new Server(new ServerProfile(created.id(), created.name(), created.directory(), created.jarName(),
-                512, 512, "", "", "", false, false, false));
+                512, 512, "", "", "", false, false, false), Configuration.defaults());
         server.start();
         awaitState(ServerState.RUNNING);
         assertEquals(1, ProcessHandle.current().children()
@@ -166,15 +167,36 @@ class ServerProcessTest {
 
     @Test
     void limitsAutomaticRestarts() throws Exception {
-        server = new Server(profile(true));
+        server = new Server(profile(true), Configuration.defaults());
         server.start();
-        for (int launch = 1; launch <= ServerProcess.MAX_AUTOMATIC_RESTARTS + 1; launch++) {
+        for (int launch = 1; launch <= Configuration.defaults().automaticRestarts() + 1; launch++) {
             int expected = launch;
             await(() -> launches() == expected && server.process().state() == ServerState.RUNNING);
             server.process().send("crash");
         }
         awaitState(ServerState.CRASHED);
-        assertEquals(ServerProcess.MAX_AUTOMATIC_RESTARTS + 1, launches());
+        assertEquals(Configuration.defaults().automaticRestarts() + 1, launches());
+    }
+
+    @Test
+    void usesConfiguredLimits() throws Exception {
+        Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "world");
+        server = new Server(profile(true), configuration("backup.save-timeout-seconds=1\nserver.automatic-restarts=0"));
+        server.start();
+        awaitState(ServerState.RUNNING);
+        server.process().send("ignore saves");
+        assertEquals("error.backup.save",
+                assertThrows(UserException.class, () -> WorldBackup.create(server)).key());
+        server.process().send("crash");
+        awaitState(ServerState.CRASHED);
+        assertEquals(1, launches());
+    }
+
+    private Configuration configuration(String content) throws Exception {
+        Configuration.Loaded loaded = Configuration.load(
+                Files.writeString(directory.resolve("spawnkeeper.properties"), content));
+        assertEquals(List.of(), loaded.problems());
+        return loaded.configuration();
     }
 
     @Test
@@ -228,7 +250,7 @@ class ServerProcessTest {
 
     @Test
     void automaticRestartWaitsForReservedWorld() throws Exception {
-        server = new Server(profile(true));
+        server = new Server(profile(true), Configuration.defaults());
         server.start();
         awaitState(ServerState.RUNNING);
         server.process().reserve(false);

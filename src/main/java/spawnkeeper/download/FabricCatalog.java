@@ -1,5 +1,6 @@
 package spawnkeeper.download;
 
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 
 import java.io.ByteArrayInputStream;
@@ -23,15 +24,13 @@ import java.util.zip.ZipException;
  */
 public final class FabricCatalog implements ServerSource {
 
-    private static final URI SERVICE = URI.create("https://meta.fabricmc.net/");
-
     private final URI service;
     private final VersionCatalog minecraft;
     private final Downloader downloader;
 
     /** @param minecraft tells which Java version the Minecraft server needs, because Fabric does not */
-    public FabricCatalog(VersionCatalog minecraft) {
-        this(SERVICE, minecraft, Downloader.STALL_TIMEOUT);
+    public FabricCatalog(Configuration configuration, VersionCatalog minecraft) {
+        this(configuration.fabric(), minecraft, configuration.stallTimeout());
     }
 
     FabricCatalog(URI service, VersionCatalog minecraft, Duration stallTimeout) {

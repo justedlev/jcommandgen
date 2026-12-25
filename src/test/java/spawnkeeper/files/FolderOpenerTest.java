@@ -24,13 +24,13 @@ class FolderOpenerTest {
     @Test
     void reportsMissingFolder() throws Exception {
         Path missing = directory.resolve("missing");
-        UserException error = assertThrows(UserException.class, () -> FolderOpener.open(missing));
+        UserException error = assertThrows(UserException.class, () -> FolderOpener.open(missing, WAIT));
         assertEquals("error.folder.missing", error.key());
         assertArrayEquals(new Object[]{missing}, error.arguments());
 
         Path file = Files.createFile(directory.resolve("file"));
         assertEquals("error.folder.missing",
-                assertThrows(UserException.class, () -> FolderOpener.open(file)).key());
+                assertThrows(UserException.class, () -> FolderOpener.open(file, WAIT)).key());
     }
 
     @Test

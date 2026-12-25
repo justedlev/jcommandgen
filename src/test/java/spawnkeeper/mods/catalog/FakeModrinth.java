@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import spawnkeeper.Configuration;
 import spawnkeeper.download.Downloader;
 
 import java.io.IOException;
@@ -49,7 +50,7 @@ final class FakeModrinth implements AutoCloseable {
     }
 
     ModCatalog catalog() {
-        return catalog(Downloader.STALL_TIMEOUT);
+        return catalog(Configuration.defaults().stallTimeout());
     }
 
     ModCatalog catalog(Duration stallTimeout) {

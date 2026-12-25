@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.model.ServerProfile;
@@ -45,7 +46,7 @@ class ClientSyncTest {
         serverMods = Files.createDirectory(files.resolve("mods"));
         client = Files.createDirectory(directory.resolve("client"));
         clientMods = Files.createDirectory(client.resolve("mods"));
-        server = new ServerManager(AppStorage.inHome(directory))
+        server = new ServerManager(AppStorage.inHome(directory), Configuration.defaults())
                 .add(ServerProfile.create("Test", ModTargetTest.launcher(files, "1.21.1")));
     }
 

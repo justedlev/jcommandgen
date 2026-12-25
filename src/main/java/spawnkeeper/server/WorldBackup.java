@@ -10,14 +10,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.LocalDateTime;
 
 /** Creates, restores, and deletes backups in coordination with the server process. */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WorldBackup {
-
-    private static final Duration SAVE_TIMEOUT = Duration.ofSeconds(60);
 
     @FunctionalInterface
     private interface Copy {
@@ -86,7 +83,7 @@ public final class WorldBackup {
         }
         process.send("save-off");
         try {
-            if (!process.save(SAVE_TIMEOUT)) {
+            if (!process.save(server.configuration().saveTimeout())) {
                 throw new UserException("error.backup.save");
             }
             Path backup = copy.create(server.profile().directoryPath());

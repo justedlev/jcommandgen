@@ -40,8 +40,6 @@ import java.util.function.DoubleConsumer;
 @RequiredArgsConstructor
 public final class Downloader {
 
-    public static final Duration STALL_TIMEOUT = Duration.ofSeconds(30);
-
     /** Paper rejects requests that do not name the application and a way to contact its authors. */
     private static final String USER_AGENT = "spawnkeeper (https://github.com/justedlev/spawnkeeper)";
 

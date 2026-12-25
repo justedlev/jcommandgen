@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.vavr.control.Try;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.download.Downloader;
 import spawnkeeper.mods.catalog.ModVersion.Dependency;
@@ -40,7 +41,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ModCatalog {
 
-    private static final URI API = URI.create("https://api.modrinth.com/v2/");
+    /** Not configurable, so that a changed address of the service cannot add other sources of files. */
     private static final URI FILES = URI.create("https://cdn.modrinth.com/");
     /** Modrinth requires a name that identifies the application. It must not say anything about the user. */
     static final String USER_AGENT = "Spawnkeeper";
@@ -58,8 +59,8 @@ public final class ModCatalog {
     private final URI files;
     private final Downloader downloader;
 
-    public ModCatalog() {
-        this(API, FILES, new Downloader(USER_AGENT, Downloader.STALL_TIMEOUT));
+    public ModCatalog(Configuration configuration) {
+        this(configuration.modrinth(), FILES, new Downloader(USER_AGENT, configuration.stallTimeout()));
     }
 
     /** Returns the most relevant mods that run on the server, or the most popular ones for an empty query. */

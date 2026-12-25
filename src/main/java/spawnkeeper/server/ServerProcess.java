@@ -1,5 +1,6 @@
 package spawnkeeper.server;
 
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppLog;
 import spawnkeeper.files.Eula;
@@ -20,10 +21,8 @@ import java.util.TreeSet;
 /** Runs a server and tracks its state from the process and its log. All methods are thread-safe. */
 public final class ServerProcess {
 
-    static final int MAX_AUTOMATIC_RESTARTS = 3;
-    private static final Duration STABLE_UPTIME = Duration.ofMinutes(10);
-
-    private final ConsoleLog log = new ConsoleLog();
+    private final Configuration configuration;
+    private final ConsoleLog log;
     private final TreeSet<String> players = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     private ServerState state = ServerState.STOPPED;
     private ServerProfile profile;
@@ -35,6 +34,11 @@ public final class ServerProcess {
     private boolean saved;
     private boolean unsupportedJava;
     private int automaticRestarts;
+
+    ServerProcess(Configuration configuration) {
+        this.configuration = configuration;
+        log = new ConsoleLog(configuration.consoleLines());
+    }
 
     public ConsoleLog log() {
         return log;
@@ -241,7 +245,7 @@ public final class ServerProcess {
 
     private synchronized void exited(int code) {
         boolean crashed = state != ServerState.STOPPING && code != 0;
-        boolean stable = uptime().compareTo(STABLE_UPTIME) > 0;
+        boolean stable = uptime().compareTo(configuration.stableUptime()) > 0;
         state = crashed ? ServerState.CRASHED : ServerState.STOPPED;
         players.clear();
         log.add("[Spawnkeeper] Exit code: " + code);
@@ -249,7 +253,7 @@ public final class ServerProcess {
 
         if (crashed && profile.autoRestart() && !unsupportedJava) {
             automaticRestarts = stable ? 1 : automaticRestarts + 1;
-            restartRequested = automaticRestarts <= MAX_AUTOMATIC_RESTARTS;
+            restartRequested = automaticRestarts <= configuration.automaticRestarts();
         }
         restartIfRequested();
     }

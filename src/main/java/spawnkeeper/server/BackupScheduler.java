@@ -1,5 +1,6 @@
 package spawnkeeper.server;
 
+import lombok.RequiredArgsConstructor;
 import spawnkeeper.files.Backups;
 import spawnkeeper.model.BackupSchedule;
 
@@ -19,22 +20,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * useful ones. A backup that became due while the server or the application was not running is made once, as soon as the
  * server runs.
  */
+@RequiredArgsConstructor
 public final class BackupScheduler {
 
-    /** How long to wait after a failure, so that a full disk does not cause one attempt after another. */
-    static final Duration RETRY_DELAY = Duration.ofHours(1);
-
     private final Clock clock;
+    /** How long to wait after a failure, so that a full disk does not cause one attempt after another. */
+    private final Duration retryDelay;
     private final AtomicBoolean checking = new AtomicBoolean();
     /** Only used while {@link #checking}. */
     private final Map<Server, Attempt> attempts = new HashMap<>();
 
     /** @param time when the last backup was attempted, or null if there is none */
     private record Attempt(Instant time, boolean failed) {
-    }
-
-    public BackupScheduler(Clock clock) {
-        this.clock = clock;
     }
 
     /**
@@ -89,7 +86,7 @@ public final class BackupScheduler {
             last = new Attempt(now, last.failed());
         }
         attempts.put(server, last);
-        Duration wait = last.failed() ? RETRY_DELAY : schedule.interval();
+        Duration wait = last.failed() ? retryDelay : schedule.interval();
         return last.time() == null || !now.isBefore(last.time().plus(wait));
     }
 

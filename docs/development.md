@@ -32,6 +32,7 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 
 | Package | Responsibility |
 |---|---|
+| `spawnkeeper` | The start of the application, `Configuration`, and `UserException` |
 | `spawnkeeper.model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments |
 | `spawnkeeper.server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `spawnkeeper.files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, backups, and deleting a server |
@@ -42,6 +43,21 @@ java -Duser.home=/tmp/spawnkeeper-test -jar target/spawnkeeper-0.11.0.jar
 
 Only `spawnkeeper.ui` and `SpawnkeeperApplication` use JavaFX. The layouts and styles are in `src/main/resources/gui`,
 and the texts are in `src/main/resources/i18n`.
+
+## Technical settings
+
+`Configuration` contains the technical settings, such as time limits and the addresses of the services. The defaults and
+the explanation of each value are in `src/main/resources/spawnkeeper.properties`. A file with the same name in the data
+folder can change single values. It is only read, never written.
+
+Classes receive `Configuration`, or the values they need, through their constructor. A wrong value or an unknown name
+must not prevent the start: the default is used, and `AppLog` gets a warning. The warning does not contain the value,
+because an address can include a password and log files are shared.
+
+To add a setting, add it to the file, to `Configuration`, to the test of the defaults, and to the table in the
+[user guide](user-guide.md#technical-settings). Do not make a value configurable if changing it can lose data or
+weaken a check. For example, these stay in the code: the number of backups to keep if the saved number is damaged, the host that
+mod files may come from, checksums, limits for archives, and the `User-Agent`.
 
 ## Code style
 
@@ -105,8 +121,8 @@ a running server fails instead of being incomplete.
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 
-**Resource usage.** `UsageMonitor` measures the selected server about once a second on its own thread, and the window
-only reads the last result. `UsageReader` gets the counters from [OSHI](https://github.com/oshi/oshi), and
+**Resource usage.** `UsageMonitor` measures the selected server regularly, by default once a second, on its own thread,
+and the window only reads the last result. `UsageReader` gets the counters from [OSHI](https://github.com/oshi/oshi), and
 `UsageSample` calculates usage from two samples. Java can read the processor time of another process but not its memory,
 and on Windows that needs native code, so a library is simpler than code for each system. Neither system has a simple
 counter for the network traffic of one process, so the traffic is that of the whole computer and must be labeled that

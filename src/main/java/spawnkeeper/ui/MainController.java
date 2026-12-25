@@ -56,7 +56,7 @@ public class MainController {
     private final Texts texts;
     // Server threads update their own state; the window reads it at a fixed rate, however much a server logs.
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.millis(200), event -> refresh()));
-    private final UsageMonitor usage = new UsageMonitor();
+    private final UsageMonitor usage;
     private final UsageTexts usageTexts;
     private List<ServerState> shownStates = List.of();
     private List<Boolean> shownBackupProblems = List.of();
@@ -123,6 +123,7 @@ public class MainController {
         this.context = context;
         this.texts = context.texts();
         this.usageTexts = new UsageTexts(texts);
+        this.usage = new UsageMonitor(context.configuration().usageInterval());
     }
 
     @FXML
@@ -285,7 +286,7 @@ public class MainController {
     void openFolder() {
         Path folder = selected().profile().directoryPath();
         context.background().run(() -> {
-            FolderOpener.open(folder);
+            FolderOpener.open(folder, context.configuration().folderTimeout());
             return null;
         }, done -> { }, context.dialogs()::error);
     }

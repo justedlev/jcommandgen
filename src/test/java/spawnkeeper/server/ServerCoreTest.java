@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.files.Eula;
@@ -160,12 +161,12 @@ class ServerCoreTest {
 
     @Test
     void consoleKeepsNewestLines() {
-        ConsoleLog log = new ConsoleLog();
-        for (int i = 0; i < ConsoleLog.CAPACITY + 10; i++) {
+        ConsoleLog log = new ConsoleLog(100);
+        for (int i = 0; i < 100 + 10; i++) {
             log.add("line " + i);
         }
         ConsoleLog.Chunk all = log.readSince(0);
-        assertEquals(ConsoleLog.CAPACITY, all.lines().size());
+        assertEquals(100, all.lines().size());
         assertEquals("line 10", all.lines().get(0));
         log.add("last");
         assertEquals(List.of("last"), log.readSince(all.position()).lines());
@@ -174,7 +175,7 @@ class ServerCoreTest {
     @Test
     void savesServersAndRejectsSharedDirectory(@TempDir Path directory) throws Exception {
         AppStorage storage = AppStorage.inHome(directory);
-        ServerManager manager = new ServerManager(storage);
+        ServerManager manager = new ServerManager(storage, Configuration.defaults());
         Server first = manager.add(ServerProfile.create("Выживание", directory.resolve("a/server.jar")));
         manager.add(ServerProfile.create("Second", directory.resolve("b/server.jar")));
         assertThrows(UserException.class,
@@ -182,7 +183,7 @@ class ServerCoreTest {
 
         assertEquals(manager.servers().stream().map(Server::profile).toList(), storage.loadServers());
         manager.remove(first);
-        assertEquals(1, new ServerManager(storage).servers().size());
+        assertEquals(1, new ServerManager(storage, Configuration.defaults()).servers().size());
     }
 
     @Test
@@ -245,7 +246,7 @@ class ServerCoreTest {
         Path outside = directory.resolve("outside/server.jar");
         AppStorage storage = AppStorage.portable(root);
         storage.checkWritable();
-        ServerManager manager = new ServerManager(storage);
+        ServerManager manager = new ServerManager(storage, Configuration.defaults());
         ServerProfile inside = ServerProfile.create("Inside", storage.serversDirectory().resolve("a/server.jar"));
         manager.add(inside.withPaths(inside.directory(), java.toString()));
         manager.add(ServerProfile.create("Outside", outside));
@@ -269,7 +270,8 @@ class ServerCoreTest {
 
     @Test
     void keepsServerWhoseWorldIsInUse(@TempDir Path directory) throws Exception {
-        ServerManager manager = new ServerManager(AppStorage.inHome(directory.resolve("home")));
+        ServerManager manager = new ServerManager(AppStorage.inHome(directory.resolve("home")),
+                Configuration.defaults());
         Server server = manager.add(ServerProfile.create("A", directory.resolve("a/server.jar")));
         assertFalse(manager.hasUnfinishedWork());
         server.process().reserve(true);
@@ -286,7 +288,8 @@ class ServerCoreTest {
 
     @Test
     void stopsServerOnlyAfterItsBackup(@TempDir Path directory) throws Exception {
-        ServerManager manager = new ServerManager(AppStorage.inHome(directory.resolve("home")));
+        ServerManager manager = new ServerManager(AppStorage.inHome(directory.resolve("home")),
+                Configuration.defaults());
         Eula.setAccepted(directory, true);
         Server server = manager.add(ServerProfile.create("A", FakeServer.createJar(directory)));
         server.start();

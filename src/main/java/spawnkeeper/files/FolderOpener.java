@@ -18,16 +18,18 @@ import java.util.concurrent.TimeUnit;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FolderOpener {
 
-    private static final Duration WAIT = Duration.ofSeconds(10);
-
-    /** Can take several seconds, so do not call it on the JavaFX thread. */
-    public static void open(Path folder) throws UserException, InterruptedException {
+    /**
+     * Can take several seconds, so do not call it on the JavaFX thread.
+     *
+     * @param wait how long to wait for a program that does not end
+     */
+    public static void open(Path folder, Duration wait) throws UserException, InterruptedException {
         if (!Files.isDirectory(folder)) {
             throw new UserException("error.folder.missing", folder);
         }
         boolean opened = System.getProperty("os.name").startsWith("Windows")
                 ? openOnWindows(folder)
-                : runFirstWorking(linuxCommands(folder.toString()), WAIT);
+                : runFirstWorking(linuxCommands(folder.toString()), wait);
         if (!opened) {
             throw new UserException("error.folder.open", folder);
         }

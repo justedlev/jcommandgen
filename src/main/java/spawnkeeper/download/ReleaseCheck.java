@@ -3,6 +3,7 @@ package spawnkeeper.download;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import spawnkeeper.Configuration;
 
 import java.io.IOException;
 import java.net.URI;
@@ -23,19 +24,16 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ReleaseCheck {
 
-    // Not "releases/latest": it leaves out prereleases, and all beta versions are marked as prereleases.
-    private static final URI RELEASES =
-            URI.create("https://api.github.com/repos/justedlev/spawnkeeper/releases?per_page=20");
-    private static final Duration TIME_LIMIT = Duration.ofSeconds(15);
     private static final Pattern VERSION = Pattern.compile("(\\d{1,9})\\.(\\d{1,9})\\.(\\d{1,9})");
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
+    /** Not "releases/latest": it leaves out prereleases, and all beta versions are marked as prereleases. */
     private final URI releases;
     private final Duration timeLimit;
 
-    public ReleaseCheck() {
-        this(RELEASES, TIME_LIMIT);
+    public ReleaseCheck(Configuration configuration) {
+        this(configuration.releases(), configuration.releaseCheckTimeout());
     }
 
     /** Whether this is the version of a release, and not of a development build, whose version is null. */

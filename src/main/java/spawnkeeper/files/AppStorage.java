@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import spawnkeeper.Configuration;
 import spawnkeeper.UserException;
 import spawnkeeper.model.BackupSchedule;
 import spawnkeeper.model.ServerProfile;
@@ -94,6 +95,11 @@ public final class AppStorage {
     /** Where {@link AppLog} writes its files. */
     public Path logDirectory() {
         return directory;
+    }
+
+    /** Where the user can change the technical settings. The file does not exist unless the user creates it. */
+    public Path configurationFile() {
+        return directory.resolve(Configuration.FILE);
     }
 
     /** Folders that hold more than one server. Neither they nor the folders around them can be deleted as a server. */
