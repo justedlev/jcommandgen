@@ -48,6 +48,7 @@ public class MainController {
     // Server threads update their own state; the window reads it at a fixed rate, however much a server logs.
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.millis(200), event -> refresh()));
     private List<ServerState> shownStates = List.of();
+    private List<Boolean> shownBackupProblems = List.of();
     private String maxPlayers = "";
     private boolean exiting;
     private TextEditing editing;
@@ -450,6 +451,12 @@ public class MainController {
             shownStates = states;
             serverList.refresh();
         }
+        List<Boolean> backupProblems = serverList.getItems().stream()
+                .map(item -> item.automaticBackups().hasProblem()).toList();
+        if (!backupProblems.equals(shownBackupProblems)) {
+            shownBackupProblems = backupProblems;
+            serverList.refresh();
+        }
         Server server = selected();
         updateMenu(server);
         if (server == null) {
@@ -502,8 +509,10 @@ public class MainController {
             if (!empty) {
                 ServerState state = server.process().state();
                 name.setText(server.profile().name());
-                status.setText(texts.get("state." + state));
-                status.getStyleClass().setAll("label", "caption", styleClass(state));
+                boolean backupProblem = server.automaticBackups().hasProblem();
+                String stateText = texts.get("state." + state);
+                status.setText(backupProblem ? texts.get("sidebar.backup-problem", stateText) : stateText);
+                status.getStyleClass().setAll("label", "caption", backupProblem ? "warning" : styleClass(state));
                 icon.getStyleClass().setAll("tile", styleClass(state));
             }
         }

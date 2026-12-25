@@ -130,8 +130,25 @@ need the world: a `before-restore-...` folder may contain its only copy.
 - **If some files cannot be deleted,** a message names one of them. The rest is already gone, so do not use what is left
   as a world. Close the programs that use the files and try again.
 
-Spawnkeeper does not make backups on a schedule and does not delete old ones by itself. Copy important ones to another
-disk.
+All backups are on the same disk as the server, so copy important ones to another disk.
+
+### Automatic backups
+
+Automatic backups are off until you choose an **Automatic backup interval** for a server. **Automatic backups to keep**
+sets how many of them stay. Both settings apply at once.
+
+- **When they are made.** Spawnkeeper must be open and the server must be running. The first backup is made soon after
+  you choose the interval. If the server is starting, stopping, or busy with other backup work, the backup waits.
+- **Stopped servers are skipped,** because their world does not change. If a backup became due while the server was
+  stopped or Spawnkeeper was closed, one backup is made soon after the server runs again. Backups that were missed are
+  not made up for.
+- **Old ones are deleted** permanently, but only after a new backup has succeeded, so there must be space for one more.
+  Only automatic backups are deleted, never those you made yourself or `before-restore-...` folders. If you turn
+  automatic backups off, the existing ones stay.
+- **To keep an automatic backup for good,** rename its file, for example to `before the update.zip`. Automatic backups
+  are the files named `auto-`, the date, and the time, so do not give such a name to your own files.
+- **If a backup fails,** the list of servers shows "backup problem", and the **Backups** tab shows the reason until a
+  backup succeeds. Spawnkeeper tries again after an hour.
 
 ## Add mods from your client
 
@@ -196,6 +213,7 @@ Changing the language does not affect running servers, but save your changes fir
 | List of servers, language, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |
+| Settings of automatic backups | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 
 ## Portable version
 
@@ -234,7 +252,7 @@ firewall must allow it. Spawnkeeper does not set this up.
 later, or stop the server and back it up then.
 
 **Spawnkeeper could not read its saved data.** One of the files in the `.spawnkeeper` folder, or in `data` for the
-portable version, is damaged. Move `servers.json` and `settings.json` out of that folder, start Spawnkeeper, and add
+portable version, is damaged. Move `servers.json`, `backups.json`, and `settings.json` out of that folder, start Spawnkeeper, and add
 your servers again. Your worlds are not affected.
 
 **Spawnkeeper cannot save its data in this folder.** The portable version is in a protected place, such as

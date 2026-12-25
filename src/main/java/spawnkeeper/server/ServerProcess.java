@@ -86,6 +86,15 @@ public final class ServerProcess {
         reserved = true;
     }
 
+    /** Reserves the world files of a running server. Returns false if it is not running or already reserved. */
+    synchronized boolean reserveRunning() {
+        if (reserved || state != ServerState.RUNNING) {
+            return false;
+        }
+        reserved = true;
+        return true;
+    }
+
     /** Ends the reservation and performs a restart that was waiting for it. */
     synchronized void release() {
         reserved = false;

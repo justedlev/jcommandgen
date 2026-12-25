@@ -16,13 +16,17 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -42,22 +46,33 @@ public final class Backups {
     private static final List<String> DIMENSION_SUFFIXES = List.of("", "_nether", "_the_end");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
+    private static final String MANUAL_PREFIX = "world-";
+    /** The mark of automatic backups. Old ones are deleted without asking, so nothing else may get such a name. */
+    private static final String AUTOMATIC_PREFIX = "auto-";
+    private static final Pattern AUTOMATIC =
+            Pattern.compile(AUTOMATIC_PREFIX + "(\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d)(?:-(\\d{1,6}))?\\.zip");
     private static final String REPLACED_PREFIX = "before-restore-";
     private static final Pattern REPLACED_WORLD =
             Pattern.compile(REPLACED_PREFIX + "\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?");
     private static final String EXTRACTED_PREFIX = ".spawnkeeper-restore-";
     private static final Pattern UNFINISHED_BACKUP =
-            Pattern.compile("world-\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?\\.zip\\.tmp");
+            Pattern.compile("(world|auto)-\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?\\.zip\\.tmp");
 
     public enum Kind {
         /** A zip file that can be restored. */
         ARCHIVE,
+        /** A zip file that the schedule created. It can be restored too. */
+        AUTOMATIC,
         /** A directory with the world that a restore replaced. */
         REPLACED_WORLD
     }
 
     /** @param size the bytes that the backup itself uses, without files that links lead to */
     public record Backup(Path file, Kind kind, long size, Instant created) {
+    }
+
+    /** When an automatic backup was made, according to its name. Copying a file can change its other times. */
+    private record AutomaticBackup(Path file, LocalDateTime time, int number) {
     }
 
     private Backups() {
@@ -75,7 +90,7 @@ public final class Backups {
                 BasicFileAttributes attributes = attributes(file);
                 Kind kind = kind(file, attributes);
                 if (kind != null) {
-                    long size = kind == Kind.ARCHIVE ? attributes.size() : size(file);
+                    long size = kind == Kind.REPLACED_WORLD ? size(file) : attributes.size();
                     backups.add(new Backup(file, kind, size, attributes.lastModifiedTime().toInstant()));
                 }
             } catch (NoSuchFileException e) {
@@ -114,6 +129,75 @@ public final class Backups {
 
     /** Backs up the world. Fails rather than leaving out something because a link cannot be followed. */
     public static Path create(Path serverDirectory) throws IOException, UserException {
+        return create(serverDirectory, MANUAL_PREFIX, LocalDateTime.now());
+    }
+
+    /** Backs up the world like {@link #create}, but marks the backup as one that may be deleted automatically. */
+    public static Path createAutomatic(Path serverDirectory, LocalDateTime time) throws IOException, UserException {
+        return create(serverDirectory, AUTOMATIC_PREFIX, time);
+    }
+
+    /** Returns when the last automatic backup was made, or null if there is none. Ignores times in the future. */
+    public static Instant lastAutomatic(Path serverDirectory, Clock clock) throws IOException {
+        Instant now = clock.instant();
+        return automatic(serverDirectory).stream()
+                .map(backup -> backup.time().atZone(clock.getZone()).toInstant())
+                .filter(time -> !time.isAfter(now))
+                .max(Comparator.naturalOrder()).orElse(null);
+    }
+
+    /**
+     * Deletes the oldest automatic backups, and never anything else.
+     *
+     * @param created the backup that was just made, which always stays
+     * @param keep    how many to keep, including the new one
+     */
+    public static void deleteOldAutomatic(Path serverDirectory, Path created, int keep)
+            throws IOException, UserException {
+        List<Path> old = automatic(serverDirectory).stream()
+                .filter(backup -> !backup.file().equals(created))
+                .sorted(Comparator.comparing(AutomaticBackup::time).thenComparing(AutomaticBackup::number).reversed())
+                .skip(Math.max(0, keep - 1))
+                .map(AutomaticBackup::file).toList();
+        UserException problem = null;
+        for (Path file : old) {
+            try {
+                delete(serverDirectory, file);
+            } catch (UserException e) {
+                problem = problem == null ? e : problem;
+            }
+        }
+        if (problem != null) {
+            throw problem;
+        }
+    }
+
+    private static List<AutomaticBackup> automatic(Path serverDirectory) throws IOException {
+        Path directory = serverDirectory.resolve(DIRECTORY);
+        if (!Files.isDirectory(directory)) {
+            return List.of();
+        }
+        return children(directory).stream()
+                .filter(file -> Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
+                .map(Backups::parseAutomatic).filter(Objects::nonNull).toList();
+    }
+
+    /** Returns null if the name is not exactly one that the schedule gives. */
+    private static AutomaticBackup parseAutomatic(Path file) {
+        Matcher matcher = AUTOMATIC.matcher(file.getFileName().toString());
+        if (!matcher.matches()) {
+            return null;
+        }
+        try {
+            return new AutomaticBackup(file, LocalDateTime.parse(matcher.group(1), TIMESTAMP),
+                    matcher.group(2) == null ? 1 : Integer.parseInt(matcher.group(2)));
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    private static Path create(Path serverDirectory, String prefix, LocalDateTime time)
+            throws IOException, UserException {
         List<Path> worlds = existingWorlds(serverDirectory);
         if (worlds.isEmpty()) {
             throw new UserException("error.backup.no-world");
@@ -124,7 +208,7 @@ public final class Backups {
         for (Path world : worlds) {
             checkLinks(world, directory);
         }
-        Path target = unused(directory, "world-" + LocalDateTime.now().format(TIMESTAMP), ".zip");
+        Path target = unused(directory, prefix + time.format(TIMESTAMP), ".zip");
         Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         try {
             try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(temporary))) {
@@ -237,7 +321,7 @@ public final class Backups {
     private static Kind kind(Path file, BasicFileAttributes attributes) {
         String name = file.getFileName().toString();
         if (name.endsWith(".zip") && (attributes.isRegularFile() || attributes.isSymbolicLink())) {
-            return Kind.ARCHIVE;
+            return attributes.isRegularFile() && parseAutomatic(file) != null ? Kind.AUTOMATIC : Kind.ARCHIVE;
         }
         return REPLACED_WORLD.matcher(name).matches() && isRealDirectory(attributes) ? Kind.REPLACED_WORLD : null;
     }
