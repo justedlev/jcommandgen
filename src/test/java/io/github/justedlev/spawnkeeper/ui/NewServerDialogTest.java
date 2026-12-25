@@ -184,6 +184,23 @@ class NewServerDialogTest {
         assertEquals(List.of(), folders());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void createsFoliaServer(String language) throws Exception {
+        byte[] jar = "folia content".getBytes(StandardCharsets.UTF_8);
+        service.serve("/graphql", "{'data':{'project':{'versions':{'nodes':["
+                + "{'key':'1.21.1','stable':{'nodes':[{'number':7}]},'latest':{'nodes':[{'number':7}]}}]}}}}");
+        service.serve("/v3/projects/folia/versions/1.21.1", "{'version':{'java':{'version':{'minimum':21}}}}");
+        service.serve("/v3/projects/folia/versions/1.21.1/builds/7",
+                "{'downloads':{'server:default':{'url':'B/folia.jar','size':13,'checksums':{'sha256':'"
+                        + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jar)) + "'}}}}");
+        service.serve("/folia.jar", jar);
+        create(new Texts(language), "folia");
+        TestWindow.awaitTrue("The dialog is still open", () -> !dialog.isShowing());
+        assertEquals("server.jar", dialog.getResult().jarName());
+        assertArrayEquals(jar, Files.readAllBytes(servers.resolve("Survival").resolve("server.jar")));
+    }
+
     @Test
     void createsPurpurServer() throws Exception {
         byte[] jar = "purpur content".getBytes(StandardCharsets.UTF_8);

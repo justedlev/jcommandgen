@@ -43,7 +43,7 @@ import java.util.stream.Stream;
 final class NewServerDialog extends Dialog<ServerProfile> {
 
     /** The names are part of the text keys. */
-    private enum Type { VANILLA, PAPER, PURPUR, FABRIC, FORGE, NEOFORGE }
+    private enum Type { VANILLA, PAPER, FOLIA, PURPUR, FABRIC, FORGE, NEOFORGE }
 
     private final UiContext context;
     private final Texts texts;
@@ -137,7 +137,8 @@ final class NewServerDialog extends Dialog<ServerProfile> {
     private ServerSource source() {
         return switch (type.getValue()) {
             case VANILLA -> context.catalog();
-            case PAPER -> new PaperCatalog(context.configuration());
+            case PAPER -> new PaperCatalog(PaperCatalog.Project.PAPER, context.configuration());
+            case FOLIA -> new PaperCatalog(PaperCatalog.Project.FOLIA, context.configuration());
             case PURPUR -> new PurpurCatalog(context.configuration(), context.catalog());
             case FABRIC -> new FabricCatalog(context.configuration(), context.catalog());
             case FORGE -> new ForgeCatalog(context.configuration(), context.catalog());
