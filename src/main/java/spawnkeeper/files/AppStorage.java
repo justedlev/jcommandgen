@@ -77,6 +77,11 @@ public final class AppStorage {
         return new AppStorage(root.resolve("data"), root.resolve("servers"), root);
     }
 
+    /** Where {@link AppLog} writes its files. */
+    public Path logDirectory() {
+        return directory;
+    }
+
     /** Where new servers are created unless the user chooses another place. */
     public Path serversDirectory() {
         return serversDirectory;

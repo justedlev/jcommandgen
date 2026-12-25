@@ -60,6 +60,16 @@ body:
       render: text
 
   - type: textarea
+    id: application-log
+    attributes:
+      label: 🧾 Application log
+      description: >-
+        The part of `spawnkeeper.0.log` about the problem, if there is one. The file is in the `.spawnkeeper` folder in
+        your home folder, or in the `data` folder of the portable version. Check it for private data first, such as your
+        user name in folder names, because issues are public.
+      render: text
+
+  - type: textarea
     id: screenshots
     attributes:
       label: 🖼️ Screenshots

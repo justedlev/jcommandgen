@@ -1,6 +1,7 @@
 package spawnkeeper.ui;
 
 import spawnkeeper.UserException;
+import spawnkeeper.files.AppLog;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -54,7 +55,9 @@ public final class Texts {
         return arguments.length == 0 ? bundle.getString(key) : String.format(bundle.getString(key), arguments);
     }
 
+    /** Returns the message to show for an error, and logs the error because the message has no stack trace. */
     public String describe(Throwable error) {
+        AppLog.error(error);
         if (error instanceof UserException user) {
             return get(user.key(), user.arguments());
         }

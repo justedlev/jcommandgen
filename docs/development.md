@@ -124,6 +124,11 @@ meanwhile, as during a backup.
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.
 
+**Application log.** `AppLog` writes to `spawnkeeper.0.log` in the data folder and keeps one older file. It logs uncaught
+exceptions, and `Texts.describe` logs every error it describes, so do not log an error that you also show. An error that
+is not shown needs `AppLog.error`. A `UserException` is logged as its text key, without a stack trace. Users attach this
+file to public reports: never put passwords, console commands, or server output into the log or an exception message.
+
 **Files.** `SafeFiles` writes to a temporary file and then replaces the original, so an interrupted write does not
 damage it.
 

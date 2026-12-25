@@ -13,6 +13,7 @@ import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import spawnkeeper.download.VersionCatalog;
+import spawnkeeper.files.AppLog;
 import spawnkeeper.files.AppStorage;
 import spawnkeeper.mods.catalog.ModCatalog;
 import spawnkeeper.mods.catalog.ServerMods;
@@ -52,6 +53,7 @@ public class SpawnkeeperApplication extends Application {
             settings = storage.loadSettings();
             manager = new ServerManager(storage);
         } catch (IOException e) {
+            AppLog.error(e);
             // Continuing with an empty list would overwrite the saved servers.
             Texts texts = new Texts("en");
             new Dialogs(null, texts).error(texts.get("error.startup", e.getMessage()));
@@ -154,6 +156,7 @@ public class SpawnkeeperApplication extends Application {
     }
 
     public static void main(String[] args) {
+        AppLog.start(AppStorage.create().logDirectory());
         launch(args);
     }
 

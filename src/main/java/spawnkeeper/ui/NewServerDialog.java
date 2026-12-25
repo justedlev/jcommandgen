@@ -246,7 +246,11 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         }
     }
 
-    private void fail(Exception error) {
+    private void fail(Throwable error) {
+        if (work.isCancelled()) {
+            // The dialog was closed, which interrupts the download. This is not an error to log.
+            return;
+        }
         setBusy(false, texts.describe(error));
         // The button repeats the step that failed: loading the versions or downloading the server.
         createButton.setText(texts.get("create.retry"));
