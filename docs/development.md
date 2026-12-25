@@ -47,6 +47,11 @@ and the texts are in `src/main/resources/i18n`.
 lines appear in the log, such as `Done (4.1s)! For help`. `LogEvents` contains these patterns. They must not match chat
 messages, or players could fake them.
 
+**Ports.** `ServerProcess` remembers the `ServerAddress` it was started with, because `server.properties` may change
+while the server runs. `ServerPorts` compares it with the file of the server that is about to start. A conflict is
+only a warning: programs such as proxies do not use `server.properties`, so the port in it can be wrong. Automatic
+restarts are not checked.
+
 **Window updates.** Server threads never touch the interface. `MainController` reads the state of the servers five
 times a second, so a server that logs a lot cannot slow the window down.
 

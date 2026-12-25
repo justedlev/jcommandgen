@@ -24,6 +24,9 @@ The server comes directly from Mojang, and Spawnkeeper checks that the file is n
 If the version needs a newer Java than the one Spawnkeeper uses, a message tells you which one to install. Then choose
 it in **Launch settings**.
 
+The new server gets the first free port, starting from 25565, that no other server in the list uses. Players add a port
+other than 25565 to the address, for example `192.168.1.5:25566`.
+
 ## Add a server you already have
 
 Click **Add existing** and choose the server's `.jar` file. The files stay where they are.
@@ -34,6 +37,8 @@ that start from a `run` script are not supported yet.
 ## Start and stop
 
 - **Start** asks you to accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) the first time.
+  If a server that is already running uses the same port, Spawnkeeper names it and asks before starting. **Restart**
+  checks this too.
 - **Stop** lets the server save the world and close.
 - **Force stop** appears while the server is stopping. Use it only if the server hangs: world changes since the last
   save are lost.
@@ -157,7 +162,8 @@ the same server from both at once.
 Java, for example Java 8 for Minecraft 1.16 and earlier, and choose it in **Launch settings**.
 
 **"Failed to bind to port" in the console.** Another program or server already uses this port. Stop it, or change the
-port in **World & rules**. Every server that runs at the same time needs its own port.
+port in **World & rules**. Every server that runs at the same time needs its own port. Spawnkeeper warns only about
+servers that it runs itself, not about other programs.
 
 **Friends cannot connect over the internet.** Your router must forward the server's port to your computer, and your
 firewall must allow it. Spawnkeeper does not set this up.

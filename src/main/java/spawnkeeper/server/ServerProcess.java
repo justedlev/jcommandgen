@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.TreeSet;
 
 /** Runs a server and tracks its state from the process and its log. All methods are thread-safe. */
@@ -27,6 +28,7 @@ public final class ServerProcess {
     private ServerProfile profile;
     private Process process;
     private Instant startedAt;
+    private ServerAddress address;
     private boolean restartRequested;
     private boolean reserved;
     private boolean saved;
@@ -43,6 +45,11 @@ public final class ServerProcess {
 
     public synchronized List<String> players() {
         return List.copyOf(players);
+    }
+
+    /** The address the server was started with, or empty if it is not active. The file may have changed since. */
+    synchronized Optional<ServerAddress> address() {
+        return state.isActive() ? Optional.of(address) : Optional.empty();
     }
 
     public synchronized Duration uptime() {
@@ -159,12 +166,14 @@ public final class ServerProcess {
         if (!Eula.isAccepted(newProfile.directoryPath())) {
             throw new UserException("error.eula");
         }
+        ServerAddress newAddress = ServerAddress.of(newProfile.directoryPath());
         Process started = new ProcessBuilder(LaunchCommand.of(newProfile))
                 .directory(newProfile.directoryPath().toFile())
                 .redirectErrorStream(true)
                 .start();
         profile = newProfile;
         process = started;
+        address = newAddress;
         startedAt = Instant.now();
         restartRequested = false;
         unsupportedJava = false;
