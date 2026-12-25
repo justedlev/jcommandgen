@@ -124,8 +124,8 @@ way. Only physical adapters count, because the traffic of virtual ones also pass
   no checksum for it, so the class checks the archive and the Minecraft version inside. The needed Java version comes
   from `VersionCatalog`.
 
-**Downloads.** All sources share `Downloader`. It stops a download when no data arrives for 30 seconds. It does not limit the total time,
-because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.
+**Downloads.** All sources and `ModCatalog` share `Downloader`. It stops a download when no data arrives for 30
+seconds. It does not limit the total time, because slow connections are valid. Interrupting the thread cancels the download, and an unfinished file is deleted.
 
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files

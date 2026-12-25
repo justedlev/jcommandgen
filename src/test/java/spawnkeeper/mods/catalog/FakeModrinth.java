@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import spawnkeeper.download.Downloader;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -12,6 +13,7 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -20,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.stream.Collectors;
 
 /** Imitates the parts of Modrinth that Spawnkeeper uses, on a local web server. */
@@ -34,6 +37,9 @@ final class FakeModrinth implements AutoCloseable {
     final List<String> requests = new CopyOnWriteArrayList<>();
     final List<String> userAgents = new CopyOnWriteArrayList<>();
     int status = 200;
+    /** Answers whose path starts with this stop after their first byte, until this server is closed. */
+    volatile String stalled;
+    private final CountDownLatch closed = new CountDownLatch(1);
 
     FakeModrinth() throws IOException {
         http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -43,7 +49,12 @@ final class FakeModrinth implements AutoCloseable {
     }
 
     ModCatalog catalog() {
-        return new ModCatalog(URI.create(base + "v2/"), URI.create(base));
+        return catalog(Downloader.STALL_TIMEOUT);
+    }
+
+    ModCatalog catalog(Duration stallTimeout) {
+        return new ModCatalog(URI.create(base + "v2/"), URI.create(base),
+                new Downloader(ModCatalog.USER_AGENT, stallTimeout));
     }
 
     /** A version for Fabric and Minecraft 1.21.1. Later calls are published later. */
@@ -128,8 +139,22 @@ final class FakeModrinth implements AutoCloseable {
         byte[] body = path.startsWith("/files/") ? files.get(path.substring(7))
                 : MAPPER.writeValueAsBytes(api(path, exchange));
         exchange.sendResponseHeaders(status, body.length);
-        exchange.getResponseBody().write(body);
+        if (stalled != null && path.startsWith(stalled)) {
+            exchange.getResponseBody().write(body, 0, 1);
+            exchange.getResponseBody().flush();
+            awaitClose();
+        } else {
+            exchange.getResponseBody().write(body);
+        }
         exchange.close();
+    }
+
+    private void awaitClose() {
+        try {
+            closed.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Object api(String path, HttpExchange exchange) throws IOException {
@@ -183,6 +208,7 @@ final class FakeModrinth implements AutoCloseable {
 
     @Override
     public void close() {
+        closed.countDown();
         http.stop(0);
     }
 

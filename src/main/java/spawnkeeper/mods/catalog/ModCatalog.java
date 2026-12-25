@@ -6,21 +6,17 @@ import io.vavr.control.Try;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import spawnkeeper.UserException;
+import spawnkeeper.download.Downloader;
 import spawnkeeper.mods.catalog.ModVersion.Dependency;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -34,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongConsumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -46,11 +43,10 @@ public final class ModCatalog {
     private static final URI API = URI.create("https://api.modrinth.com/v2/");
     private static final URI FILES = URI.create("https://cdn.modrinth.com/");
     /** Modrinth requires a name that identifies the application. It must not say anything about the user. */
-    private static final String USER_AGENT = "Spawnkeeper";
+    static final String USER_AGENT = "Spawnkeeper";
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9]{1,64}");
     private static final Pattern SHA512 = Pattern.compile("[0-9a-f]{128}");
-    private static final int MAX_RESPONSE = 32 * 1024 * 1024;
     /** Keeps the addresses of requests with many ids short enough. */
     private static final int BATCH = 100;
 
@@ -58,15 +54,12 @@ public final class ModCatalog {
     private static final Comparator<ModVersion> BEST_FIRST =
             Comparator.comparing(ModVersion::release).thenComparing(ModVersion::published).reversed();
 
-    private final HttpClient client = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(15))
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
     private final URI api;
     private final URI files;
+    private final Downloader downloader;
 
     public ModCatalog() {
-        this(API, FILES);
+        this(API, FILES, new Downloader(USER_AGENT, Downloader.STALL_TIMEOUT));
     }
 
     /** Returns the most relevant mods that run on the server, or the most popular ones for an empty query. */
@@ -147,8 +140,7 @@ public final class ModCatalog {
         Map<String, Object> body = new LinkedHashMap<>(options);
         body.put("hashes", checksums);
         body.put("algorithm", "sha512");
-        JsonNode result = json(HttpRequest.newBuilder(api.resolve(path)).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofByteArray(MAPPER.writeValueAsBytes(body))));
+        JsonNode result = send(() -> downloader.post(api.resolve(path), MAPPER.valueToTree(body)));
         for (String checksum : checksums) {
             version(result.path(checksum)).ifPresent(version -> versions.put(checksum, version));
         }
@@ -160,20 +152,19 @@ public final class ModCatalog {
             throws IOException, InterruptedException, UserException {
         MessageDigest digest = ModFolder.sha512();
         boolean complete = false;
-        try (InputStream input = send(HttpRequest.newBuilder(file.uri()));
-             OutputStream output = Files.newOutputStream(target)) {
-            byte[] buffer = new byte[64 * 1024];
-            long received = 0;
-            int count;
-            while ((count = input.read(buffer)) >= 0) {
-                received += count;
-                if (received > file.size()) {
-                    throw new UserException("error.download.checksum");
-                }
-                output.write(buffer, 0, count);
-                digest.update(buffer, 0, count);
-                onReceived.accept(count);
-            }
+        AtomicLong received = new AtomicLong();
+        try (OutputStream output = Files.newOutputStream(target)) {
+            send(() -> {
+                downloader.fetch(file.uri(), part -> {
+                    if (received.addAndGet(part.length) > file.size()) {
+                        throw new UserException("error.download.checksum");
+                    }
+                    output.write(part);
+                    digest.update(part);
+                    onReceived.accept(part.length);
+                });
+                return null;
+            });
             if (!HexFormat.of().formatHex(digest.digest()).equals(file.sha512())) {
                 throw new UserException("error.download.checksum");
             }
@@ -267,30 +258,23 @@ public final class ModCatalog {
         String query = parameters.entrySet().stream()
                 .map(entry -> entry.getKey() + "=" + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8))
                 .collect(Collectors.joining("&"));
-        return json(HttpRequest.newBuilder(api.resolve(path + "?" + query)));
+        return send(() -> downloader.json(api.resolve(path + "?" + query)));
     }
 
-    private JsonNode json(HttpRequest.Builder request) throws IOException, InterruptedException, UserException {
-        try (InputStream input = send(request)) {
-            byte[] content = input.readNBytes(MAX_RESPONSE + 1);
-            if (content.length > MAX_RESPONSE) {
-                throw new IOException("The answer is too long");
-            }
-            return MAPPER.readTree(content);
-        }
+    private interface Request<T> {
+        T send() throws IOException, InterruptedException, UserException;
     }
 
-    private InputStream send(HttpRequest.Builder builder) throws IOException, InterruptedException, UserException {
-        HttpRequest request = builder.header("User-Agent", USER_AGENT).timeout(Duration.ofSeconds(30)).build();
-        HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-        if (response.statusCode() != 200) {
-            response.body().close();
-            if (response.statusCode() == 429) {
+    /** Explains errors of Modrinth. Only the host is named, because the address can contain many ids. */
+    private <T> T send(Request<T> request) throws IOException, InterruptedException, UserException {
+        try {
+            return request.send();
+        } catch (Downloader.StatusException e) {
+            if (e.status() == 429) {
                 throw new UserException("error.catalog.limit");
             }
-            throw new IOException("HTTP " + response.statusCode() + ": " + request.uri().getHost());
+            throw new IOException("HTTP " + e.status() + ": " + e.uri().getHost());
         }
-        return response.body();
     }
 
 }
