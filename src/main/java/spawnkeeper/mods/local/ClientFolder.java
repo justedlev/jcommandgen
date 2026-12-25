@@ -28,6 +28,8 @@ import java.util.stream.Stream;
 public final class ClientFolder {
 
     private static final String MODS = "mods";
+    /** Some launchers keep the game in a folder inside the one of the instance. */
+    private static final List<String> GAME = List.of(".minecraft", "minecraft");
     /** Folders of launchers that have one folder for each instance of the game. */
     private static final List<String> INSTANCES = List.of("PrismLauncher/instances", "multimc/instances",
             "ModrinthApp/profiles", "com.modrinth.theseus/profiles");
@@ -85,13 +87,18 @@ public final class ClientFolder {
         return findMods(chosen).orElseThrow(() -> new UserException("error.mods.folder", chosen));
     }
 
-    /** Like {@link #modsDirectory}, but returns nothing if there is no mods folder. */
-    public static Optional<Path> findMods(Path chosen) {
+    /** Like {@link #modsDirectory}, but if there is no mods folder yet, returns where it belongs. */
+    public static Path expectedMods(Path chosen) {
+        return findMods(chosen).orElseGet(() -> GAME.stream().map(chosen::resolve)
+                .filter(Files::isDirectory).findFirst().orElse(chosen).resolve(MODS));
+    }
+
+    private static Optional<Path> findMods(Path chosen) {
         Path name = chosen.getFileName();
         if (name != null && name.toString().equalsIgnoreCase(MODS) && Files.isDirectory(chosen)) {
             return Optional.of(chosen);
         }
-        return Stream.of("", ".minecraft", "minecraft").map(game -> chosen.resolve(game).resolve(MODS))
+        return Stream.concat(Stream.of(chosen), GAME.stream().map(chosen::resolve)).map(game -> game.resolve(MODS))
                 .filter(Files::isDirectory).findFirst();
     }
 
