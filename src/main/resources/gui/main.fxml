@@ -2,6 +2,7 @@
 
 <?import io.github.palexdev.materialfx.controls.MFXButton?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.CheckMenuItem?>
 <?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
@@ -19,15 +20,17 @@
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.HeaderBar?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="spawnkeeper.ui.MainController" stylesheets="@style.css">
-    <left>
-        <VBox styleClass="sidebar" prefWidth="270" minWidth="270">
-            <HBox styleClass="brand" alignment="CENTER_LEFT" spacing="10">
+    <top>
+        <HeaderBar styleClass="title-bar">
+            <left>
                 <MenuButton fx:id="appMenu" styleClass="menu-button, app-menu" accessibleText="%menu.title" minWidth="-Infinity">
+                    <HeaderBar.margin><Insets top="2" bottom="2" left="8"/></HeaderBar.margin>
                     <tooltip><Tooltip text="%menu.title"/></tooltip>
                     <graphic><MFXFontIcon description="fas-bars" size="16"/></graphic>
                     <items>
@@ -85,6 +88,12 @@
                         </Menu>
                     </items>
                 </MenuButton>
+            </left>
+        </HeaderBar>
+    </top>
+    <left>
+        <VBox styleClass="sidebar" prefWidth="270" minWidth="270">
+            <HBox styleClass="brand" alignment="CENTER_LEFT" spacing="10">
                 <ImageView fitWidth="38" fitHeight="38"><Image url="@assets/icon.png" requestedWidth="76" requestedHeight="76" smooth="true"/></ImageView>
                 <VBox>
                     <Label text="Spawnkeeper" styleClass="brand-name"/>

@@ -26,6 +26,7 @@ import spawnkeeper.ui.Dialogs;
 import spawnkeeper.ui.MainController;
 import spawnkeeper.ui.ReleaseNotice;
 import spawnkeeper.ui.Texts;
+import spawnkeeper.ui.TitleBars;
 import spawnkeeper.ui.UiContext;
 
 import java.io.IOException;
@@ -74,6 +75,8 @@ public class SpawnkeeperApplication extends Application {
         }
         releaseNotice = new ReleaseNotice(new ReleaseCheck(), background, settings.checkReleases(),
                 enabled -> saveOrShowError(settings.withCheckReleases(enabled)));
+        TitleBars.extend(stage);
+        // Still shown in the task bar.
         stage.setTitle("Spawnkeeper");
         stage.getIcons().add(new Image(Objects.requireNonNull(
                 getClass().getResourceAsStream("/gui/assets/icon.png"))));
@@ -123,7 +126,7 @@ public class SpawnkeeperApplication extends Application {
         Parent root = loader.load();
         controller = loader.getController();
         if (stage.getScene() == null) {
-            stage.setScene(new Scene(root, 1120, 720));
+            stage.setScene(new Scene(root, 1120, 760));
         } else {
             stage.getScene().setRoot(root);
         }

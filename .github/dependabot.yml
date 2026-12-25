@@ -11,7 +11,7 @@ updates:
       prefix: "build"
       include: "scope"
     ignore:
-      # JavaFX 22 and later do not support Java 17
+      # A new major version of JavaFX usually needs a newer Java
       - dependency-name: "org.openjfx:*"
         update-types: [ "version-update:semver-major" ]
 

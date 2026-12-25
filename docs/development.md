@@ -2,7 +2,7 @@
 
 ## Set up
 
-You need JDK 17 or later. The build is tested on JDK 17, 21, and 25.
+You need JDK 25 or later, because JavaFX 27 does not support older versions.
 
 The project includes the Maven Wrapper, which downloads the right Maven version on the first build. On Windows, use
 `mvnw.cmd` instead of `./mvnw`.
@@ -167,6 +167,17 @@ library from a new group, add its license to `ThirdParty` and `NOTICE`. `ThirdPa
 does not use the address of the latest release, because that one ignores prereleases, and beta versions are prereleases.
 Only tags such as `v1.2.3` count. The request must not contain anything about the user or the computer. `ReleaseNotice`
 checks once per start and ignores errors. A build that is not packaged has no version and does not check.
+
+## Title bar
+
+The main window and the dialogs draw their own title bar, so that it has the colors of the application. They use the
+JavaFX style `StageStyle.EXTENDED`: the system still provides the window buttons, the shadow, resizing, and the snap
+layouts of Windows 11. `TitleBars` sets this up.
+
+- The title bar of the main window is a `HeaderBar` in `main.fxml` and contains the application menu.
+- Dialogs get theirs from `Dialogs.style`, so every dialog must go through it. JavaFX shows no title text in this style,
+  so the title bar contains a label.
+- Where the system does not support the style, windows keep the title bar of the system.
 
 ## MaterialFX
 
