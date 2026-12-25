@@ -193,6 +193,13 @@ automatically, so never give such a name to anything else. `AutomaticBackups` ho
 a server, which the window polls instead of opening dialogs. The settings are in `backups.json`, not in `servers.json`,
 because an older version would remove them there.
 
+`AutomaticBackups.next` returns when the next backup is planned, and is quick enough for the interface thread. A time
+that has passed means that the backup is made as soon as the server runs. `BackupSchedule.nextAfter` calculates the set
+times: the first one after the last backup, so several missed ones lead to a single backup. `since`, the time when the
+user chose the set time, is saved too. Without it, choosing a time that has already passed today would count as a missed
+backup. `BackupSchedule` replaces damaged values when it is read, because one bad value must not keep the application
+from starting. A replacement never keeps fewer backups than the default, and never turns some days into every day.
+
 **Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
 from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
 leave the server without its world.

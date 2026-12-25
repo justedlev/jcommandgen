@@ -17,11 +17,15 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -48,6 +52,7 @@ class BackupSchedulerTest {
         private Instant now = Instant.parse("2026-01-02T00:00:00Z");
         private Runnable duringBackup;
         private Server watched;
+        private ZoneId zone = ZoneOffset.UTC;
 
         @Override
         public Instant instant() {
@@ -61,7 +66,7 @@ class BackupSchedulerTest {
 
         @Override
         public ZoneId getZone() {
-            return ZoneOffset.UTC;
+            return zone;
         }
 
         @Override
@@ -98,6 +103,33 @@ class BackupSchedulerTest {
         while (server.process().state() != ServerState.RUNNING) {
             Thread.sleep(20);
         }
+    }
+
+    /** Reads everything from the saved files, as after a restart of the application. The server is stopped. */
+    private void reopen() throws Exception {
+        server.process().kill();
+        awaitInactive();
+        manager = new ServerManager(AppStorage.inHome(home), Configuration.defaults());
+        server = manager.servers().getFirst();
+        clock.watched = server;
+        scheduler = new BackupScheduler(clock, RETRY_DELAY);
+    }
+
+    private void checkAt(String localTime) throws InterruptedException {
+        clock.now = at(localTime);
+        check();
+    }
+
+    private Instant at(String localTime) {
+        return LocalDateTime.parse(localTime).atZone(clock.zone).toInstant();
+    }
+
+    private void daily(String time) throws IOException {
+        manager.updateBackups(server, BackupSchedule.daily(LocalTime.parse(time), 10, clock.now));
+    }
+
+    private Instant next() {
+        return server.automaticBackups().next(clock).orElseThrow();
     }
 
     private void checkAfter(Duration time) throws InterruptedException {
@@ -171,11 +203,13 @@ class BackupSchedulerTest {
     void remembersTheLastBackupAfterTheApplicationWasClosed() throws Exception {
         start();
         check();
-        scheduler = new BackupScheduler(clock, RETRY_DELAY);
+        reopen();
+        start();
         checkAfter(Duration.ofHours(5));
         assertEquals(1, backups().size());
 
-        scheduler = new BackupScheduler(clock, RETRY_DELAY);
+        reopen();
+        start();
         checkAfter(Duration.ofDays(2));
         check();
         assertEquals(2, backups().size());
@@ -348,6 +382,216 @@ class BackupSchedulerTest {
         // Starting with empty settings would overwrite the saved ones.
         Files.writeString(home.resolve(".spawnkeeper/backups.json"), "{");
         assertThrows(IOException.class, () -> new ServerManager(AppStorage.inHome(home), Configuration.defaults()));
+    }
+
+    @Test
+    void backsUpEveryDayAtTheSetTime() throws Exception {
+        clock.now = at("2026-01-02T15:00");
+        daily("04:00");
+        start();
+        check();
+        // The time had passed before it was chosen, so nothing was missed.
+        assertEquals(List.of(), backups());
+        assertEquals(at("2026-01-03T04:00"), next());
+
+        checkAt("2026-01-03T03:59:59");
+        assertEquals(List.of(), backups());
+        checkAt("2026-01-03T04:00:05");
+        assertEquals(List.of("auto-2026-01-03_04-00-05.zip"), backups());
+        assertEquals(at("2026-01-04T04:00"), next());
+        checkAt("2026-01-03T23:00");
+        assertEquals(1, backups().size());
+        checkAt("2026-01-04T04:00");
+        checkAt("2026-01-04T04:00:10");
+        assertEquals(List.of("auto-2026-01-03_04-00-05.zip", "auto-2026-01-04_04-00-00.zip"), backups());
+    }
+
+    @Test
+    void backsUpOnTheChosenDays() throws Exception {
+        // A Friday.
+        clock.now = at("2026-01-02T04:00");
+        manager.updateBackups(server, BackupSchedule.weekly(Set.of(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
+                LocalTime.of(4, 0), 10, clock.now));
+        start();
+        for (int hour = 0; hour < 14 * 24; hour++) {
+            checkAfter(Duration.ofHours(1));
+        }
+        assertEquals(List.of("auto-2026-01-05_04-00-00.zip", "auto-2026-01-09_04-00-00.zip",
+                "auto-2026-01-12_04-00-00.zip", "auto-2026-01-16_04-00-00.zip"), backups());
+        assertEquals(at("2026-01-19T04:00"), next());
+    }
+
+    @Test
+    void catchesUpOnceAfterMissedSetTimes() throws Exception {
+        clock.now = at("2026-01-02T15:00");
+        daily("04:00");
+        checkAt("2026-01-05T12:00");
+        assertEquals(List.of(), backups());
+        assertFalse(next().isAfter(clock.now));
+
+        // The choice is saved, so also a first backup that was missed while the application was closed is made.
+        reopen();
+        assertTrue(server.automaticBackups().next(clock).isEmpty());
+        start();
+        check();
+        checkAt("2026-01-05T18:00");
+        assertEquals(List.of("auto-2026-01-05_12-00-00.zip"), backups());
+        assertEquals(at("2026-01-06T04:00"), next());
+
+        reopen();
+        check();
+        assertEquals(at("2026-01-06T04:00"), next());
+        start();
+        checkAt("2026-01-06T03:00");
+        assertEquals(1, backups().size());
+        checkAt("2026-01-06T05:00");
+        assertEquals(2, backups().size());
+    }
+
+    @Test
+    void changingTheTimeDoesNotStartBackup() throws Exception {
+        start();
+        check();
+        checkAt("2026-01-02T15:00");
+        assertEquals(2, backups().size());
+        checkAt("2026-01-02T16:00");
+        daily("15:30");
+        check();
+        assertEquals(2, backups().size());
+        assertEquals(at("2026-01-03T15:30"), next());
+        manager.updateBackups(server, server.automaticBackups().schedule().withKeep(20));
+        assertEquals(at("2026-01-03T15:30"), next());
+    }
+
+    @Test
+    void failureAtTheSetTimeIsRetriedLater() throws Exception {
+        daily("04:00");
+        start();
+        Path world = Files.move(directory.resolve("world"), directory.resolve("elsewhere"));
+        checkAt("2026-01-02T04:00");
+        assertEquals("error.backup.no-world", failure());
+        assertEquals(at("2026-01-02T05:00"), next());
+        Files.move(world, directory.resolve("world"));
+        checkAt("2026-01-02T04:59");
+        assertEquals(List.of(), backups());
+        checkAt("2026-01-02T05:00");
+        assertEquals(1, backups().size());
+        assertEquals(at("2026-01-03T04:00"), next());
+    }
+
+    @Test
+    void clockThatWasSetBackDoesNotStopSetTimes() throws Exception {
+        daily("04:00");
+        start();
+        checkAt("2026-01-02T04:00:02");
+        // A small correction must not repeat the backup.
+        checkAt("2026-01-02T03:59:58");
+        checkAt("2026-01-02T04:00:08");
+        assertEquals(1, backups().size());
+        assertEquals(at("2026-01-03T04:00"), next());
+
+        checkAt("2025-01-02T12:00");
+        assertEquals(1, backups().size());
+        assertEquals(at("2025-01-03T04:00"), next());
+        checkAt("2025-01-03T04:00");
+        assertEquals(2, backups().size());
+
+        // The time of the choice and the names of the backups are in the future now.
+        reopen();
+        start();
+        checkAt("2024-01-02T12:00");
+        assertEquals(3, backups().size());
+        assertEquals(at("2024-01-03T04:00"), next());
+    }
+
+    /** On 2026-03-29, the clocks in Berlin go from 02:00 to 03:00. */
+    @Test
+    void backsUpOnceWhenTheSetTimeIsSkipped() throws Exception {
+        clock.zone = ZoneId.of("Europe/Berlin");
+        clock.now = at("2026-03-28T12:00");
+        daily("02:30");
+        start();
+        clock.now = Instant.parse("2026-03-29T00:00:00Z");
+        for (int i = 0; i < 48 * 4; i++) {
+            checkAfter(Duration.ofMinutes(15));
+        }
+        assertEquals(List.of("auto-2026-03-29_03-30-00.zip", "auto-2026-03-30_02-30-00.zip"), backups());
+        assertEquals(at("2026-03-31T02:30"), next());
+    }
+
+    /** On 2026-10-25, the clocks in Berlin go from 03:00 back to 02:00. */
+    @Test
+    void backsUpOnceWhenTheSetTimeComesTwice() throws Exception {
+        clock.zone = ZoneId.of("Europe/Berlin");
+        clock.now = at("2026-10-24T12:00");
+        daily("02:30");
+        start();
+        clock.now = Instant.parse("2026-10-25T00:00:00Z");
+        for (int i = 0; i < 48 * 4; i++) {
+            checkAfter(Duration.ofMinutes(15));
+            if (i == 2) {
+                assertEquals(1, backups().size());
+                // The name of the backup does not say which of the two times it was.
+                reopen();
+                start();
+            }
+        }
+        assertEquals(List.of("auto-2026-10-25_02-30-00.zip", "auto-2026-10-26_02-30-00.zip"), backups());
+        assertEquals(at("2026-10-27T02:30"), next());
+    }
+
+    @Test
+    void knowsTheNextBackupOfStoppedServer() throws Exception {
+        assertTrue(server.automaticBackups().next(clock).isEmpty());
+        check();
+        assertEquals(clock.now, next());
+        start();
+        check();
+        server.process().stop();
+        awaitInactive();
+        assertEquals(clock.now.plus(Duration.ofHours(6)), next());
+        manager.updateBackups(server, BackupSchedule.OFF);
+        assertTrue(server.automaticBackups().next(clock).isEmpty());
+    }
+
+    @Test
+    void savesSetTimes() throws Exception {
+        Set<DayOfWeek> days = Set.of(DayOfWeek.SUNDAY, DayOfWeek.MONDAY);
+        for (BackupSchedule schedule : List.of(BackupSchedule.daily(LocalTime.of(4, 0), 3, clock.now),
+                BackupSchedule.weekly(days, LocalTime.of(23, 30), 100, clock.now))) {
+            manager.updateBackups(server, schedule);
+            assertEquals(schedule, load().automaticBackups().schedule());
+        }
+    }
+
+    @Test
+    void replacesDamagedValues() throws Exception {
+        LocalTime time = BackupSchedule.DEFAULT_TIME;
+        assertEquals(BackupSchedule.daily(time, 10, null),
+                load("{\"time\": \"25:99\", \"keep\": \"many\", \"since\": \"yesterday\"}"));
+        assertEquals(BackupSchedule.weekly(Set.of(DayOfWeek.SUNDAY), time, 5, null),
+                load("{\"time\": \"04:00\", \"days\": [\"SUNDAY\", \"NODAY\", 3], \"keep\": 5}"));
+        for (String days : List.of("[]", "[\"NODAY\"]", "5", "{}")) {
+            assertEquals(BackupSchedule.weekly(BackupSchedule.DEFAULT_DAYS, time, 5, null),
+                    load("{\"time\": \"04:00\", \"days\": " + days + ", \"keep\": 5}"));
+        }
+        // A number that is too large must not turn into a small one, which would delete backups.
+        assertEquals(new BackupSchedule(6, Integer.MAX_VALUE), load("{\"intervalHours\": 6, \"keep\": 4294967297}"));
+        assertEquals(new BackupSchedule(6, 10), load("{\"intervalHours\": 6, \"keep\": -1}"));
+        for (String value : List.of("null", "5", "[]", "\"\"", "{}", "{\"intervalHours\": [6]}")) {
+            assertEquals(BackupSchedule.OFF, load(value));
+        }
+        assertEquals(server.profile(), load().profile());
+    }
+
+    private Server load() throws IOException {
+        return new ServerManager(AppStorage.inHome(home), Configuration.defaults()).servers().getFirst();
+    }
+
+    private BackupSchedule load(String saved) throws IOException {
+        Files.writeString(home.resolve(".spawnkeeper/backups.json"),
+                "{\"" + server.profile().id() + "\": " + saved + "}");
+        return load().automaticBackups().schedule();
     }
 
 }

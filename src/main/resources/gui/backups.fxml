@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -16,13 +17,21 @@
         <MFXButton fx:id="deleteButton" text="%backups.delete" onAction="#delete" minWidth="-Infinity" styleClass="button, mfx-button, danger"><graphic><MFXFontIcon description="fas-trash" size="14"/></graphic></MFXButton>
         <Label fx:id="status" styleClass="muted"/>
     </HBox>
-    <HBox spacing="8" alignment="CENTER_LEFT">
-        <Label text="%backups.auto.interval" minWidth="-Infinity"/>
-        <ComboBox fx:id="interval" minWidth="-Infinity"/>
-        <Label text="%backups.auto.keep" minWidth="-Infinity"/>
-        <ComboBox fx:id="keep" minWidth="-Infinity"/>
-        <Label fx:id="progress" styleClass="muted"/>
-    </HBox>
+    <!-- The groups continue on the next line if the window is too narrow for the language. -->
+    <FlowPane hgap="16" vgap="8" minHeight="-Infinity">
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label text="%backups.auto" minWidth="-Infinity"/>
+            <ComboBox fx:id="mode" minWidth="-Infinity"/>
+            <ComboBox fx:id="interval" minWidth="-Infinity"/>
+            <ComboBox fx:id="time" minWidth="-Infinity"/>
+        </HBox>
+        <HBox fx:id="days" spacing="10" alignment="CENTER_LEFT"/>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label text="%backups.auto.keep" minWidth="-Infinity"/>
+            <ComboBox fx:id="keep" minWidth="-Infinity"/>
+        </HBox>
+        <Label fx:id="next" styleClass="muted"/>
+    </FlowPane>
     <Label fx:id="problem" styleClass="notice" wrapText="true" minHeight="-Infinity" maxWidth="Infinity"/>
     <ListView fx:id="backups" VBox.vgrow="ALWAYS"/>
     <Label fx:id="total"/>

@@ -251,14 +251,23 @@ All backups are on the same disk as the server, so copy important ones to anothe
 
 ### Automatic backups
 
-Automatic backups are off until you choose an **Automatic backup interval** for a server. **Automatic backups to keep**
-sets how many of them stay. Both settings apply at once.
+Automatic backups are off until you choose under **Automatic backups** when they are made:
 
-- **When they are made.** Spawnkeeper must be open and the server must be running. The first backup is made soon after
-  you choose the interval. If the server is starting, stopping, or busy with other backup work, the backup waits.
+- **At an interval:** every few hours. The first backup is made soon after you choose this.
+- **Every day** at a set time, in steps of half an hour. The first backup is made when this time comes next.
+- **Every week** at a set time, on the days you select.
+
+**Automatic backups to keep** sets how many of them stay. All settings apply at once, and the tab shows when the next
+backup is planned.
+
+- **When they are made.** Spawnkeeper must be open and the server must be running. If the server is starting, stopping,
+  or busy with other backup work, the backup waits.
 - **Stopped servers are skipped,** because their world does not change. If a backup became due while the server was
-  stopped or Spawnkeeper was closed, one backup is made soon after the server runs again. Backups that were missed are
-  not made up for.
+  stopped or Spawnkeeper was closed, one backup is made soon after the server runs again, however many were missed. This
+  is the same for set times, so a backup planned for the night can be made during the day. After that, the set times
+  apply again.
+- **Set times use the clock of your computer.** When daylight saving time begins or ends, there is still exactly one
+  backup on each planned day. If the clocks skip the set time, the backup is made up to an hour later than usual.
 - **Old ones are deleted** permanently, but only after a new backup has succeeded, so there must be space for one more.
   Only automatic backups are deleted, never those you made yourself or `before-restore-...` folders. If you turn
   automatic backups off, the existing ones stay.
