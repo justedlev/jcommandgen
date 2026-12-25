@@ -223,7 +223,7 @@ public final class Downloader {
 
     /**
      * The content of a response, read by one thread. The stream of the HTTP client is not used, because it has no time
-     * limit for a single read and ignores interrupts in Java 17.
+     * limit for a single read.
      */
     @RequiredArgsConstructor
     private static final class Body implements Flow.Subscriber<List<ByteBuffer>>, AutoCloseable {

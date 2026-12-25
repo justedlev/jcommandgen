@@ -74,8 +74,8 @@ stops early to report a problem, or tracks several values. Close streams over fi
 `@RequiredArgsConstructor` for constructors that only assign fields. `@Getter` creates accessors with names like those
 of records, such as `title()`, because of `lombok.config`. That file also forbids `@SneakyThrows`. Do not use
 `@UtilityClass`: Lombok advises against it, because it breaks static imports. Data classes are records. Lombok is only
-needed to compile, so it is not part of the application. On JDK 24 and later, it prints a warning about
-`sun.misc.Unsafe` during the build. IntelliJ IDEA supports it without a plugin, and other editors may need one.
+needed to compile, so it is not part of the application. It prints a warning about `sun.misc.Unsafe`
+during the build. IntelliJ IDEA supports it without a plugin, and other editors may need one.
 
 **Vavr.** It has one purpose: a default value for one type of exception.
 
