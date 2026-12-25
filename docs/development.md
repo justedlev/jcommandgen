@@ -66,6 +66,11 @@ their technical message.
 **Files.** `SafeFiles` writes to a temporary file and then replaces the original, so an interrupted write does not
 damage it.
 
+**One copy per data folder.** `AppStorage.lock` locks `spawnkeeper.lock` in the data folder before any data is read, and
+holds it until the process ends. A second copy with the same folder shows a message and exits. The operating system
+releases the lock after a crash, so the file is never deleted. If the file system does not support locks, the
+application starts without this protection.
+
 **Portable version.** The launcher of the portable version sets `spawnkeeper.portable` to the application folder.
 `AppStorage` then saves data there instead of the home folder, and saves paths inside that folder as relative paths. The
 rest of the application only sees absolute paths. To try it from source, add

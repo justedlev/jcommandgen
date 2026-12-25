@@ -129,6 +129,11 @@ Changing the language does not affect running servers, but save your changes fir
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |
 
+Only one copy of Spawnkeeper can use the same data at a time. The installed version and portable versions in different
+folders have separate data, so they can be open together.
+
+Some network drives do not support this check. If your data is on one, do not open Spawnkeeper twice.
+
 ## Portable version
 
 The portable version runs without installation and keeps its data in its own folder.
@@ -169,5 +174,10 @@ later, or stop the server and back it up then.
 portable version, is damaged. Move `servers.json` and `settings.json` out of that folder, start Spawnkeeper, and add
 your servers again. Your worlds are not affected.
 
+**Spawnkeeper is already open.** Another copy uses the same data. Look for its window, also on other desktops. A copy that
+is still stopping its servers counts as open. If there is no window, end the Spawnkeeper process in Task Manager on
+Windows or the system monitor on Linux, or restart the computer. You do not need to delete any file.
+
 **Spawnkeeper cannot save its data in this folder.** The portable version is in a protected place, such as
-`Program Files` or a read-only drive. Move its folder to a place where you can create files.
+`Program Files` or a read-only drive. Move its folder to a place where you can create files. For the installed version,
+check that your user account can change the `.spawnkeeper` folder and the `spawnkeeper.lock` file in it.

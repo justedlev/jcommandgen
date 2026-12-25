@@ -36,11 +36,10 @@ public class SpawnkeeperApplication extends Application {
     @Override
     public void start(Stage primaryStage) throws IOException {
         stage = primaryStage;
-        String language = "en";
         try {
-            settings = storage.loadSettings();
-            language = settings.language();
             storage.checkWritable();
+            storage.lock();
+            settings = storage.loadSettings();
             manager = new ServerManager(storage);
         } catch (IOException e) {
             // Continuing with an empty list would overwrite the saved servers.
@@ -49,7 +48,7 @@ public class SpawnkeeperApplication extends Application {
             Platform.exit();
             return;
         } catch (UserException e) {
-            new Dialogs(null, new Texts(language)).error(e);
+            new Dialogs(null, new Texts(savedLanguage())).error(e);
             Platform.exit();
             return;
         }
@@ -68,8 +67,17 @@ public class SpawnkeeperApplication extends Application {
             event.consume();
             controller.exit();
         });
-        show(language);
+        show(settings.language());
         stage.show();
+    }
+
+    /** The language for errors that appear before the settings are loaded. */
+    private String savedLanguage() {
+        try {
+            return storage.loadSettings().language();
+        } catch (IOException e) {
+            return "en";
+        }
     }
 
     private void show(String language) throws IOException {
