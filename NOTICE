@@ -19,10 +19,11 @@ its own license. The "licenses" folder contains the license texts that the compo
   (licenses/javafx/jpeg_fx.md). This software is based in part on the work of the Independent JPEG Group.
   Source code: https://github.com/openjdk/jfx21u
 
-* Jackson (jackson-databind, jackson-core, and jackson-annotations)
+* Jackson (jackson-databind, jackson-core, jackson-annotations, and jackson-dataformat-toml)
   Copyright 2007-, Tatu Saloranta
   Used under the Apache License 2.0. Each jar file contains its license and notices in META-INF.
   https://github.com/FasterXML/jackson
+  https://github.com/FasterXML/jackson-dataformats-text
 
 * Font Awesome Free, the interface icons, included in MFXResources as fonts
   Copyright Fonticons, Inc.
