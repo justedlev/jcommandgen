@@ -155,8 +155,10 @@ Charts are only updated while the dashboard is visible.
 **Server sources.** Each service that provides servers has its own class, which implements `ServerSource`:
 
 - `VersionCatalog` uses Mojang's version manifest and checks the SHA-1 checksum.
-- `PaperCatalog` uses the [PaperMC downloads service](https://docs.papermc.io/misc/downloads-service/) and checks the
-  SHA-256 checksum. The service rejects requests whose `User-Agent` does not name the application and a contact address.
+- `PaperCatalog` uses the [PaperMC downloads service](https://docs.papermc.io/misc/downloads-service/) for Paper and
+  Folia, which are two projects there, and checks the SHA-256 checksum. The service rejects requests whose `User-Agent`
+  does not name the application and a contact address. Folia has no `save-all`, so `WorldBackup` cannot back up a
+  running Folia server.
 - `PurpurCatalog` uses the [Purpur downloads API](https://api.purpurmc.org/v2/purpur) and checks the MD5 checksum, the
   only one it provides. The version list only tells which version is current, so newer versions count as experimental.
   The experimental marks of the builds are not used, because they would take a request for each version. Therefore, a few

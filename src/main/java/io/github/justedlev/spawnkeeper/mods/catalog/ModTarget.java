@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /** The server that mods must fit. */
 public record ModTarget(Loader loader, String gameVersion) {
 
-    private static final Set<Loader> SUPPORTED = Set.of(Loader.FABRIC, Loader.FORGE);
+    private static final Set<Loader> SUPPORTED = Set.of(Loader.FABRIC, Loader.FORGE, Loader.NEOFORGE);
 
     private static final Pattern VERSION = Pattern.compile("[\\w.+-][\\w.+ -]{0,63}");
 
