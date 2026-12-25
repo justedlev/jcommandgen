@@ -70,4 +70,5 @@ Mistakes here can destroy a player's world or server list:
 - Use [Conventional Commits](https://www.conventionalcommits.org) for commits and pull request titles. The title becomes
   the changelog line and decides the next version, so write it for users: `fix: keep the console open after a restart`.
 - Target `develop`, not the default branch `main`, and fill in the
-  [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Pull requests are merged with a squash.
+  [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Pull requests are merged with a squash,
+  except between `develop` and `main`, which need a merge commit.

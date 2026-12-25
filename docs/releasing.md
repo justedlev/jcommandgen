@@ -17,10 +17,15 @@ Releases are prepared by [release-please](https://github.com/googleapis/release-
 
 2. Approve the pull request, and it is merged with a squash. If you merge by hand, also choose **Squash and merge**:
    with a merge commit, the changelog lists the change twice.
-3. When the changes are in `main`, the bot opens a pull request into `main` named `chore: release v...` and keeps it up
+3. To release the changes, open a pull request from `develop` into `main` and approve it. It is merged with a merge
+   commit. If you merge by hand, choose **Create a merge commit**: a squash splits the histories of the two branches, and
+   later merges between them conflict.
+4. The bot opens a pull request into `main` named `chore: release v...` and keeps it up
    to date. It contains the new version and the changelog.
-4. Approve that pull request. It merges automatically and creates the release.
-5. The workflow builds the installers and the portable archives and adds them to the release after a few minutes.
+5. Approve that pull request. It merges automatically and creates the release.
+6. The workflow builds the installers and the portable archives and adds them to the release after a few minutes.
+7. Open a pull request from `main` into `develop` and approve it, so that `develop` gets the new version and the
+   changelog. It is also merged with a merge commit.
 
 To correct a changelog line after merging, add this to the description of the merged pull request, and run the
 **Release** workflow again:
@@ -57,7 +62,7 @@ If an installer fails to build, open the failed run in **Actions** and click **R
 | CodeQL | Pull requests, `develop`, `main`, and every week | Looks for security problems in the code |
 | Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers and portable archives, then starts the `.deb` and portable versions |
 | Release | `main` | Maintains the release pull request, and publishes the release with its installers |
-| Auto Merge | An approving review | Merges the pull request once all requirements are met |
+| Auto Merge | An approving review | Merges the pull request once all requirements are met: with a merge commit between `develop` and `main`, and with a squash otherwise |
 | Auto Assign Assignee | A new pull request | Assigns it to the repository owner |
 | PR Auto Labeler | Pull requests | Adds labels based on the changed files, using the rules in `.github/labeler.yml` |
 
