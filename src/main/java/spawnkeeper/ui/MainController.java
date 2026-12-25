@@ -160,7 +160,7 @@ public class MainController {
 
     @FXML
     void createServer() {
-        new NewServerDialog(context).showAndWait().ifPresent(profile -> add(profile, true));
+        new NewServerDialog(context).showAndWait().ifPresent(this::add);
     }
 
     @FXML
@@ -365,6 +365,11 @@ public class MainController {
                 .map(conflict -> context.dialogs().confirm(texts.get("port.confirm", conflict.server().profile().name(),
                         conflict.port(), server.profile().name()), texts.get(action)))
                 .orElse(true);
+    }
+
+    /** Adds a server that was just created, and gives it a port of its own. */
+    private void add(ServerProfile profile) {
+        add(profile, true);
     }
 
     private void add(ServerProfile profile, boolean created) {
