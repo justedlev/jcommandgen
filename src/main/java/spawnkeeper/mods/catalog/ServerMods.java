@@ -3,6 +3,7 @@ package spawnkeeper.mods.catalog;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import spawnkeeper.UserException;
+import spawnkeeper.files.ServerLayout;
 import spawnkeeper.server.Server;
 
 import java.io.IOException;
@@ -143,7 +144,7 @@ public final class ServerMods {
     }
 
     static ModFolder folder(Server server) {
-        return new ModFolder(server.profile().directoryPath().resolve("mods"));
+        return new ModFolder(ServerLayout.mods(server.profile().directoryPath()));
     }
 
     /** Verified files in a temporary folder, which is deleted at the end. */

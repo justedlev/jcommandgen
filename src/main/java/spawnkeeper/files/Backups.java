@@ -277,7 +277,7 @@ public final class Backups {
 
     /** Returns the world directories, including links to them and broken links in their place. */
     private static List<Path> existingWorlds(Path serverDirectory) throws IOException, UserException {
-        String name = levelName(serverDirectory);
+        String name = ServerLayout.worldName(serverDirectory);
         Path world;
         try {
             world = serverDirectory.resolve(name).normalize();
@@ -294,16 +294,10 @@ public final class Backups {
                 .toList();
     }
 
-    private static String levelName(Path serverDirectory) throws IOException {
-        String name = PropertiesFile.read(serverDirectory.resolve("server.properties"))
-                .getOrDefault("level-name", "").trim();
-        return name.isEmpty() ? "world" : name;
-    }
-
     /** Whether the server uses a world in this directory, through a link or through its {@code level-name}. */
     private static boolean containsCurrentWorld(Path serverDirectory, Path directory) throws IOException {
         Path real = directory.toRealPath();
-        String name = levelName(serverDirectory);
+        String name = ServerLayout.worldName(serverDirectory);
         for (String suffix : DIMENSION_SUFFIXES) {
             try {
                 if (serverDirectory.resolve(name + suffix).toRealPath().startsWith(real)) {

@@ -25,10 +25,8 @@ import java.util.regex.Pattern;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ServerFiles {
 
-    private static final String PROPERTIES = "server.properties";
-
     /** Files that belong to a server wherever they are. */
-    private static final Set<String> OWN = Set.of(PROPERTIES, "eula.txt");
+    private static final Set<String> OWN = Set.of(ServerLayout.PROPERTIES, "eula.txt");
 
     /** Names that other programs use too, so they only count next to {@code server.properties}. */
     private static final Set<String> COMMON = Set.of(
@@ -82,9 +80,8 @@ public final class ServerFiles {
                 throw new UserException("error.delete.folder", folder);
             }
         }
-        boolean used = Files.isRegularFile(folder.resolve(PROPERTIES));
-        String level = PropertiesFile.read(folder.resolve(PROPERTIES)).getOrDefault("level-name", "").trim();
-        String world = level.isEmpty() ? "world" : level;
+        boolean used = Files.isRegularFile(ServerLayout.properties(folder));
+        String world = ServerLayout.worldName(folder);
         Set<String> worldNames = Set.of(world, world + "_nether", world + "_the_end");
 
         List<Path> worlds = new ArrayList<>();
@@ -126,7 +123,7 @@ public final class ServerFiles {
     /** Deletes as much as possible, and fails if something is left that should have been deleted. */
     public static void delete(Contents contents) throws UserException {
         List<Path> failed = new ArrayList<>();
-        Path properties = contents.folder().resolve(PROPERTIES);
+        Path properties = ServerLayout.properties(contents.folder());
         for (Path entry : contents.deleted()) {
             if (!entry.equals(properties)) {
                 FileTree.delete(entry, failed);
