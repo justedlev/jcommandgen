@@ -30,13 +30,14 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Creates a Forge server in the dialog, with a local web server and an imitation of the installer. */
+/** Creates servers in the dialog, with a local web server and an imitation of the Forge installer. */
 @ExtendWith(JavaFxExtension.class)
 @Timeout(180)
 class NewServerDialogTest {
@@ -69,16 +70,21 @@ class NewServerDialogTest {
     }
 
     /** Opens the dialog, chooses Forge, and starts the installation. */
-    private void create(Texts texts, Behavior behavior) throws Exception {
+    private void createForge(Texts texts, Behavior behavior) throws Exception {
         byte[] jar = FakeInstaller.jar(behavior);
         String installer = "/net/minecraftforge/forge/1.20.1-47.4.0/forge-1.20.1-47.4.0-installer.jar";
         service.serve(installer, jar);
         service.serve(installer + ".sha256", HexFormat.of()
                 .formatHex(MessageDigest.getInstance("SHA-256").digest(jar)).getBytes(StandardCharsets.UTF_8));
+        create(texts, "forge");
+    }
+
+    /** Opens the dialog, chooses the type, and starts the download. */
+    private void create(Texts texts, String type) throws Exception {
         Configuration defaults = Configuration.defaults();
         Configuration configuration = new Configuration(service.uri().resolve("manifest"), service.uri(),
-                service.uri(), service.uri(), service.uri().resolve("promotions"), service.uri(), service.uri(),
-                Duration.ofSeconds(30), defaults.releaseCheckTimeout(), defaults.saveTimeout(),
+                service.uri(), service.uri(), service.uri(), service.uri().resolve("promotions"), service.uri(),
+                service.uri(), Duration.ofSeconds(30), defaults.releaseCheckTimeout(), defaults.saveTimeout(),
                 defaults.backupRetryDelay(), defaults.automaticRestarts(), defaults.stableUptime(),
                 defaults.consoleLines(), defaults.usageInterval(), defaults.folderTimeout(), defaults.logFileSize(),
                 defaults.logFiles());
@@ -92,12 +98,13 @@ class NewServerDialogTest {
         });
         awaitReady();
         TestWindow.onInterface(() -> {
-            comboBoxes().filter(box -> box.getItems().size() > 1).findFirst().orElseThrow()
-                    .getSelectionModel().selectLast();
+            ComboBox<?> types = comboBoxes().filter(box -> box.getItems().size() > 1).findFirst().orElseThrow();
+            types.getSelectionModel().select(types.getItems().stream().map(Object::toString).toList()
+                    .indexOf(type.toUpperCase(Locale.ROOT)));
             return null;
         });
         awaitReady();
-        assertTrue(hasLabel(texts.get("create.note.forge")::equals));
+        assertTrue(hasLabel(texts.get("create.note." + type)::equals));
         TestWindow.onInterface(() -> {
             createButton().fire();
             return null;
@@ -133,18 +140,48 @@ class NewServerDialogTest {
 
     @Test
     void createsForgeServer() throws Exception {
-        create(new Texts("en"), Behavior.SUCCEED);
+        createForge(new Texts("en"), Behavior.SUCCEED);
         TestWindow.awaitTrue("The dialog is still open", () -> !dialog.isShowing());
         ServerProfile profile = dialog.getResult();
         assertEquals(servers.resolve("Survival"), profile.directoryPath());
         assertTrue(profile.jarName().startsWith("run."), profile.jarName());
     }
 
+    @Test
+    void createsPurpurServer() throws Exception {
+        byte[] jar = "purpur content".getBytes(StandardCharsets.UTF_8);
+        servePurpur("{'build':'7','result':'SUCCESS','md5':'"
+                + HexFormat.of().formatHex(MessageDigest.getInstance("MD5").digest(jar)) + "'}");
+        service.serve("/v2/purpur/1.20.1/7/download", jar);
+        create(new Texts("en"), "purpur");
+        TestWindow.awaitTrue("The dialog is still open", () -> !dialog.isShowing());
+        ServerProfile profile = dialog.getResult();
+        assertEquals("server.jar", profile.jarName());
+        assertArrayEquals(jar, Files.readAllBytes(servers.resolve("Survival").resolve("server.jar")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void showsMissingPurpurBuild(String language) throws Exception {
+        Texts texts = new Texts(language);
+        servePurpur("{'build':'7','result':'FAILURE','md5':''}");
+        create(texts, "purpur");
+        TestWindow.awaitTrue("The error is not shown",
+                () -> hasLabel(texts.get("error.download.no-build", "1.20.1")::equals));
+        assertEquals(texts.get("create.retry"), TestWindow.onInterface(() -> createButton().getText()));
+        assertEquals(List.of(), folders());
+    }
+
+    private void servePurpur(String build) {
+        service.serve("/v2/purpur", "{'metadata':{'current':'1.20.1'},'versions':['1.20.1']}");
+        service.serve("/v2/purpur/1.20.1/latest", build);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"en", "ru"})
     void showsFailedInstallation(String language) throws Exception {
         Texts texts = new Texts(language);
-        create(texts, Behavior.FAIL);
+        createForge(texts, Behavior.FAIL);
         String message = texts.get("error.install.failed",
                 "Установка\njava.io.IOException: Read timed out\nThere was an error during installation");
         TestWindow.awaitTrue("The error is not shown", () -> hasLabel(message::equals));
@@ -156,7 +193,7 @@ class NewServerDialogTest {
     @Test
     void stopsInstallationWhenClosed() throws Exception {
         Texts texts = new Texts("en");
-        create(texts, Behavior.WAIT);
+        createForge(texts, Behavior.WAIT);
         TestWindow.awaitTrue("The installation is not shown", () -> hasLabel(texts.get("create.installing")::equals));
         TestWindow.awaitTrue("The installer did not start",
                 () -> Files.exists(servers.resolve("Survival").resolve("waiting")));

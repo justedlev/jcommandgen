@@ -26,6 +26,7 @@ class ConfigurationTest {
         assertEquals(new Configuration(
                 URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"),
                 URI.create("https://fill.papermc.io/"),
+                URI.create("https://api.purpurmc.org/"),
                 URI.create("https://meta.fabricmc.net/"),
                 URI.create("https://maven.minecraftforge.net/"),
                 URI.create("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"),

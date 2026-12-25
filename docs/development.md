@@ -148,6 +148,11 @@ Charts are only updated while the dashboard is visible.
 - `VersionCatalog` uses Mojang's version manifest and checks the SHA-1 checksum.
 - `PaperCatalog` uses the [PaperMC downloads service](https://docs.papermc.io/misc/downloads-service/) and checks the
   SHA-256 checksum. The service rejects requests whose `User-Agent` does not name the application and a contact address.
+- `PurpurCatalog` uses the [Purpur downloads API](https://api.purpurmc.org/v2/purpur) and checks the MD5 checksum, the
+  only one it provides. The version list only tells which version is current, so newer versions count as experimental.
+  The experimental marks of the builds are not used, because they would take a request for each version. Therefore, a few
+  old versions that only have experimental builds, such as 1.18, count as stable. The needed Java version comes from
+  `VersionCatalog`.
 - `FabricCatalog` uses [Fabric Meta](https://github.com/FabricMC/fabric-meta). The file is a launcher that starts with
   `java -jar` like the other servers, and downloads Minecraft into `.fabric/server` on the first start. Fabric publishes
   no checksum for it, so the class checks the archive and the Minecraft version inside. The needed Java version comes
