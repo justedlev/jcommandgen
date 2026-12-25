@@ -145,6 +145,17 @@ public final class ServerFiles {
         }
     }
 
+    /** Deletes everything in a folder. Only for one that contains nothing but the files of an installation. */
+    public static void discard(Path directory) throws IOException {
+        List<Path> failed = new ArrayList<>();
+        for (Path entry : FileTree.children(directory)) {
+            FileTree.delete(entry, failed);
+        }
+        if (!failed.isEmpty()) {
+            throw new IOException("Files that could not be deleted: " + failed.size());
+        }
+    }
+
     /** Fails if a server holds the lock of this world, for example one that was started with a script. */
     private static void checkUnused(Path world) throws IOException, UserException {
         Path file = world.resolve("session.lock");

@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.DoubleConsumer;
 
 /**
  * Downloads Paper servers from the <a href="https://docs.papermc.io/misc/downloads-service/">PaperMC downloads
@@ -77,7 +76,7 @@ public final class PaperCatalog implements ServerSource {
     }
 
     @Override
-    public Download download(Version version, Path directory, DoubleConsumer progress)
+    public Download download(Version version, Path directory, Progress progress)
             throws IOException, InterruptedException, UserException {
         int javaVersion = downloader.json(version.details().resolve("../../" + Downloader.encode(version.id())))
                 .at("/version/java/version/minimum").asInt(0);

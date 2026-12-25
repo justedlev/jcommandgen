@@ -71,7 +71,7 @@ public final class ForgeFiles {
      */
     public static String argumentFile(Path directory, String runScript, boolean windows)
             throws UserException, IOException {
-        String file = versionDirectory(directory, runScript) + (windows ? "/win_args.txt" : "/unix_args.txt");
+        String file = versionDirectory(directory, runScript) + argumentFileName(windows);
         if (!Files.isRegularFile(directory.resolve(file))) {
             throw new UserException("error.forge.incomplete", directory.resolve(file));
         }
@@ -93,6 +93,17 @@ public final class ForgeFiles {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Returns the run script for a system if an installer has created it together with the argument file, or nothing if
+     * the installation is not complete.
+     */
+    public static Optional<Path> installedServer(Path directory, boolean windows) throws IOException {
+        String script = windows ? "run.bat" : "run.sh";
+        return installedVersion(directory, script)
+                .filter(version -> Files.isRegularFile(directory.resolve(version + argumentFileName(windows))))
+                .map(version -> directory.resolve(script));
     }
 
     /** Returns the file with the user's own options for Java, or nothing if there is none. */
@@ -121,6 +132,10 @@ public final class ForgeFiles {
             }
         }
         return new Memory(min, max);
+    }
+
+    private static String argumentFileName(boolean windows) {
+        return windows ? "/win_args.txt" : "/unix_args.txt";
     }
 
     private static int megabytes(long value, String unit) {

@@ -6,7 +6,7 @@ If something does not work, please [report the problem](https://github.com/juste
 
 ![Spawnkeeper with a running server, its console, and the players online](docs/images/console.png)
 
-- **Several servers in one list.** Download a Vanilla, Paper, or Fabric server, or add one you already have.
+- **Several servers in one list.** Create a Vanilla, Paper, Fabric, or Forge server, or add one you already have.
 - **Live console.** Start, stop, and restart servers, send commands, and restart automatically after a crash.
 - **Players.** See who is online, and kick, ban, or promote them.
 - **Resource usage.** See the CPU and memory a server uses, and the network traffic of the computer.

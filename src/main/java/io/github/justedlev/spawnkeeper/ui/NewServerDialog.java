@@ -2,6 +2,7 @@ package io.github.justedlev.spawnkeeper.ui;
 
 import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.download.FabricCatalog;
+import io.github.justedlev.spawnkeeper.download.ForgeCatalog;
 import io.github.justedlev.spawnkeeper.download.PaperCatalog;
 import io.github.justedlev.spawnkeeper.download.ServerSource;
 import io.github.justedlev.spawnkeeper.download.ServerSource.Download;
@@ -36,11 +37,11 @@ import java.util.Locale;
 import java.util.concurrent.Future;
 import java.util.stream.Stream;
 
-/** Downloads a server into a new directory. */
+/** Downloads a server into a new directory, and installs it there if it needs that. */
 final class NewServerDialog extends Dialog<ServerProfile> {
 
     /** The names are part of the text keys. */
-    private enum Type { VANILLA, PAPER, FABRIC }
+    private enum Type { VANILLA, PAPER, FABRIC, FORGE }
 
     private final UiContext context;
     private final Texts texts;
@@ -100,7 +101,8 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         version.setConverter(new DisplayConverter<>(Version::id));
         version.setMaxWidth(Double.MAX_VALUE);
         note.setWrapText(true);
-        note.setMaxWidth(380);
+        // A wider note would cut off the longest Russian label.
+        note.setMaxWidth(360);
         snapshots.setOnAction(event -> showVersions());
         browse.setText(texts.get("action.browse"));
         browse.setOnAction(event -> chooseLocation());
@@ -135,6 +137,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
             case VANILLA -> context.catalog();
             case PAPER -> new PaperCatalog(context.configuration());
             case FABRIC -> new FabricCatalog(context.configuration(), context.catalog());
+            case FORGE -> new ForgeCatalog(context.configuration(), context.catalog());
         };
     }
 
@@ -184,8 +187,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         progress.setProgress(0);
         ServerSource source = source();
         work = context.background().run(
-                () -> source.download(selected, directory,
-                        value -> Platform.runLater(() -> progress.setProgress(value))),
+                () -> source.download(selected, directory, new DownloadProgress()),
                 download -> finish(serverName, download),
                 this::fail);
     }
@@ -235,7 +237,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
 
     private void fail(Throwable error) {
         if (work.isCancelled()) {
-            // The dialog was closed, which interrupts the download. This is not an error to log.
+            // The dialog was closed, which interrupts the download or the installation. This is not an error to log.
             return;
         }
         setBusy(false, texts.describe(error));
@@ -256,6 +258,20 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         }
         createButton.setDisable(busy);
         createButton.setText(createType.getText());
+    }
+
+    private final class DownloadProgress implements ServerSource.Progress {
+
+        @Override
+        public void accept(double share) {
+            Platform.runLater(() -> progress.setProgress(share));
+        }
+
+        @Override
+        public void installing() {
+            Platform.runLater(() -> setBusy(true, texts.get("create.installing")));
+        }
+
     }
 
 }

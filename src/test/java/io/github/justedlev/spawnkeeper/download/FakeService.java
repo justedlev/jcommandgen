@@ -12,13 +12,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** A local web server with fixed answers. Like Paper, it only accepts requests that name the application. */
-final class FakeService implements AutoCloseable {
+public final class FakeService implements AutoCloseable {
 
     private final HttpServer http;
     private final Map<String, byte[]> answers = new ConcurrentHashMap<>();
     private final Map<String, String> received = new ConcurrentHashMap<>();
 
-    FakeService() throws IOException {
+    public FakeService() throws IOException {
         http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         http.createContext("/", exchange -> {
             String path = exchange.getRequestURI().getRawPath();
@@ -38,17 +38,17 @@ final class FakeService implements AutoCloseable {
         http.start();
     }
 
-    URI uri() {
+    public URI uri() {
         return URI.create("http://" + http.getAddress().getAddress().getHostAddress() + ":"
                 + http.getAddress().getPort() + "/");
     }
 
-    void serve(String path, byte[] answer) {
+    public void serve(String path, byte[] answer) {
         answers.put(path, answer);
     }
 
     /** Serves JSON with single quotes, where {@code B/} stands for the address of this server. */
-    void serve(String path, String json) {
+    public void serve(String path, String json) {
         serve(path, json.replace('\'', '"').replace("B/", uri().toString()).getBytes(StandardCharsets.UTF_8));
     }
 
