@@ -39,8 +39,10 @@ import javafx.util.Duration;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class MainController {
@@ -60,6 +62,9 @@ public class MainController {
     private UnsavedChanges unsavedChanges;
     private TextEditing editing;
     private Shortcuts shortcuts;
+    /** When the items of the Server menu are possible. Items that are not here are always possible. */
+    private Map<MenuItem, Predicate<Server>> rules;
+    private ServerContextMenu contextMenu;
 
     @FXML private ListView<Server> serverList;
     @FXML private MenuButton appMenu;
@@ -140,9 +145,21 @@ public class MainController {
         ToggleGroup themes = new ToggleGroup();
         Stream.of(Theme.values()).forEach(theme -> addTheme(theme, themes));
         shortcuts = new Shortcuts(appMenu.getItems(), context.shortcuts());
+        rules = Map.of(
+                startItem, server -> isIdle(server) && !exit.isAccepted(),
+                stopItem, MainController::canStop,
+                restartItem, MainController::canStop,
+                killItem, server -> server.process().state() == ServerState.STOPPING,
+                backupItem, server -> !server.isBusy(),
+                addModsItem, MainController::isIdle,
+                removeItem, MainController::isIdle,
+                deleteItem, MainController::isIdle);
+        contextMenu = new ServerContextMenu(serverList, this::isPossible, this::leaveFor);
+        contextMenu.setItems(serverMenu.getItems(), texts.get("menu.open"),
+                viewMenu.getItems().subList(0, tabs.getTabs().size() + 1));
 
         showNewVersion();
-        serverList.setCellFactory(list -> new ServerCell(texts));
+        serverList.setCellFactory(list -> new ServerCell(texts, contextMenu::server));
         serverList.getSelectionModel().selectedItemProperty().addListener((property, old, server) -> select(server));
         overview.visibleProperty().bind(dashboardButton.selectedProperty());
         tabs.visibleProperty().bind(manageButton.selectedProperty());
@@ -505,20 +522,23 @@ public class MainController {
     }
 
     private void updateMenu(Server server) {
-        ServerState state = server == null ? ServerState.STOPPED : server.process().state();
-        boolean busy = server == null || server.isBusy();
-        boolean canStop = state == ServerState.STARTING || state == ServerState.RUNNING;
         saveItem.setDisable(server == null || !(isOpen(propertiesTab) && propertiesController.canSave()
                 || isOpen(settingsTab) && settingsController.canSave()));
-        startItem.setDisable(state.isActive() || exit.isAccepted() || busy);
-        stopItem.setDisable(!canStop);
-        restartItem.setDisable(!canStop);
-        killItem.setDisable(state != ServerState.STOPPING);
-        backupItem.setDisable(busy);
-        addModsItem.setDisable(state.isActive() || busy);
-        removeItem.setDisable(state.isActive() || busy);
-        deleteItem.setDisable(state.isActive() || busy);
+        rules.keySet().forEach(item -> item.setDisable(server == null || !isPossible(item, server)));
         deleteServerButton.setDisable(deleteItem.isDisable());
+    }
+
+    private boolean isPossible(MenuItem item, Server server) {
+        return rules.getOrDefault(item, any -> true).test(server);
+    }
+
+    private static boolean canStop(Server server) {
+        ServerState state = server.process().state();
+        return state == ServerState.STARTING || state == ServerState.RUNNING;
+    }
+
+    private static boolean isIdle(Server server) {
+        return !server.process().state().isActive() && !server.isBusy();
     }
 
     private Server selected() {
@@ -543,11 +563,21 @@ public class MainController {
             return;
         }
         selectInList(shown);
-        // The target can leave the list while the question is open.
-        if (unsavedChanges.canLeave() && (target == null || serverList.getItems().contains(target))) {
-            show(target);
-            selectInList(target);
+        leaveFor(target);
+    }
+
+    /** Shows another server, unless the user wants to keep editing this one. Returns whether it is shown. */
+    private boolean leaveFor(Server target) {
+        if (target == shown) {
+            return true;
         }
+        // The target can leave the list while the question is open.
+        if (!unsavedChanges.canLeave() || target != null && !serverList.getItems().contains(target)) {
+            return false;
+        }
+        show(target);
+        selectInList(target);
+        return true;
     }
 
     private void selectInList(Server server) {
@@ -648,6 +678,7 @@ public class MainController {
         }
         Server server = selected();
         updateMenu(server);
+        contextMenu.refresh();
         overviewController.refresh(server, overview.isVisible());
         if (server == null) {
             return;
@@ -655,7 +686,7 @@ public class MainController {
         ServerState state = server.process().state();
         stateLabel.setText(texts.get("state." + state));
         stateLabel.getStyleClass().setAll("label", "pill", ServerCell.styleClass(state));
-        boolean canStop = state == ServerState.STARTING || state == ServerState.RUNNING;
+        boolean canStop = canStop(server);
         setShown(startButton, !state.isActive());
         setShown(stopButton, canStop);
         setShown(restartButton, canStop);

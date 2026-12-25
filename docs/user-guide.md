@@ -105,6 +105,15 @@ The buttons next to the server name show only icons. Point to a button to see it
 If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
 it. If a world is being backed up or restored, or a server is being deleted, Spawnkeeper finishes that before it closes.
 
+### Menu of a server
+
+To use a server without selecting it first, right-click it in the list. With the keyboard, press the context menu key or
+Shift+F10 to open the menu of the selected server. The menu contains the actions of the **Server** menu, and **Open**,
+which shows the dashboard or a tab of the server. Actions that are not possible now are gray.
+
+An action always applies to the server you clicked, and selects it. If the server you were working on has unsaved
+changes, Spawnkeeper asks about them first. If you then choose **Keep editing**, nothing happens to either server.
+
 ## Dashboard
 
 ![The dashboard of a running server with its charts](images/dashboard.png)
@@ -243,12 +252,14 @@ the current settings and folder, so create it again if you change them.
 
 ## Remove or delete a server
 
-**Remove from list** in **Launch settings** only removes the server from Spawnkeeper. Its files stay on your computer.
+**Remove from list** in **Launch settings** or in the [menu of the server](#menu-of-a-server) only removes the server
+from Spawnkeeper. Its files stay on your computer.
 
 To delete a server completely, stop it and click **Delete with files**, the red trash can at the end of the buttons next
-to the server name. You can also open the application menu and choose **Server** > **Delete with files**. Spawnkeeper
-shows the full path of the folder and asks first. This deletes the worlds and the backups in the folder permanently:
-they do not go to the recycle bin or trash. Copy the backups you need to another place before.
+to the server name. You can also choose **Delete with files** in the [menu of the server](#menu-of-a-server), or
+**Server** > **Delete with files** in the application menu. Spawnkeeper shows the full path of the folder and asks
+first. This deletes the worlds and the backups in the folder permanently: they do not go to the recycle bin or trash.
+Copy the backups you need to another place before.
 
 - **Other files stay.** Spawnkeeper deletes only what it recognizes as server files, such as worlds, plugins, mods, and
   logs. If the folder contains anything else, the confirmation lists what will be deleted and what will stay. If it

@@ -13,19 +13,23 @@ import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.server.FakeServer;
 import io.github.justedlev.spawnkeeper.server.PlayerAddress;
 import io.github.justedlev.spawnkeeper.server.Server;
+import io.github.justedlev.spawnkeeper.server.ServerState;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.Clipboard;
@@ -56,6 +60,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -608,6 +614,249 @@ class InterfaceTest {
             });
             window.await("deleteServerButton", Node.class, button -> !button.isDisabled());
             assertFalse(window.isMenuItemDisabled("deleteServer"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void serverMenuRepeatsActions(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First", "Second")) {
+            window.rightClickServer("Second");
+            ContextMenu menu = TestWindow.serverMenu().orElseThrow();
+            assertEquals(Stream.of("action.start", "action.stop", "action.restart", "action.kill", "",
+                    "backups.create", "mods.add", "settings.script", "action.folder", "",
+                    "menu.open", "", "settings.remove", "delete.menu")
+                    .map(key -> key.isEmpty() ? "" : texts.get(key)).toList(), itemTexts(menu.getItems()));
+            Menu open = (Menu) menu.getItems().get(10);
+            assertEquals(Stream.of("pane.dashboard", "tab.console", "tab.properties", "tab.settings", "tab.backups",
+                    "tab.mods").map(texts::get).toList(), itemTexts(open.getItems()));
+            // Only the action selects the server.
+            window.awaitText("serverName", "First");
+            TestWindow.awaitTrue("The server is not marked", () -> window.markedServers().equals(List.of("Second")));
+
+            for (String tab : List.of("dashboard", "consoleTab", "propertiesTab", "settingsTab", "backupsTab",
+                    "modsTab")) {
+                window.selectServer("First");
+                window.awaitText("serverName", "First");
+                window.rightClickServer("Second");
+                TestWindow.fireServerMenuItem(tab);
+                window.awaitText("serverName", "Second");
+                if (tab.equals("dashboard")) {
+                    assertTrue(window.isShown("overview"));
+                } else {
+                    assertTab(window, tab, "Second");
+                }
+                assertEquals("Second", selectedServer(window));
+                assertTrue(TestWindow.serverMenu().isEmpty());
+                TestWindow.awaitTrue("The server is still marked", () -> window.markedServers().isEmpty());
+            }
+        }
+    }
+
+    private static List<String> itemTexts(List<MenuItem> items) {
+        return items.stream().map(item -> item instanceof SeparatorMenuItem ? "" : item.getText()).toList();
+    }
+
+    private static String selectedServer(TestWindow window) throws Exception {
+        return window.read("serverList", ListView.class,
+                list -> ((Server) list.getSelectionModel().getSelectedItem()).profile().name());
+    }
+
+    @Test
+    void serverMenuOpensWithKeyboard() throws Exception {
+        try (TestWindow window = open("en", "First", "Second")) {
+            window.selectServer("Second");
+            window.awaitText("serverName", "Second");
+            window.pressInServerList(KeyCode.F10, false);
+            assertTrue(TestWindow.serverMenu().isEmpty());
+            window.pressInServerList(KeyCode.F10, true);
+            assertEquals(List.of("Second"), awaitMarked(window));
+            hideServerMenu();
+            window.pressInServerList(KeyCode.CONTEXT_MENU, false);
+            assertEquals(List.of("Second"), awaitMarked(window));
+        }
+    }
+
+    private static List<String> awaitMarked(TestWindow window) throws Exception {
+        TestWindow.awaitTrue("No server is marked", () -> !window.markedServers().isEmpty());
+        assertTrue(TestWindow.serverMenu().isPresent());
+        return window.markedServers();
+    }
+
+    private static void hideServerMenu() throws Exception {
+        ContextMenu menu = TestWindow.serverMenu().orElseThrow();
+        TestWindow.onInterface(() -> {
+            menu.hide();
+            return null;
+        });
+    }
+
+    @Test
+    void emptyPartOfListHasNoMenu() throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.rightClickEmptyPart();
+            assertTrue(TestWindow.serverMenu().isEmpty());
+            window.fireMenuItem("removeServer");
+            TestWindow.answer("Spawnkeeper", new Texts("en").get("settings.remove"));
+            window.await("emptyPane", Region.class, pane -> true);
+            window.rightClickEmptyPart();
+            window.pressInServerList(KeyCode.F10, true);
+            assertTrue(TestWindow.serverMenu().isEmpty());
+        }
+    }
+
+    /** The shown server is stopped, so the rules must come from the server that was clicked. */
+    @Test
+    void serverMenuFollowsClickedServer() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First", "Second")) {
+            window.rightClickServer("Second");
+            TestWindow.fireServerMenuItem("start");
+            window.awaitText("serverName", "Second");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            window.selectServer("First");
+            window.awaitText("serverName", "First");
+
+            window.rightClickServer("Second");
+            assertServerMenuDisabled(Set.of("start", "kill", "addMods", "removeServer", "deleteServer"));
+            Server second = window.read("serverList", ListView.class, list -> (Server) list.getItems().get(1));
+            second.process().stop();
+            // The menu stays open and follows the state.
+            TestWindow.awaitTrue("The menu does not follow the state",
+                    () -> !TestWindow.isServerMenuItemDisabled("start"));
+            assertServerMenuDisabled(Set.of("stop", "restart", "kill"));
+            second.whileStopped(() -> {
+                TestWindow.awaitTrue("The menu does not follow the backup",
+                        () -> TestWindow.isServerMenuItemDisabled("start"));
+                assertServerMenuDisabled(Set.of("start", "stop", "restart", "kill", "backUp", "addMods",
+                        "removeServer", "deleteServer"));
+                return null;
+            });
+            window.awaitText("serverName", "First");
+        }
+    }
+
+    private static void assertServerMenuDisabled(Set<String> expected) throws Exception {
+        ContextMenu menu = TestWindow.serverMenu().orElseThrow();
+        assertEquals(expected, TestWindow.onInterface(() -> menu.getItems().stream().filter(MenuItem::isDisable)
+                .map(MenuItem::getId).collect(Collectors.toSet())));
+    }
+
+    /** After the user decides to keep editing, no action may reach the clicked server or the shown one. */
+    @Test
+    void canceledServerMenuActionDoesNothing() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First", "Second")) {
+            PropertiesFile.update(servers.resolve("Second").resolve("server.properties"),
+                    Map.of("server-port", "25570"));
+            for (String name : List.of("First", "Second")) {
+                window.selectServer(name);
+                window.awaitText("serverName", name);
+                window.click("startButton");
+                window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            }
+            window.selectServer("First");
+            window.awaitText("serverName", "First");
+            window.selectTab("settingsTab");
+            window.type("name", "Survival");
+            List<Server> both = window.read("serverList", ListView.class,
+                    list -> ((ListView<?>) list).getItems().stream().map(Server.class::cast).toList());
+
+            for (String action : List.of("stop", "restart", "backUp", "dashboard", "backupsTab")) {
+                keepEditing(window, action, texts);
+                both.forEach(server -> assertEquals(ServerState.RUNNING, server.process().state(), action));
+            }
+
+            both.forEach(server -> server.process().stop());
+            for (Server server : both) {
+                TestWindow.awaitTrue("The server does not stop",
+                        () -> server.process().state() == ServerState.STOPPED);
+            }
+            for (String action : List.of("start", "removeServer", "deleteServer")) {
+                keepEditing(window, action, texts);
+                both.forEach(server -> assertEquals(ServerState.STOPPED, server.process().state(), action));
+                assertEquals(2, AppStorage.inHome(home).loadServers().size());
+            }
+            for (String name : List.of("First", "Second")) {
+                assertTrue(Files.exists(servers.resolve(name).resolve("server.properties")));
+                assertFalse(Files.exists(servers.resolve(name).resolve("backups")));
+            }
+        }
+    }
+
+    private static void keepEditing(TestWindow window, String action, Texts texts) throws Exception {
+        window.rightClickServer("Second");
+        TestWindow.fireServerMenuItem(action);
+        TestWindow.answer("Spawnkeeper", texts.get("unsaved.stay"));
+        TestWindow.awaitNoDialogs();
+        // An action that ran anyway would do so before the interface handles the next event.
+        assertTab(window, "settingsTab", "First");
+        assertEquals("First", selectedServer(window));
+        window.await("name", TextInputControl.class, field -> field.getText().equals("Survival"));
+        TestWindow.awaitNoDialogs();
+    }
+
+    @Test
+    void serverMenuActionsReachOnlyClickedServer() throws Exception {
+        Texts texts = new Texts("en");
+        Path first = servers.resolve("First");
+        try (TestWindow window = open("en", "First", "Second", "Third")) {
+            // Without unsaved changes.
+            window.rightClickServer("Third");
+            TestWindow.fireServerMenuItem("removeServer");
+            TestWindow.answer("Spawnkeeper", texts.get("settings.remove"));
+            window.awaitText("serverName", "First");
+            assertEquals(List.of("First", "Second"), savedNames());
+            assertTrue(Files.exists(servers.resolve("Third").resolve("server.properties")));
+
+            window.selectTab("settingsTab");
+            window.type("name", "Survival");
+            window.rightClickServer("Second");
+            TestWindow.fireServerMenuItem("deleteServer");
+            TestWindow.answer("Spawnkeeper", texts.get("action.save"));
+            // The confirmation of the deletion is still there.
+            TestWindow.answer("Spawnkeeper", texts.get("action.cancel"));
+            window.awaitText("serverName", "Second");
+            assertEquals(List.of("Survival", "Second"), savedNames());
+
+            window.selectServer("Survival");
+            window.awaitText("serverName", "Survival");
+            window.type("name", "Discarded");
+            window.rightClickServer("Second");
+            TestWindow.fireServerMenuItem("deleteServer");
+            TestWindow.answer("Spawnkeeper", texts.get("unsaved.discard"));
+            TestWindow.answer("Spawnkeeper", texts.get("delete.action"));
+            window.awaitText("serverName", "Survival");
+            assertEquals(List.of("Survival"), savedNames());
+            assertFalse(Files.exists(servers.resolve("Second")));
+            assertTrue(Files.exists(first.resolve("server.properties")));
+        }
+    }
+
+    private List<String> savedNames() throws Exception {
+        return AppStorage.inHome(home).loadServers().stream().map(ServerProfile::name).toList();
+    }
+
+    @Test
+    void serverMenuStopsOnlyClickedServer() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First", "Second")) {
+            PropertiesFile.update(servers.resolve("Second").resolve("server.properties"),
+                    Map.of("server-port", "25570"));
+            for (String name : List.of("First", "Second")) {
+                window.selectServer(name);
+                window.awaitText("serverName", name);
+                window.click("startButton");
+                window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            }
+            window.rightClickServer("First");
+            TestWindow.fireServerMenuItem("stop");
+            window.awaitText("serverName", "First");
+            window.awaitText("stateLabel", texts.get("state.STOPPED"));
+            window.selectServer("Second");
+            window.awaitText("serverName", "Second");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
         }
     }
 
