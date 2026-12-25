@@ -5,12 +5,10 @@ import io.github.justedlev.spawnkeeper.Configuration;
 import io.github.justedlev.spawnkeeper.UserException;
 
 import java.io.IOException;
-import java.lang.module.ModuleDescriptor;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
@@ -27,8 +25,6 @@ public final class ForgeCatalog implements ServerSource {
 
     /** The Minecraft version and the version of Forge. Very old builds and prereleases have other forms. */
     private static final Pattern BUILD = Pattern.compile("(\\d+(?:\\.\\d+)+)-(\\d+(?:\\.\\d+)+)");
-    /** Compares the numbers in a version. The parser is meant for modules, but accepts every version of this form. */
-    private static final Comparator<String> BY_NUMBER = Comparator.comparing(ModuleDescriptor.Version::parse);
     /** Installers for older versions do not create the run scripts that {@code ForgeFiles} needs. */
     private static final String OLDEST = "1.17";
 
@@ -54,8 +50,8 @@ public final class ForgeCatalog implements ServerSource {
     public List<Version> versions() throws IOException, InterruptedException, UserException {
         NavigableMap<String, List<String>> builds = installers.versions().stream()
                 .map(BUILD::matcher).filter(Matcher::matches)
-                .filter(build -> BY_NUMBER.compare(build.group(1), OLDEST) >= 0)
-                .collect(Collectors.groupingBy(build -> build.group(1), () -> new TreeMap<>(BY_NUMBER),
+                .filter(build -> MavenInstallers.BY_NUMBER.compare(build.group(1), OLDEST) >= 0)
+                .collect(Collectors.groupingBy(build -> build.group(1), () -> new TreeMap<>(MavenInstallers.BY_NUMBER),
                         Collectors.mapping(build -> build.group(2), Collectors.toList())));
         JsonNode promoted = downloader.json(promotions).path("promos");
         return builds.descendingMap().entrySet().stream().map(entry -> version(entry, promoted)).toList();
@@ -66,7 +62,7 @@ public final class ForgeCatalog implements ServerSource {
         String recommended = promoted.path(id + "-recommended").asText();
         boolean stable = builds.getValue().contains(recommended);
         // The repository lists the builds in no particular order.
-        String build = stable ? recommended : Collections.max(builds.getValue(), BY_NUMBER);
+        String build = stable ? recommended : Collections.max(builds.getValue(), MavenInstallers.BY_NUMBER);
         return new Version(id, stable, installers.installer(id + "-" + build));
     }
 

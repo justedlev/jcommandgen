@@ -30,6 +30,7 @@ class ConfigurationTest {
                 URI.create("https://meta.fabricmc.net/"),
                 URI.create("https://maven.minecraftforge.net/"),
                 URI.create("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"),
+                URI.create("https://maven.neoforged.net/releases/"),
                 URI.create("https://api.modrinth.com/v2/"),
                 URI.create("https://api.github.com/repos/justedlev/spawnkeeper/releases?per_page=20"),
                 Duration.ofSeconds(30), Duration.ofSeconds(15), Duration.ofSeconds(60), Duration.ofHours(1),

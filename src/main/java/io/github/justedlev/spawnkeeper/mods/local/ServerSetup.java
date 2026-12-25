@@ -2,6 +2,7 @@ package io.github.justedlev.spawnkeeper.mods.local;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.justedlev.spawnkeeper.files.ForgeFiles;
+import io.github.justedlev.spawnkeeper.model.NeoForgeVersion;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.vavr.control.Try;
 import lombok.AccessLevel;
@@ -29,15 +30,6 @@ public final class ServerSetup {
     /** Forge adds the date of its own files to the version. */
     private static final Pattern FORGE_DATE = Pattern.compile("-\\d{8}\\.\\d{6}$");
 
-    /**
-     * NeoForge 21.1.77 is for Minecraft 1.21.1, and 26.1.0.5 is for 26.1. Test versions for snapshots do not match,
-     * because their names are not documented.
-     *
-     * @see <a href="https://docs.neoforged.net/docs/gettingstarted/versioning">NeoForge versioning</a>
-     */
-    private static final Pattern NEOFORGE_VERSION = Pattern.compile(
-            "(?:(?<old>2[01]\\.\\d+)|(?<full>(?:2[6-9]|[3-9]\\d)\\.\\d+\\.\\d+))\\.\\d+(?:-beta)?");
-
     public static GameSetup detect(ServerProfile profile) {
         GameSetup setup = fromJar(profile);
         // An official server in a folder with files of Forge still ignores mods.
@@ -64,23 +56,13 @@ public final class ServerSetup {
     private static GameSetup fromInstalledVersion(String installed) {
         String version = installed.substring(installed.lastIndexOf('/') + 1);
         return installed.contains("/neoforge/")
-                ? new GameSetup(Loader.NEOFORGE, neoForgeGameVersion(version)) : forge(version);
+                ? new GameSetup(Loader.NEOFORGE, NeoForgeVersion.minecraft(version).orElse("")) : forge(version);
     }
 
     /** NeoForge for Minecraft 1.20.1 is also called {@code forge}, and still runs mods for Forge. */
     private static GameSetup forge(String version) {
         Matcher matcher = FORGE_LIBRARY.matcher(version);
         return new GameSetup(Loader.FORGE, matcher.matches() ? matcher.group(1) : "");
-    }
-
-    private static String neoForgeGameVersion(String version) {
-        Matcher matcher = NEOFORGE_VERSION.matcher(version);
-        if (!matcher.matches()) {
-            return "";
-        }
-        String game = matcher.group("old") != null ? "1." + matcher.group("old") : matcher.group("full");
-        // Minecraft leaves out a patch number of zero.
-        return game.replaceFirst("^(\\d+\\.\\d+)\\.0$", "$1");
     }
 
     private static GameSetup fromJar(ServerProfile profile) {

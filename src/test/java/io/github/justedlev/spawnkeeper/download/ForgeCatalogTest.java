@@ -85,7 +85,7 @@ class ForgeCatalogTest {
     }
 
     private void serveInstaller(Behavior behavior) throws Exception {
-        byte[] jar = FakeInstaller.jar(behavior);
+        byte[] jar = FakeInstaller.jar(behavior, FakeInstaller.FORGE);
         service.serve(INSTALLER, jar);
         service.serve(INSTALLER + ".sha256", HexFormat.of()
                 .formatHex(MessageDigest.getInstance("SHA-256").digest(jar)).getBytes(StandardCharsets.UTF_8));
@@ -135,7 +135,7 @@ class ForgeCatalogTest {
                     files.map(file -> file.getFileName().toString()).sorted().toList());
         }
         assertTrue(LaunchCommand.of(ServerProfile.create("Forge", download.jar())).stream()
-                .anyMatch(argument -> argument.startsWith("@" + FakeInstaller.VERSION)));
+                .anyMatch(argument -> argument.startsWith("@" + FakeInstaller.FORGE)));
     }
 
     @Test
