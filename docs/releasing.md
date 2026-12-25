@@ -10,10 +10,13 @@ Releases are prepared by [release-please](https://github.com/googleapis/release-
 
    | Title | Next version after 1.0.0 |
    |---|---|
-   | `fix: ...`, `build: ...` | 1.0.0 → 1.0.1 |
+   | `fix: ...`, `build: ...`, `refactor: ...` | 1.0.0 → 1.0.1 |
    | `feat: ...` | 1.0.0 → 1.1.0 |
    | `feat!: ...` | 1.0.0 → 2.0.0 |
-   | `docs: ...`, `test: ...`, `ci: ...`, `chore: ...` | No release |
+   | `docs: ...`, `test: ...`, `ci: ...`, `chore: ...`, `style: ...` | No release |
+
+   A scope is optional, for example `build(deps): ...`. The **PR Title** workflow rejects other types and formats, and
+   checks again when you edit the title.
 
 2. Approve the pull request, and it is merged with a squash. If you merge by hand, also choose **Squash and merge**:
    with a merge commit, the changelog lists the change twice.
@@ -64,6 +67,7 @@ If an installer fails to build, open the failed run in **Actions** and click **R
 |---|---|---|
 | Build | Pull requests, `develop`, and `main` | Builds and tests on Linux with JDK 17, 21, and 25, and on Windows with JDK 25 |
 | CodeQL | Pull requests, `develop`, `main`, and every week | Looks for security problems in the code |
+| PR Title | Pull requests, also when the title is edited | Checks that the title follows the Conventional Commits format, with a type from the table above |
 | Installers | Releases, and pull requests that change packaging, `pom.xml`, or the workflow itself | Builds the installers and portable archives, then starts the `.deb` and portable versions |
 | Release | `main` | Maintains the release pull request, publishes the release with its installers, and opens the pull request that merges it back into `develop` |
 | Auto Merge | An approving review | Merges the pull request once all requirements are met: with a merge commit between `develop` and `main`, and with a squash otherwise |
