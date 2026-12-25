@@ -4,10 +4,11 @@ import spawnkeeper.UserException;
 import spawnkeeper.files.Checksums;
 
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -92,11 +94,11 @@ public record ModFolder(Path directory) {
         Map<Path, Path> moved = new LinkedHashMap<>();
         try {
             for (Addition addition : additions) {
-                Path temporary = Files.createTempFile(directory, ".spawnkeeper-", ".tmp");
+                Path temporary = directory.resolve(".spawnkeeper-" + UUID.randomUUID() + ".tmp");
                 prepared.put(temporary, directory.resolve(addition.fileName()));
-                try (InputStream input = Files.newInputStream(addition.source());
-                     var output = Files.newOutputStream(temporary)) {
-                    input.transferTo(output);
+                // Files.createTempFile would make the mod unreadable for a server that runs as another user.
+                try (OutputStream output = Files.newOutputStream(temporary, StandardOpenOption.CREATE_NEW)) {
+                    Files.copy(addition.source(), output);
                 }
             }
             if (!removals.isEmpty()) {
