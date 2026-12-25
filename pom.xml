@@ -91,6 +91,12 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire.plugin.version}</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- Otherwise JavaFX unpacks its native libraries into the home folder -->
+                        <javafx.cachedir>${project.build.directory}/javafx-cache</javafx.cachedir>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
 
             <plugin>

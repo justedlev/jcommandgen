@@ -53,10 +53,11 @@ jobs:
 
       - name: Install packaging tools
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm xvfb
+        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm xvfb libgtk-3-0
 
       - name: Build installer
-        run: packaging/build-installer.sh ${{ matrix.type }}
+        # The build runs the interface tests, which need a display
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} packaging/build-installer.sh ${{ matrix.type }}
 
       - name: Install and start the application
         if: matrix.type == 'deb'
