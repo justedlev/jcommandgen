@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,10 @@ class ThemesTest {
             Map.entry("-sk-text", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
                     "-sk-field", "-sk-console", "-sk-match", "-fx-accent")),
             Map.entry("-sk-muted", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
-                    "-sk-field", "-sk-console")),
+                    "-sk-field", "-sk-console", "-sk-match")),
+            // A line of the console is on -sk-raised while it is selected, and on -sk-surface under the mouse.
+            Map.entry("-sk-info", List.of("-sk-surface", "-sk-raised", "-sk-console", "-sk-match")),
+            Map.entry("-sk-debug", List.of("-sk-surface", "-sk-raised", "-sk-console", "-sk-match")),
             Map.entry("-sk-prompt", List.of("-sk-field")),
             Map.entry("-sk-grass", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-console",
                     "-sk-match", "-sk-running-back")),
@@ -156,6 +160,16 @@ class ThemesTest {
 
     private static double linear(double value) {
         return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    }
+
+    /** The value of a variable, as {@link Color#toString} writes it. */
+    static String color(Theme theme, String variable) {
+        try {
+            String file = theme == Theme.DARK ? "theme-dark.css" : "theme-light.css";
+            return Color.web(variables(file).get(variable)).toString();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static Map<String, String> variables(String theme) throws IOException {

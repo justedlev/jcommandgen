@@ -219,6 +219,19 @@ Type a command and press Enter. A leading `/` is optional. Press the up and down
 The console shows the last 5,000 lines. To copy some, select them and press Ctrl+C. The complete log is in the `logs`
 folder of the server, or in `server.log` for Minecraft 1.6 and earlier.
 
+The parts of a line have different colors, so the message is easy to find:
+
+| Part | Color |
+|---|---|
+| Time, thread, and source | Gray |
+| Level | Blue for `INFO`, purple for `DEBUG` and other details, yellow for `WARN`, and red for `ERROR` and `FATAL` |
+| Message | The normal text color. In a warning or an error, it has the color of the level. |
+| Your commands | Green |
+
+The lines of a stack trace have the color of the warning or error they belong to. Only the start of a line decides its
+colors, so players cannot imitate errors in the chat. Lines in an unknown format are normal text. Copied and saved lines
+are plain text without colors.
+
 The buttons on the left side of the console, and the menu that opens when you right-click it, have more actions:
 
 - **Find in console** (Ctrl+F) marks a text in all lines that contain it. Press Enter or F3 to go to the next line,
