@@ -13,11 +13,13 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.lang.module.ModuleDescriptor;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -28,6 +30,12 @@ import java.util.stream.Stream;
  * the libraries by itself, and creates the run scripts that {@link ForgeFiles} reads.
  */
 final class MavenInstallers {
+
+    /**
+     * Compares the numbers in a version. A beta version comes before the stable one with the same numbers. The parser
+     * is meant for modules, but accepts every version of this form.
+     */
+    static final Comparator<String> BY_NUMBER = Comparator.comparing(ModuleDescriptor.Version::parse);
 
     private static final String INSTALLER = "installer.jar";
     /** The installer writes this file itself, with the same content as its output. */

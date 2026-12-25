@@ -30,10 +30,10 @@ import java.util.function.Function;
  * @param logFileSize  in bytes
  */
 public record Configuration(URI mojang, URI paper, URI purpur, URI fabric, URI forge, URI forgePromotions,
-                            URI modrinth, URI releases, Duration stallTimeout, Duration releaseCheckTimeout,
-                            Duration saveTimeout, Duration backupRetryDelay, int automaticRestarts,
-                            Duration stableUptime, int consoleLines, Duration usageInterval, Duration folderTimeout,
-                            int logFileSize, int logFiles) {
+                            URI neoForge, URI modrinth, URI releases, Duration stallTimeout,
+                            Duration releaseCheckTimeout, Duration saveTimeout, Duration backupRetryDelay,
+                            int automaticRestarts, Duration stableUptime, int consoleLines, Duration usageInterval,
+                            Duration folderTimeout, int logFileSize, int logFiles) {
 
     public static final String FILE = "spawnkeeper.properties";
 
@@ -101,6 +101,7 @@ public record Configuration(URI mojang, URI paper, URI purpur, URI fabric, URI f
                     folder("service.fabric.url"),
                     folder("service.forge.url"),
                     address("service.forge-promotions.url"),
+                    folder("service.neoforge.url"),
                     folder("service.modrinth.url"),
                     address("service.releases.url"),
                     Duration.ofSeconds(number("download.stall-timeout-seconds", 1, 3600)),

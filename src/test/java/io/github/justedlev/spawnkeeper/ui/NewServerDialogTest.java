@@ -7,6 +7,9 @@ import io.github.justedlev.spawnkeeper.download.FakeService;
 import io.github.justedlev.spawnkeeper.download.VersionCatalog;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.justedlev.spawnkeeper.model.Theme;
+import io.github.justedlev.spawnkeeper.mods.local.GameSetup;
+import io.github.justedlev.spawnkeeper.mods.local.Loader;
+import io.github.justedlev.spawnkeeper.mods.local.ServerSetup;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.Node;
@@ -37,7 +40,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Creates servers in the dialog, with a local web server and an imitation of the Forge installer. */
+/** Creates servers in the dialog, with a local web server and an imitation of the installer of Forge and NeoForge. */
 @ExtendWith(JavaFxExtension.class)
 @Timeout(180)
 class NewServerDialogTest {
@@ -51,11 +54,14 @@ class NewServerDialogTest {
     @BeforeEach
     void setUp() throws Exception {
         service = new FakeService();
-        service.serve("/manifest", "{'versions':[{'id':'1.20.1','type':'release','url':'B/minecraft'}]}");
+        service.serve("/manifest", "{'versions':[{'id':'1.20.1','type':'release','url':'B/minecraft'},"
+                + "{'id':'1.21.1','type':'release','url':'B/minecraft'}]}");
         service.serve("/minecraft", "{'javaVersion':{'majorVersion':17}}");
         service.serve("/promotions", "{'promos':{'1.20.1-recommended':'47.4.0'}}");
         service.serve("/net/minecraftforge/forge/maven-metadata.xml",
                 "<metadata><version>1.20.1-47.4.0</version></metadata>".getBytes(StandardCharsets.UTF_8));
+        service.serve("/net/neoforged/neoforge/maven-metadata.xml", ("<metadata><version>21.1.268</version>"
+                + "<version>26.4.1.5-beta</version></metadata>").getBytes(StandardCharsets.UTF_8));
     }
 
     @AfterEach
@@ -71,12 +77,22 @@ class NewServerDialogTest {
 
     /** Opens the dialog, chooses Forge, and starts the installation. */
     private void createForge(Texts texts, Behavior behavior) throws Exception {
-        byte[] jar = FakeInstaller.jar(behavior);
-        String installer = "/net/minecraftforge/forge/1.20.1-47.4.0/forge-1.20.1-47.4.0-installer.jar";
+        serveInstaller("/net/minecraftforge/forge/1.20.1-47.4.0/forge-1.20.1-47.4.0-installer.jar",
+                FakeInstaller.jar(behavior, FakeInstaller.FORGE));
+        create(texts, "forge");
+    }
+
+    /** Opens the dialog, chooses NeoForge, and starts the installation. */
+    private void createNeoForge(Texts texts, Behavior behavior) throws Exception {
+        serveInstaller("/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-installer.jar",
+                FakeInstaller.jar(behavior, FakeInstaller.NEOFORGE));
+        create(texts, "neoforge");
+    }
+
+    private void serveInstaller(String installer, byte[] jar) throws Exception {
         service.serve(installer, jar);
         service.serve(installer + ".sha256", HexFormat.of()
                 .formatHex(MessageDigest.getInstance("SHA-256").digest(jar)).getBytes(StandardCharsets.UTF_8));
-        create(texts, "forge");
     }
 
     /** Opens the dialog, chooses the type, and starts the download. */
@@ -84,10 +100,10 @@ class NewServerDialogTest {
         Configuration defaults = Configuration.defaults();
         Configuration configuration = new Configuration(service.uri().resolve("manifest"), service.uri(),
                 service.uri(), service.uri(), service.uri(), service.uri().resolve("promotions"), service.uri(),
-                service.uri(), Duration.ofSeconds(30), defaults.releaseCheckTimeout(), defaults.saveTimeout(),
-                defaults.backupRetryDelay(), defaults.automaticRestarts(), defaults.stableUptime(),
-                defaults.consoleLines(), defaults.usageInterval(), defaults.folderTimeout(), defaults.logFileSize(),
-                defaults.logFiles());
+                service.uri(), service.uri(), Duration.ofSeconds(30), defaults.releaseCheckTimeout(),
+                defaults.saveTimeout(), defaults.backupRetryDelay(), defaults.automaticRestarts(),
+                defaults.stableUptime(), defaults.consoleLines(), defaults.usageInterval(), defaults.folderTimeout(),
+                defaults.logFileSize(), defaults.logFiles());
         TestWindow.onInterface(() -> {
             Themes themes = new Themes(Theme.DARK, new SimpleObjectProperty<>(ColorScheme.DARK), theme -> { });
             dialog = new NewServerDialog(new UiContext(configuration, null, servers,
@@ -145,6 +161,27 @@ class NewServerDialogTest {
         ServerProfile profile = dialog.getResult();
         assertEquals(servers.resolve("Survival"), profile.directoryPath());
         assertTrue(profile.jarName().startsWith("run."), profile.jarName());
+    }
+
+    @Test
+    void createsNeoForgeServer() throws Exception {
+        createNeoForge(new Texts("en"), Behavior.SUCCEED);
+        TestWindow.awaitTrue("The dialog is still open", () -> !dialog.isShowing());
+        ServerProfile profile = dialog.getResult();
+        assertEquals(servers.resolve("Survival"), profile.directoryPath());
+        assertEquals(new GameSetup(Loader.NEOFORGE, "1.21.1"), ServerSetup.detectCertain(profile));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void showsFailedNeoForgeInstallation(String language) throws Exception {
+        Texts texts = new Texts(language);
+        createNeoForge(texts, Behavior.FAIL);
+        String message = texts.get("error.install.failed",
+                "Установка\njava.io.IOException: Read timed out\nThere was an error during installation");
+        TestWindow.awaitTrue("The error is not shown", () -> hasLabel(message::equals));
+        assertNull(dialog.getResult());
+        assertEquals(List.of(), folders());
     }
 
     @Test

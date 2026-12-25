@@ -35,10 +35,10 @@ All packages are inside `io.github.justedlev.spawnkeeper`:
 | Package | Responsibility |
 |---|---|
 | The package itself | The start of the application, `Configuration`, and `UserException` |
-| `model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments |
+| `model` | `ServerProfile`: the saved settings of a server and their validation. `Arguments` splits custom arguments, and `NeoForgeVersion` derives the Minecraft version of NeoForge |
 | `server` | Server processes, log parsing, the list of servers, and backups of running servers |
 | `files` | Reading and writing files: application data, `server.properties`, `eula.txt`, scripts, backups, and deleting a server |
-| `download` | Version lists, server downloads, and running the installer of Forge |
+| `download` | Version lists, server downloads, and running the installers of Forge and NeoForge |
 | `mods.catalog` | Finding mods on Modrinth, installing them on a server, and copying them to a client |
 | `mods.local` | Reading mod files of clients and servers, and copying mods to a server |
 | `ui` | JavaFX controllers and dialogs |
@@ -159,10 +159,14 @@ Charts are only updated while the dashboard is visible.
   from `VersionCatalog`.
 - `ForgeCatalog` uses the Maven repository of Forge and its list of recommended builds. It offers Minecraft 1.17 and
   later, because older installers create no run scripts. The needed Java version also comes from `VersionCatalog`.
+- `NeoForgeCatalog` uses the Maven repository of NeoForge. `NeoForgeVersion` derives the Minecraft version from the
+  number of a build, so builds for snapshots are left out. Minecraft 1.20.1 is not offered: NeoForge for it is another
+  artifact, `net.neoforged:forge`, with other version numbers, and it runs the same mods as Forge. The needed Java
+  version also comes from `VersionCatalog`.
 
 **Installers.** `MavenInstallers` reads the versions of an artifact from `maven-metadata.xml`, checks the SHA-256
-checksum of an installer, and runs it with the Java of the application. It is not specific to Forge, so that NeoForge can
-use it with another repository and artifact.
+checksum of an installer, and runs it with the Java of the application. `ForgeCatalog` and `NeoForgeCatalog`
+use it with different repositories and artifacts.
 
 - The installer does not report its progress, so `ServerSource.Progress.installing` only tells that it runs.
 - Its temporary files are in the server's folder, because the installer does not delete them.
@@ -333,6 +337,7 @@ required dependencies to the user's selection, and `ModCopy` copies the files. E
   server's file is a `.jar` next to it. Without such a script, it uses the folders in `libraries`, but only if they
   contain a single version. The Minecraft version of NeoForge follows from its
   [version number](https://docs.neoforged.net/docs/gettingstarted/versioning), except for snapshots.
+  `NeoForgeVersion` contains this rule.
 - `ModCopy` runs inside `Server.whileStopped`, which reserves the server as during a restore. Use it for any other change
   to the files of a stopped server.
 - `ModCopy` gives the files their final names only after all of them are copied, and removes them again if something

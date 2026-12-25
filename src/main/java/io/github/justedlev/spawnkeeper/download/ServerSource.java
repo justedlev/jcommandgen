@@ -19,7 +19,7 @@ public interface ServerSource {
     }
 
     /**
-     * @param jar         the file that starts the server: its {@code .jar} file, or the run script of Forge
+     * @param jar         the file that starts the server: its {@code .jar} file, or the run script of Forge or NeoForge
      * @param javaVersion major Java version the server needs, or 0 if unknown
      */
     record Download(Path jar, int javaVersion) {

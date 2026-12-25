@@ -3,6 +3,7 @@ package io.github.justedlev.spawnkeeper.ui;
 import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.download.FabricCatalog;
 import io.github.justedlev.spawnkeeper.download.ForgeCatalog;
+import io.github.justedlev.spawnkeeper.download.NeoForgeCatalog;
 import io.github.justedlev.spawnkeeper.download.PaperCatalog;
 import io.github.justedlev.spawnkeeper.download.PurpurCatalog;
 import io.github.justedlev.spawnkeeper.download.ServerSource;
@@ -42,7 +43,7 @@ import java.util.stream.Stream;
 final class NewServerDialog extends Dialog<ServerProfile> {
 
     /** The names are part of the text keys. */
-    private enum Type { VANILLA, PAPER, PURPUR, FABRIC, FORGE }
+    private enum Type { VANILLA, PAPER, PURPUR, FABRIC, FORGE, NEOFORGE }
 
     private final UiContext context;
     private final Texts texts;
@@ -140,6 +141,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
             case PURPUR -> new PurpurCatalog(context.configuration(), context.catalog());
             case FABRIC -> new FabricCatalog(context.configuration(), context.catalog());
             case FORGE -> new ForgeCatalog(context.configuration(), context.catalog());
+            case NEOFORGE -> new NeoForgeCatalog(context.configuration(), context.catalog());
         };
     }
 

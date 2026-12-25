@@ -10,30 +10,33 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
-/** Imitates the installer of Forge. It is packed into a jar and run as a separate process. */
+/** Imitates the installer of Forge or NeoForge. It is packed into a jar and run as a separate process. */
 public class FakeInstaller {
 
     /** What the installer does. The name is part of its manifest. */
     public enum Behavior { SUCCEED, FAIL, FORGET_FILES, WAIT }
 
-    /** The folder with the argument files, relative to the server's folder. */
-    static final String VERSION = "libraries/net/minecraftforge/forge/1.20.1-47.4.0";
+    /** The folder with the argument files of Forge, relative to the server's folder. */
+    public static final String FORGE = "libraries/net/minecraftforge/forge/1.20.1-47.4.0";
+    /** The same for NeoForge. */
+    public static final String NEOFORGE = "libraries/net/neoforged/neoforge/21.1.268";
 
     public static void main(String[] args) throws Exception {
         if (!args[0].equals("--installServer")) {
             System.exit(2);
         }
+        String version = FakeInstaller.class.getPackage().getImplementationVersion();
         Files.writeString(Path.of("installer.jar.log"), "log");
         Files.writeString(Path.of("README.txt"), "help");
         Files.createTempFile("installer", ".tmp");
-        Files.createDirectories(Path.of(VERSION));
-        Files.writeString(Path.of(VERSION, "unix_args.txt"), "");
+        Files.createDirectories(Path.of(version));
+        Files.writeString(Path.of(version, "unix_args.txt"), "");
         System.out.println("Установка");
         switch (FakeInstaller.class.getPackage().getImplementationTitle()) {
             case "SUCCEED" -> {
-                Files.writeString(Path.of(VERSION, "win_args.txt"), "");
-                Files.writeString(Path.of("run.sh"), "java @user_jvm_args.txt @" + VERSION + "/unix_args.txt \"$@\"\n");
-                Files.writeString(Path.of("run.bat"), "java @user_jvm_args.txt @" + VERSION + "/win_args.txt %*\r\n");
+                Files.writeString(Path.of(version, "win_args.txt"), "");
+                Files.writeString(Path.of("run.sh"), "java @user_jvm_args.txt @" + version + "/unix_args.txt \"$@\"\n");
+                Files.writeString(Path.of("run.bat"), "java @user_jvm_args.txt @" + version + "/win_args.txt %*\r\n");
             }
             case "FAIL" -> {
                 new IOException("Read timed out").printStackTrace();
@@ -48,11 +51,13 @@ public class FakeInstaller {
         }
     }
 
-    public static byte[] jar(Behavior behavior) throws IOException {
+    /** @param version the folder that the installer creates for the argument files */
+    public static byte[] jar(Behavior behavior, String version) throws IOException {
         Manifest manifest = new Manifest();
         manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
         manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, FakeInstaller.class.getName());
         manifest.getMainAttributes().put(Attributes.Name.IMPLEMENTATION_TITLE, behavior.name());
+        manifest.getMainAttributes().put(Attributes.Name.IMPLEMENTATION_VERSION, version);
         ByteArrayOutputStream content = new ByteArrayOutputStream();
         try (JarOutputStream output = new JarOutputStream(content, manifest)) {
             for (Class<?> part : List.of(FakeInstaller.class, Behavior.class)) {
