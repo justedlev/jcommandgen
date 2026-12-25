@@ -108,7 +108,7 @@ Most controls come from [MaterialFX](https://github.com/palexdev/MaterialFX), wi
 To run one class, use `./mvnw test -Dtest=ServerProcessTest`.
 
 The tests need no internet connection and no Minecraft server. `FakeServer` imitates a server console and runs as a real
-process, and the tests of the server sources use a local web server. The interface has no automated tests, so check changes to it
+process, and `VersionCatalogTest` uses a local web server. The interface has no automated tests, so check changes to it
 by hand in both languages.
 
 ## Change texts
