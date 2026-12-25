@@ -10,6 +10,7 @@ import io.github.justedlev.spawnkeeper.download.QuiltCatalog;
 import io.github.justedlev.spawnkeeper.download.ServerSource;
 import io.github.justedlev.spawnkeeper.download.ServerSource.Download;
 import io.github.justedlev.spawnkeeper.download.ServerSource.Version;
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.materialfx.controls.MFXProgressBar;
@@ -42,6 +43,8 @@ import java.util.stream.Stream;
 
 /** Downloads a server into a new directory, and installs it there if it needs that. */
 final class NewServerDialog extends Dialog<ServerProfile> {
+
+    private static final AppLog LOG = AppLog.of(NewServerDialog.class);
 
     /** The names are part of the text keys. */
     private enum Type { VANILLA, PAPER, FOLIA, PURPUR, FABRIC, QUILT, FORGE, NEOFORGE }
@@ -193,8 +196,13 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         setBusy(true, texts.get("create.downloading"));
         progress.setProgress(0);
         ServerSource source = source();
+        Type selectedType = type.getValue();
         work = context.background().run(
-                () -> source.download(selected, directory, new DownloadProgress()),
+                () -> {
+                    Download download = source.download(selected, directory, new DownloadProgress());
+                    LOG.info("Created the files of a new " + selectedType + " server, Minecraft " + selected.id());
+                    return download;
+                },
                 download -> finish(serverName, download),
                 this::fail);
     }

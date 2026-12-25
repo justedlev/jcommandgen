@@ -27,6 +27,7 @@ public record ServerProfile(String id, String name, String directory, String jar
                             boolean serverWindow, boolean skipOutdatedWarning, boolean autoRestart) {
 
     public static final int LOWEST_RAM_MB = 512;
+    private static final int LOGGED_ID_LENGTH = 8;
     /** Java options that set the same memory limits as {@link #minRamMb} and {@link #maxRamMb}. */
     private static final List<String> MEMORY_OPTIONS =
             List.of("-Xms", "-Xmx", "-ms", "-mx", "-XX:InitialHeapSize=", "-XX:MaxHeapSize=");
@@ -63,6 +64,12 @@ public record ServerProfile(String id, String name, String directory, String jar
     public ServerProfile withPaths(String newDirectory, String newJavaPath) {
         return new ServerProfile(id, name, newDirectory, jarName, minRamMb, maxRamMb, newJavaPath,
                 javaArguments, serverArguments, serverWindow, skipOutdatedWarning, autoRestart);
+    }
+
+    /** Identifies the server in the log file, which can become public. The name and the folder can be private. */
+    public String logName() {
+        String text = String.valueOf(id);
+        return "Server " + text.substring(0, Math.min(LOGGED_ID_LENGTH, text.length()));
     }
 
     public Path directoryPath() {

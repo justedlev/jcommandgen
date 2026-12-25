@@ -103,7 +103,7 @@ class NewServerDialogTest {
                 service.uri(), service.uri(), service.uri(), Duration.ofSeconds(30), defaults.releaseCheckTimeout(),
                 defaults.saveTimeout(), defaults.backupRetryDelay(), defaults.automaticRestarts(),
                 defaults.stableUptime(), defaults.consoleLines(), defaults.usageInterval(), defaults.folderTimeout(),
-                defaults.logFileSize(), defaults.logFiles());
+                defaults.logFileSize(), defaults.logFiles(), defaults.logLevel());
         TestWindow.onInterface(() -> {
             Themes themes = new Themes(Theme.DARK, new SimpleObjectProperty<>(ColorScheme.DARK), theme -> { });
             dialog = new NewServerDialog(new UiContext(configuration, null, servers,
