@@ -60,6 +60,11 @@ are copied, the backup is discarded.
 broken links and loops. A restore moves links without following them, because their targets are outside the server's
 folder and may be used by something else. The restored world is therefore a normal folder.
 
+**Deleting backups.** `Backups.delete` accepts only what `Backups.list` shows: `.zip` files and `before-restore-...`
+folders directly in the server's `backups` folder. It never follows links, including Windows junctions, which Java
+reports as directories. It refuses a folder that contains the current world. `WorldBackup.delete` reserves the server
+meanwhile. Listing measures whole folders, so it also runs through `Background`.
+
 **Reserved worlds.** During a backup or restore, `ServerProcess` is reserved. The server cannot be started or removed
 from the list, and restarts wait until the work ends. Closing the window also waits, because an interrupted restore could
 leave the server without its world.
