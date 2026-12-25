@@ -40,17 +40,20 @@ feat: the corrected line
 END_COMMIT_OVERRIDE
 ```
 
-### Beta versions
+### Choose the version yourself
 
-Versions below 1.0.0 are betas, and GitHub shows them as **Pre-release**. Until 1.0.0, `feat!: ...` changes only the
-second number, for example 0.9.0 → 0.10.0.
-
-To publish 1.0.0, merge a pull request whose commit message ends with this line, and remove the beta note from
-`README.md`:
+To publish another version than the one in the table, add this to the description of a pull request before you merge it
+into `develop`:
 
 ```text
-Release-As: 1.0.0
+BEGIN_COMMIT_OVERRIDE
+chore: release 2.0.0
+
+Release-As: 2.0.0
+END_COMMIT_OVERRIDE
 ```
+
+Versions below 1.0.0 were betas, and GitHub shows them as **Pre-release**.
 
 Do not add a suffix such as `-beta` to a version, because the Windows installer accepts only numbers.
 
