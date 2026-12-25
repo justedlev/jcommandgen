@@ -5,6 +5,7 @@ import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.Eula;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.mods.local.ServerSoftware;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -32,6 +33,7 @@ public final class ServerProcess {
     private boolean restartRequested;
     private boolean reserved;
     private boolean saved;
+    private boolean savesOnRequest = true;
     private boolean unsupportedJava;
     /** Without a stable time in between. */
     private int restartsInRow;
@@ -161,6 +163,14 @@ public final class ServerProcess {
         }
     }
 
+    /**
+     * Whether {@link #save} can work with the server that was last started. Its file may have changed since, but that
+     * does not change the running server.
+     */
+    synchronized boolean savesOnRequest() {
+        return savesOnRequest;
+    }
+
     /** Asks the server to write the world to disk and waits until it confirms. */
     public synchronized boolean save(Duration timeout) throws InterruptedException {
         saved = false;
@@ -205,6 +215,7 @@ public final class ServerProcess {
             throw new UserException("error.eula");
         }
         List<String> command = LaunchCommand.of(newProfile);
+        boolean canSave = ServerSoftware.detect(newProfile).savesOnRequest();
         Process started = new ProcessBuilder(command)
                 .directory(newProfile.directoryPath().toFile())
                 .redirectErrorStream(true)
@@ -212,6 +223,7 @@ public final class ServerProcess {
         profile = newProfile;
         process = started;
         address = newAddress;
+        savesOnRequest = canSave;
         startedAt = Instant.now();
         restartRequested = false;
         unsupportedJava = false;

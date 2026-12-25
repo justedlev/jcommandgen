@@ -60,33 +60,55 @@
 .label.crashed { -fx-text-fill: -sk-danger; }
 .label.warning { -fx-text-fill: -sk-warning; }
 
-/* MaterialFX ships a light theme only, so its colors are replaced here. */
-.mfx-button, .mfx-button:armed, .mfx-button:focused, .dialog-pane .button {
-    -fx-background-color: -sk-button;
-    -fx-background-insets: 0;
-    -fx-background-radius: 10;
-    -fx-border-color: -sk-button-outline;
-    -fx-border-radius: 10;
+/*
+ * Buttons
+ *
+ * From Uiverse.io by Voxybuns - https://uiverse.io/Voxybuns/lucky-fireant-71
+ * MIT License, Copyright (c) Voxybuns
+ *
+ * Adapted to JavaFX. The button is the base and .button-face is the original .button_top, see ButtonFace. The highest
+ * position of the face, 0.33em, is part of the button, so its container cannot cut it off. The text and the padding
+ * are smaller than in the original, with the same proportions. 0.154em are the 2 pixels of the outline.
+ */
+.mfx-button, .mfx-button:hover, .mfx-button:armed, .mfx-button:focused, .button-bar .button,
+.console-options .toggle-button {
+    -fx-skin: "io.github.justedlev.spawnkeeper.ui.RaisedButtonSkin";
+    -fx-background-color: -sk-button-base;
+    -fx-background-insets: 0.354em 0 0 0;
+    -fx-background-radius: 0.75em;
+    -fx-cursor: hand;
     -fx-font-family: "Open Sans";
+    -fx-font-weight: bold;
     -fx-graphic-text-gap: 8;
-    -fx-padding: 8 15 8 15;
+    -fx-padding: 1em 1.15em 0.65em 1.15em;
     -fx-text-fill: -sk-button-text;
 }
-.mfx-button .mfx-font-icon { -mfx-color: -sk-button-text; }
-.mfx-button:hover, .dialog-pane .button:hover { -fx-background-color: -sk-button-hover; }
-.mfx-button:focused, .dialog-pane .button:focused { -fx-border-color: -sk-grass; }
-.mfx-button.primary, .mfx-button.primary:armed, .mfx-button.primary:focused, .dialog-pane .button.primary {
-    -fx-background-color: -sk-primary;
-    -fx-font-weight: bold;
-    -fx-text-fill: -sk-primary-text;
+.console-options .toggle-button { -fx-skin: "io.github.justedlev.spawnkeeper.ui.RaisedToggleButtonSkin"; }
+.button-face {
+    -face-color: -sk-button;
+    -fx-background-color: -sk-button-outline, -face-color;
+    -fx-background-insets: 0.354em 0 0 0, 0.508em 0.154em 0.185em 0.154em;
+    -fx-background-radius: 0.75em, 0.6em;
+    -fx-translate-y: -0.2em;
+    transition: -fx-translate-y 0.1s ease;
 }
-.mfx-button.primary .mfx-font-icon { -mfx-color: -sk-primary-text; }
-.mfx-button.primary:hover, .dialog-pane .button.primary:hover { -fx-background-color: -sk-primary-hover; }
-.mfx-button.primary:focused { -fx-border-color: -sk-text; }
-.mfx-button.danger { -fx-text-fill: -sk-danger; }
-.mfx-button.danger .mfx-font-icon { -mfx-color: -sk-danger; }
-.mfx-button:disabled, .dialog-pane .button:disabled, .mfx-toggle-button:disabled .label { -fx-opacity: -sk-disabled; }
+*:hover > .button-face { -fx-translate-y: -0.33em; }
+*:armed > .button-face { -fx-translate-y: 0; }
+*:disabled > .button-face { -fx-translate-y: -0.2em; }
+/* A second line inside the outline, which is visible on every face and in every theme. */
+*:focused > .button-face {
+    -fx-background-color: -sk-button-outline, -face-color, -sk-button-outline, -face-color;
+    -fx-background-insets: 0.354em 0 0 0, 0.508em 0.154em 0.185em 0.154em, 0.662em 0.308em 0.339em 0.308em, 0.816em 0.462em 0.493em 0.462em;
+    -fx-background-radius: 0.75em, 0.6em, 0.45em, 0.3em;
+}
+.button.primary > .button-face { -face-color: -sk-primary; }
+.button.danger > .button-face { -face-color: -sk-danger-button; }
+/* A button that stays on its base while it is selected */
+.console-options .toggle-button:selected > .button-face { -face-color: -sk-primary; -fx-translate-y: 0; }
+.mfx-button .mfx-font-icon, .console-options .toggle-button .mfx-font-icon { -mfx-color: -sk-button-text; }
+.mfx-button:disabled, .button-bar .button:disabled, .mfx-toggle-button:disabled .label { -fx-opacity: -sk-disabled; }
 
+/* MaterialFX ships a light theme only, so its colors are replaced here. */
 .mfx-text-field, .combo-box {
     -mfx-main: -sk-grass;
     -fx-background-color: -sk-field;
@@ -197,13 +219,7 @@
 
 .console { -fx-background-color: -sk-console; -fx-background-radius: 14; }
 .console-options { -fx-border-color: transparent -sk-line transparent transparent; -fx-padding: 8 3 8 3; }
-.console-options .mfx-button { -fx-background-color: transparent; -fx-background-radius: 7; -fx-border-radius: 7; -fx-padding: 5 5 5 5; }
-.console-options .mfx-button:hover { -fx-background-color: -sk-hover; }
-.console-options .toggle-button { -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 7; -fx-border-color: transparent; -fx-border-radius: 7; -fx-padding: 5 5 5 5; }
-.console-options .toggle-button:selected { -fx-background-color: -sk-raised; }
-.console-options .toggle-button:selected .mfx-font-icon { -mfx-color: -sk-grass; }
-.console-options .toggle-button:hover { -fx-background-color: -sk-hover; }
-.console-options .toggle-button:focused { -fx-border-color: -sk-grass; }
+.console-options .mfx-button, .console-options .toggle-button { -fx-padding: 0.9em 0.538em 0.538em 0.538em; -fx-pref-width: 2.3em; }
 .console-find { -fx-border-color: transparent transparent -sk-line transparent; -fx-padding: 6 8 6 8; }
 .console-find .label { -fx-padding: 0 8 0 8; }
 .console-match { -fx-fill: -sk-match; -fx-stroke: null; }

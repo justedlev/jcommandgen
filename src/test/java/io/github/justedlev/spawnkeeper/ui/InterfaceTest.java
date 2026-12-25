@@ -90,6 +90,11 @@ class InterfaceTest {
 
     /** Writes the saved files directly, so a new setting only matters here if a test uses it. */
     private TestWindow open(String language, String... names) throws Exception {
+        prepare(language, names);
+        return TestWindow.open(home);
+    }
+
+    private void prepare(String language, String... names) throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         ArrayNode profiles = mapper.createArrayNode();
         for (String name : names) {
@@ -103,7 +108,6 @@ class InterfaceTest {
         // The tests must not use the internet, for example to look for new releases.
         mapper.writeValue(data.resolve("settings.json").toFile(), Map.of("language", language, "checkReleases", false));
         mapper.writeValue(data.resolve("servers.json").toFile(), profiles);
-        return TestWindow.open(home);
     }
 
     private ServerProfile savedServer() throws Exception {
@@ -1647,6 +1651,53 @@ class InterfaceTest {
             choose(window, "mode", Mode.OFF);
             window.awaitText("next", "");
             assertEquals(new BackupSchedule(0, 20), savedSchedule());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void explainsBackupsOfFolia(String language) throws Exception {
+        Texts texts = new Texts(language);
+        prepare(language, "First", "Second");
+        Path directory = servers.resolve("First");
+        FakeServer.createFoliaJar(directory);
+        Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "world");
+        AppStorage.inHome(home).saveBackupSchedules(Map.of(savedServer().id(), new BackupSchedule(6, 10)));
+        try (TestWindow window = TestWindow.open(home)) {
+            window.selectTab("backupsTab");
+            window.awaitText("problem", texts.get("backups.auto.folia"));
+            window.awaitText("next", "");
+            window.click("dashboardButton");
+            window.awaitText("nextBackup", texts.get("overview.backup.next.folia"));
+
+            window.click("startButton");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            window.selectTab("backupsTab");
+            window.click("createButton");
+            TestWindow.awaitTrue("The dialog does not explain the problem", () -> Window.getWindows().stream()
+                    .map(shown -> shown.getScene().getRoot()).filter(DialogPane.class::isInstance)
+                    .anyMatch(dialog -> texts.get("error.backup.folia").equals(((DialogPane) dialog).getContentText())));
+            TestWindow.onInterface(() -> {
+                List.copyOf(Window.getWindows()).stream()
+                        .filter(shown -> shown.getScene().getRoot() instanceof DialogPane).forEach(Window::hide);
+                return null;
+            });
+            window.awaitText("problem", texts.get("backups.auto.folia"));
+            window.click("stopButton");
+            assertStopped(window, texts);
+            window.selectTab("backupsTab");
+            window.click("createButton");
+            window.await("backups", ListView.class, list -> list.getItems().size() == 1);
+
+            // A saved schedule can be turned off, but not on again.
+            choose(window, "mode", Mode.OFF);
+            assertEquals(new BackupSchedule(0, 10), savedSchedule());
+            assertTrue(window.isDisabled("mode"));
+
+            window.selectServer("Second");
+            window.awaitHidden("problem");
+            window.await("mode", ComboBox.class, box -> !box.isDisabled());
+            choose(window, "mode", Mode.INTERVAL);
         }
     }
 

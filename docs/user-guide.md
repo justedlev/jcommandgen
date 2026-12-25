@@ -71,7 +71,8 @@ Quilt, Forge, and NeoForge servers need an installation, which can take several 
 
 - Folia runs parts of the world at the same time, so it only loads plugins whose authors marked them as compatible.
 - Folia does not have the command that saves the world on request. Therefore, Spawnkeeper cannot back up a Folia server
-  while it is running, and automatic backups fail. Stop the server, then [make a backup](#backups).
+  while it is running, and [automatic backups](#automatic-backups) do not work. Stop the server, then
+  [make a backup](#backups).
 
 If there is no connection or the download stops, click **Try again**.
 
@@ -326,7 +327,8 @@ cannot be brought back. Close the programs that use the rest and try again.
 ![The Backups tab with one backup](images/backups.png)
 
 **Back up now** saves the world as a `.zip` file in the server's `backups` folder. It also works while the server is
-running, except for [Folia](#folia), but if the server stops or crashes meanwhile, no backup is made. A backup contains
+running, but if the server stops or crashes meanwhile, no backup is made. If a [Folia](#folia) server is running, a
+message asks you to stop it first. A backup contains
 the Overworld, the Nether, and the End, but not plugins, mods, or settings.
 
 To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
@@ -380,6 +382,9 @@ backup is planned.
   automatic backups off, the existing ones stay.
 - **To keep an automatic backup for good,** rename its file, for example to `before the update.zip`. Automatic backups
   are the files named `auto-`, the date, and the time, so do not give such a name to your own files.
+- **Folia is not supported,** because a running [Folia](#folia) server cannot save its world on request. The
+  **Backups** tab says so. A schedule that was already set does nothing and causes no errors. You can turn it off,
+  or keep it for another type of server in the same folder.
 - **If a backup fails,** the list of servers shows "backup problem", and the **Backups** tab shows the reason until a
   backup succeeds. Spawnkeeper tries again after an hour, unless you [change this time](#technical-settings).
 
@@ -618,9 +623,8 @@ servers that it runs itself, not about other programs.
 firewall must allow it. Spawnkeeper does not set this up. See [Play over the internet](#play-over-the-internet).
 
 **"The server did not confirm that the world was saved."** The server took longer than 60 seconds to save. Try again
-later, stop the server and back it up then, or [allow more time](#technical-settings). [Folia](#folia) never confirms
-it, and servers older than Minecraft 1.5.2, and CraftBukkit for 1.6 and earlier, do not confirm it reliably. Always
-stop them before a backup.
+later, stop the server and back it up then, or [allow more time](#technical-settings). Servers older than Minecraft
+1.5.2, and CraftBukkit for 1.6 and earlier, do not confirm it reliably. Always stop them before a backup.
 
 **Spawnkeeper could not read its saved data.** One of the files in the `.spawnkeeper` folder, or in `data` for the
 portable version, is damaged. Move `servers.json`, `backups.json`, and `settings.json` out of that folder, start Spawnkeeper, and add

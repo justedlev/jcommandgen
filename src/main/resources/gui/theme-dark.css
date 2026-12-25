@@ -38,13 +38,13 @@
     -sk-match: #54430f;
 
     /* Buttons */
-    -sk-button: #2c3328;
-    -sk-button-hover: #384132;
-    -sk-button-text: #eef2ea;
-    -sk-button-outline: transparent;
+    -sk-button: #e8e8e8;
+    -sk-button-text: #000000;
+    -sk-button-outline: #000000;
+    /* Not black as in the original, because black cannot be seen on the dark areas. The outline is still black. */
+    -sk-button-base: #a3ad9b;
     -sk-primary: #86c84f;
-    -sk-primary-hover: #9bdc64;
-    -sk-primary-text: #11140f;
+    -sk-danger-button: #f0897b;
 
     /* Charts */
     -sk-first-line: #86c84f;

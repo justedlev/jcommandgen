@@ -30,8 +30,9 @@ public class DetailsController {
      *
      * @param java       the version, or an empty string if it is not known
      * @param lastBackup when the newest backup was made, or null if there is none
+     * @param automatic  whether automatic backups work with the type of the server
      */
-    private record Facts(ServerSoftware software, String java, Instant lastBackup) {
+    private record Facts(ServerSoftware software, String java, Instant lastBackup, boolean automatic) {
     }
 
     private final Texts texts;
@@ -66,7 +67,8 @@ public class DetailsController {
         return new Facts(ServerSoftware.detect(server.profile()), JavaVersion.of(server.profile()).orElse(""),
                 // The tab with the backups shows the error.
                 Try.of(() -> Backups.last(server.profile().directoryPath()))
-                        .recover(IOException.class, e -> Optional.empty()).get().orElse(null));
+                        .recover(IOException.class, e -> Optional.empty()).get().orElse(null),
+                server.allowsBackupWhileRunning());
     }
 
     /**
@@ -137,6 +139,9 @@ public class DetailsController {
         }
         if (!automatic.schedule().enabled()) {
             return texts.get("overview.backup.next.off");
+        }
+        if (!facts.get().map(Facts::automatic).orElse(true)) {
+            return texts.get("overview.backup.next.folia");
         }
         return automatic.next(clock).map(planned -> {
             if (planned.isAfter(clock.instant())) {

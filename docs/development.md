@@ -173,8 +173,7 @@ tell them, and servers write each answer to the console and to `logs/latest.log`
 - `VersionCatalog` uses Mojang's version manifest and checks the SHA-1 checksum.
 - `PaperCatalog` uses the [PaperMC downloads service](https://docs.papermc.io/misc/downloads-service/) for Paper and
   Folia, which are two projects there, and checks the SHA-256 checksum. The service rejects requests whose `User-Agent`
-  does not name the application and a contact address. Folia has no `save-all`, so `WorldBackup` cannot back up a
-  running Folia server.
+  does not name the application and a contact address.
 - `PurpurCatalog` uses the [Purpur downloads API](https://api.purpurmc.org/v2/purpur) and checks the MD5 checksum, the
   only one it provides. The version list only tells which version is current, so newer versions count as experimental.
   The experimental marks of the builds are not used, because they would take a request for each version. Therefore, a few
@@ -221,6 +220,12 @@ seconds. It does not limit the total time, because slow connections are valid. I
 **Backups of a running server.** `WorldBackup` turns automatic saving off, asks the server to save, and waits for its
 confirmation before it copies files. It turns saving on again even if the backup fails. If the server stops while files
 are copied, the backup is discarded.
+
+Folia has `save-off` and `save-on`, but leaves out `save-all` in all versions, and only writes everything when it stops.
+Therefore, `WorldBackup` refuses to back up a running Folia server before it sends any command, `BackupScheduler` skips
+it, and the interface says why. Do not wait for a fixed time instead, because the copied world could be half-written.
+`ServerSoftware.savesOnRequest` recognizes Folia by the content of its file. `ServerProcess` remembers this at the start,
+because the file can be replaced while the server runs. A server of an unknown type is treated like all others.
 
 **Links in worlds.** `Backups` follows links when it creates a backup, so nothing is missing from the archive, and refuses
 broken links and loops. A restore moves links without following them, because their targets are outside the server's
@@ -336,6 +341,25 @@ the choice or the colors of the system change. Dialogs get it from `Dialogs.styl
 - To add a theme, add its file, a value in `Theme` with a text `theme.<NAME>`, and its case in `Themes`. The name is
   saved in `settings.json`. A version that does not know it uses the dark theme.
 - Popups, such as menus, get the stylesheets from the content of their window, not from its scene.
+
+## Buttons
+
+The buttons are [a design by Voxybuns](https://uiverse.io/Voxybuns/lucky-fireant-71), adapted to JavaFX. Keep the credit
+in `style.css`. A button has two parts:
+
+- **The base** is the control itself, with `-sk-button-base` as its color. It never moves, so nothing around it moves.
+- **The face** is a `ButtonFace` with the style class `button-face`. `style.css` moves it with `-fx-translate-y`, and the
+  text and the icon follow it. The space for its highest position is part of the button, so a container cannot cut it
+  off.
+
+`RaisedButtonSkin` adds the face. `style.css` sets this skin with `-fx-skin` for every `MFXButton` and for the standard
+buttons of dialogs, so new buttons need no extra code. It replaces the skin of MaterialFX and therefore also its ripple
+effect. `RaisedToggleButtonSkin` does the same for the toggle buttons of the console, which stay down while they are
+selected.
+
+Add the style class `primary` or `danger` to change the color of the face. The base is black in the light theme, as in
+the original, but light in the dark theme, where black cannot be seen. `ButtonFaceTest` checks the positions and that
+the layout stays in place.
 
 ## MaterialFX
 

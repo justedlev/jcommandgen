@@ -19,12 +19,14 @@ class ServerSoftwareTest {
     Path directory;
 
     @ParameterizedTest
-    @CsvSource({"paper, Paper", "folia, Folia", "purpur, Purpur", "another, ''"})
-    void tellsServersBasedOnPaperApart(String file, String type) throws Exception {
-        assertEquals(new ServerSoftware(type, "1.21.8"), detect(Map.of(
+    @CsvSource({"paper, Paper, true", "folia, Folia, false", "purpur, Purpur, true", "another, '', true"})
+    void tellsServersBasedOnPaperApart(String file, String type, boolean savesOnRequest) throws Exception {
+        ServerSoftware software = detect(Map.of(
                 "META-INF/MANIFEST.MF", manifest("io.papermc.paperclip.Main"),
                 "META-INF/versions.list", "c64fb7db\t1.21.8\t1.21.8/" + file + "-1.21.8.jar",
-                "version.json", "{\"id\": \"1.21.8\"}")));
+                "version.json", "{\"id\": \"1.21.8\"}"));
+        assertEquals(new ServerSoftware(type, "1.21.8"), software);
+        assertEquals(savesOnRequest, software.savesOnRequest());
     }
 
     @Test
@@ -49,6 +51,7 @@ class ServerSoftwareTest {
     @Test
     void staysUnknown() throws Exception {
         ServerSoftware unknown = new ServerSoftware("", "");
+        assertTrue(unknown.savesOnRequest());
         assertEquals(unknown, detect(Map.of("META-INF/MANIFEST.MF", manifest("com.example.Main"))));
         assertEquals(unknown, detect(Map.of("META-INF/versions.list", "damaged")));
         for (String file : new String[]{"missing.jar", "run.sh"}) {

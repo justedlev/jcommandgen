@@ -78,7 +78,12 @@ public final class WorldBackup {
     private static Path createRunning(Server server, Copy copy)
             throws IOException, UserException, InterruptedException {
         ServerProcess process = server.process();
-        if (process.state() != ServerState.RUNNING) {
+        ServerState state = process.state();
+        // Copying without a confirmation could save a half-written world.
+        if (state != ServerState.STOPPING && !process.savesOnRequest()) {
+            throw new UserException("error.backup.folia");
+        }
+        if (state != ServerState.RUNNING) {
             throw new UserException("error.backup.busy");
         }
         process.send("save-off");

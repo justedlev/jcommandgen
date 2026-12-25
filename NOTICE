@@ -63,6 +63,11 @@ its own license. The "licenses" folder contains the license texts that the compo
   Used under the SIL Open Font License 1.1. See licenses/Comfortaa.txt.
   https://github.com/googlefonts/comfortaa
 
+* The design of the buttons, adapted to JavaFX
+  Copyright (c) Voxybuns
+  Used under the MIT License. See licenses/Voxybuns.txt.
+  https://uiverse.io/Voxybuns/lucky-fireant-71
+
 * Java runtime, built from Eclipse Temurin
   Used under the GNU General Public License 2.0 with the Classpath Exception. The "legal" folder of the runtime contains
   its license and the notices of its own third-party components.

@@ -88,7 +88,9 @@ public final class Dialogs {
         ButtonType accept = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
         ButtonType reject = new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert alert = alert(Alert.AlertType.WARNING, "Spawnkeeper", message, accept, reject);
-        ((Button) alert.getDialogPane().lookupButton(accept)).setDefaultButton(false);
+        Button acceptButton = (Button) alert.getDialogPane().lookupButton(accept);
+        acceptButton.setDefaultButton(false);
+        acceptButton.getStyleClass().add("danger");
         ((Button) alert.getDialogPane().lookupButton(reject)).setDefaultButton(true);
         return alert.showAndWait().filter(accept::equals).isPresent();
     }

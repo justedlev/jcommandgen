@@ -249,6 +249,46 @@ class ServerProcessTest {
     }
 
     @Test
+    void refusesToBackUpRunningFoliaServerBeforeSendingCommands() throws Exception {
+        Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "world");
+        FakeServer.createFoliaJar(directory);
+        assertFalse(server.allowsBackupWhileRunning());
+        assertTrue(Files.exists(WorldBackup.create(server)));
+
+        // The state cannot change while this thread holds the lock of the process.
+        synchronized (server.process()) {
+            server.start();
+            assertFoliaBackupFails();
+        }
+        awaitState(ServerState.RUNNING);
+        assertFoliaBackupFails();
+        assertFalse(server.allowsBackupWhileRunning());
+        assertEquals(List.of(), log().stream().filter(line -> line.startsWith("> ")).toList());
+        assertEquals(1, Backups.list(directory).size());
+
+        synchronized (server.process()) {
+            server.process().stop();
+            assertEquals("error.backup.busy",
+                    assertThrows(UserException.class, () -> WorldBackup.create(server)).key());
+        }
+        awaitState(ServerState.STOPPED);
+        // The same folder can get another type of server.
+        FakeServer.createJar(directory);
+        assertTrue(server.allowsBackupWhileRunning());
+        server.start();
+        await(() -> launches() == 2);
+        awaitState(ServerState.RUNNING);
+        WorldBackup.create(server);
+        assertTrue(log().contains("> save-on"));
+    }
+
+    private void assertFoliaBackupFails() {
+        assertEquals("error.backup.folia",
+                assertThrows(UserException.class, () -> WorldBackup.create(server)).key());
+        assertFalse(server.isBusy());
+    }
+
+    @Test
     void deletesBackupsOfRunningServerButNotDuringOtherWork() throws Exception {
         Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "world");
         Path backup = WorldBackup.create(server);
