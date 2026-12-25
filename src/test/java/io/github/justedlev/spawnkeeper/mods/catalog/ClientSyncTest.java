@@ -15,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -167,21 +169,22 @@ class ClientSyncTest {
                 sync.plan(server, client).notices().stream().map(InstallPlan.Notice::key).toList());
     }
 
-    @Test
-    void addsModsForLoaderOfServer() throws Exception {
+    @ParameterizedTest
+    @CsvSource({"minecraftforge/forge/1.21.1-52.1.22, Forge, forge", "neoforged/neoforge/21.1.268, NeoForge, neoforge"})
+    void addsModsForLoaderOfServer(String version, String title, String loader) throws Exception {
         Path files = Files.createDirectory(directory.resolve("forge"));
         serverMods = Files.createDirectory(files.resolve("mods"));
         server = new ServerManager(AppStorage.inHome(directory), Configuration.defaults()).add(ServerProfile.create(
-                "Forge", ModTargetTest.forge(files, "minecraftforge/forge/1.21.1-52.1.22")));
-        modrinth.version("a1", "A").with("loaders", List.of("forge")).needs("required", "B", null);
-        modrinth.version("b1", "B").with("loaders", List.of("forge")).with("environment", "client_only");
+                title, ModTargetTest.forge(files, version)));
+        modrinth.version("a1", "A").with("loaders", List.of(loader)).needs("required", "B", null);
+        modrinth.version("b1", "B").with("loaders", List.of(loader)).with("environment", "client_only");
         modrinth.version("b2", "B").with("environment", "client_only");
         modrinth.version("c1", "C");
         put(serverMods, "a1");
         put(clientMods, "c1");
 
         Plan plan = sync.plan(server, client);
-        assertEquals(List.of(new InstallPlan.Notice("catalog.sync.other-version", List.of("Forge", "1.21.1", "Mod C"))),
+        assertEquals(List.of(new InstallPlan.Notice("catalog.sync.other-version", List.of(title, "1.21.1", "Mod C"))),
                 plan.notices());
         sync.apply(server, plan, plan.items(), value -> { });
         assertEquals(List.of("B-b1.jar", "a1.jar", "c1.jar"), ModFolderTest.names(clientMods));

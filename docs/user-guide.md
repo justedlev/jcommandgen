@@ -346,14 +346,18 @@ backup is planned.
 
 ## Mods
 
-The **Mods** tab installs, updates, and removes mods from [Modrinth](https://modrinth.com). It works with Fabric
-and Forge servers, both those that you create in Spawnkeeper and those that you add with **Add existing**. NeoForge and
-Quilt are not supported yet, except NeoForge for Minecraft 1.20.1, which runs mods for Forge.
+The **Mods** tab installs, updates, and removes mods from [Modrinth](https://modrinth.com). It works with Fabric,
+Forge, and NeoForge servers, both those that you create in Spawnkeeper and those that you add with **Add existing**.
+Quilt is not supported yet.
+
+On a NeoForge server, Spawnkeeper only offers mods that their authors marked for NeoForge, not those for Forge. NeoForge
+for Minecraft 1.20.1 is different: it runs mods for Forge, so Spawnkeeper offers those. For test versions of NeoForge
+that are made for snapshots of Minecraft, it cannot determine the Minecraft version and does not install mods.
 
 Spawnkeeper reads the mod loader and the Minecraft version from the server file that is chosen in **Launch settings**.
-If it cannot determine them for certain, it says so and does not install anything. For Forge, the server file must be
-the one that the installer created: `run.sh` or `run.bat`, or for older versions the `.jar` file whose name starts with
-`forge-`.
+If it cannot determine them for certain, it says so and does not install anything. For Forge and NeoForge, the
+server file must be the one that the installer created: `run.sh` or `run.bat`, or for older versions of Forge the `.jar`
+file whose name starts with `forge-`.
 
 1. Stop the server and back up its world. Backups do not contain mods.
 2. Click **Add mods**, search, and select one or more mods. The list contains only mods that have a version for your
@@ -375,8 +379,8 @@ updated.
 
 To join a server with mods, your own game usually needs some of them too, in the same versions.
 
-1. Install the mod loader of the server, Fabric or Forge, for the same Minecraft version in your launcher, and close the
-   game. Spawnkeeper does not do this for you and does not check it.
+1. Install the mod loader of the server, Fabric, Forge, or NeoForge, for the same Minecraft version in your launcher, and
+   close the game. Spawnkeeper does not do this for you and does not check it.
 2. In the **Mods** tab, click **Copy to client** and choose the client. Spawnkeeper suggests clients with mods in the
    usual places. For others, click **Browse** and choose the game folder.
 3. Check the list. Nothing changes until you click **Apply**.
