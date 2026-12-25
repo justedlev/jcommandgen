@@ -165,7 +165,7 @@
 
 .list-view { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
 .list-cell { -fx-background-color: transparent; -fx-background-radius: 10; -fx-padding: 8 10 8 10; -fx-text-fill: -sk-text; }
-.list-cell:filled:hover { -fx-background-color: -sk-surface; }
+.list-cell:filled:hover, .list-cell:filled:menu-open { -fx-background-color: -sk-surface; }
 .list-cell:filled:selected { -fx-background-color: -sk-raised; }
 .page > .list-view { -fx-background-color: -sk-surface; -fx-background-radius: 14; -fx-padding: 8; }
 
