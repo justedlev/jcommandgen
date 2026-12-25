@@ -208,8 +208,7 @@ class ServerDeletionTest {
     void refusesDriveRoot() throws Exception {
         // Only inspected, so nothing of the real drive can be deleted.
         Path root = temporary.getRoot();
-        ServerProfile profile = new ServerProfile("id", "Root", root.toString(), "server.jar", 1024, 2048, "",
-                false, false, false);
+        ServerProfile profile = ServerProfile.create("Root", root.resolve("server.jar"));
         Server server = manager.add(profile);
         String key = assertThrows(UserException.class, () -> manager.inspectFiles(server)).key();
         assertTrue(List.of("error.delete.folder", "error.delete.nothing").contains(key), key);
