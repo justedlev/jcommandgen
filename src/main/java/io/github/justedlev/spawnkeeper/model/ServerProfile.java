@@ -105,12 +105,7 @@ public record ServerProfile(
         if (name == null || name.isBlank()) {
             throw new UserException("error.name.empty");
         }
-        if (minRamMb < LOWEST_RAM_MB) {
-            throw new UserException("error.ram.low", LOWEST_RAM_MB);
-        }
-        if (minRamMb > maxRamMb) {
-            throw new UserException("error.ram.order");
-        }
+        validateMemory(minRamMb, maxRamMb);
         if (!javaPath.isEmpty() && !isFile(javaPath)) {
             throw new UserException("error.java.missing", javaPath);
         }
@@ -121,6 +116,15 @@ public record ServerProfile(
             }
         }
         Arguments.split(serverArguments);
+    }
+
+    public static void validateMemory(int minRamMb, int maxRamMb) throws UserException {
+        if (minRamMb < LOWEST_RAM_MB) {
+            throw new UserException("error.ram.low", LOWEST_RAM_MB);
+        }
+        if (minRamMb > maxRamMb) {
+            throw new UserException("error.ram.order");
+        }
     }
 
     private static boolean isFile(String path) {
