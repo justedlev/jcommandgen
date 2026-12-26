@@ -11,7 +11,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
-/** Checksums as lowercase hexadecimal text. */
+/**
+ * Checksums as lowercase hexadecimal text.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Checksums {
 
@@ -28,7 +30,9 @@ public final class Checksums {
         return finish(digest);
     }
 
-    /** For data that is checked while it arrives. */
+    /**
+     * For data that is checked while it arrives.
+     */
     public static MessageDigest digest(String algorithm) {
         try {
             return MessageDigest.getInstance(algorithm);
@@ -40,5 +44,4 @@ public final class Checksums {
     public static String finish(MessageDigest digest) {
         return HexFormat.of().formatHex(digest.digest());
     }
-
 }

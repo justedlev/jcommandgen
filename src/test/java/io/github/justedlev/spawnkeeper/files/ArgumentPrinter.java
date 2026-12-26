@@ -9,7 +9,9 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
-/** Prints the {@code printed} property and its arguments. It is packed into a jar and run by a start script. */
+/**
+ * Prints the {@code printed} property and its arguments. It is packed into a jar and run by a start script.
+ */
 public class ArgumentPrinter {
 
     public static void main(String[] args) {
@@ -25,12 +27,14 @@ public class ArgumentPrinter {
         manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, ArgumentPrinter.class.getName());
         Path jar = directory.resolve("printer.jar");
         String entry = ArgumentPrinter.class.getName().replace('.', '/') + ".class";
-        try (OutputStream file = Files.newOutputStream(jar); JarOutputStream output = new JarOutputStream(file, manifest);
-             var source = ArgumentPrinter.class.getClassLoader().getResourceAsStream(entry)) {
+        try (
+                OutputStream file = Files.newOutputStream(jar);
+                JarOutputStream output = new JarOutputStream(file, manifest);
+                var source = ArgumentPrinter.class.getClassLoader().getResourceAsStream(entry)
+        ) {
             output.putNextEntry(new JarEntry(entry));
             source.transferTo(output);
         }
         return jar;
     }
-
 }

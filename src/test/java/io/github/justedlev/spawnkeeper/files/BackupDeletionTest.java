@@ -21,7 +21,11 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -67,11 +71,13 @@ class BackupDeletionTest {
         Path second = Backups.createAutomatic(server, time);
         assertEquals("auto-2026-01-02_03-04-05-2.zip", second.getFileName().toString());
         Path manual = Backups.create(server);
-        List<Path> others = List.of(manual,
+        List<Path> others = List.of(
+                manual,
                 write(backups.resolve("auto-.zip"), "zip"),
                 write(backups.resolve("auto-2026-99-02_03-04-05.zip"), "zip"),
                 write(backups.resolve("my auto-2026-01-02_03-04-05.zip"), "zip"),
-                write(backups.resolve("auto-2026-01-02_03-04-05 keep.zip"), "zip"));
+                write(backups.resolve("auto-2026-01-02_03-04-05 keep.zip"), "zip")
+        );
         write(backups.resolve("auto-2020-01-02_03-04-05.zip/file"), "a folder");
 
         for (Backup backup : Backups.list(server)) {
@@ -123,11 +129,17 @@ class BackupDeletionTest {
         write(backups.resolve("folder.zip/file"), "folder");
         write(backups.resolve("before-restore-mine/file"), "mine");
         write(backups.resolve(REPLACED + "/world/data.zip"), "inside");
-        for (Path file : List.of(server, backups, server.resolve("world"), server.resolve("mods.zip"),
+        for (Path file : List.of(
+                server, backups, server.resolve("world"), server.resolve("mods.zip"),
                 server.resolve(REPLACED), disk.resolve("backups/world.zip"), backups.resolve("notes.txt"),
                 backups.resolve("folder.zip"), backups.resolve("before-restore-mine"), backups.resolve(".."),
-                backups.resolve("."), backups.resolve("../mods.zip"), backups.resolve(REPLACED + "/world/data.zip"))) {
-            UserException error = assertThrows(UserException.class, () -> Backups.delete(server, file), file.toString());
+                backups.resolve("."), backups.resolve("../mods.zip"), backups.resolve(REPLACED + "/world/data.zip")
+        )) {
+            UserException error = assertThrows(
+                    UserException.class,
+                    () -> Backups.delete(server, file),
+                    file.toString()
+            );
             assertEquals("error.backup.unknown", error.key());
             assertTrue(Files.exists(file), file.toString());
         }
@@ -171,8 +183,10 @@ class BackupDeletionTest {
 
         Backups.delete(server, linkedArchive);
         Backups.delete(server, backups.resolve("broken.zip"));
-        assertEquals("error.backup.unknown",
-                assertThrows(UserException.class, () -> Backups.delete(server, linkedFolder)).key());
+        assertEquals(
+                "error.backup.unknown",
+                assertThrows(UserException.class, () -> Backups.delete(server, linkedFolder)).key()
+        );
         assertEquals(List.of(), Backups.list(server));
         assertTrue(Files.exists(archive));
         assertTrue(Files.exists(level));
@@ -225,8 +239,10 @@ class BackupDeletionTest {
     }
 
     private void assertInUse(Path level) {
-        UserException error = assertThrows(UserException.class,
-                () -> Backups.delete(server, backups.resolve(REPLACED)));
+        UserException error = assertThrows(
+                UserException.class,
+                () -> Backups.delete(server, backups.resolve(REPLACED))
+        );
         assertEquals("error.backup.in-use", error.key());
         assertTrue(Files.exists(level));
     }
@@ -247,5 +263,4 @@ class BackupDeletionTest {
             throw e;
         }
     }
-
 }

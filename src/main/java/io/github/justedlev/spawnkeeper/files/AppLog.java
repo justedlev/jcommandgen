@@ -23,9 +23,13 @@ import java.util.logging.Logger;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AppLog {
 
-    /** The newest messages are in the file with the number 0. */
+    /**
+     * The newest messages are in the file with the number 0.
+     */
     private static final String FILE = "spawnkeeper.%g.log";
-    /** Above the logs of all classes. Not the root logger, so that messages of the libraries stay out of the file. */
+    /**
+     * Above the logs of all classes. Not the root logger, so that messages of the libraries stay out of the file.
+     */
     static final Logger ALL = Logger.getLogger(Configuration.class.getPackageName());
 
     private final Logger logger;
@@ -34,7 +38,9 @@ public final class AppLog {
         return new AppLog(Logger.getLogger(type.getName()));
     }
 
-    /** Starts to write to files in the given directory and to log uncaught exceptions. */
+    /**
+     * Starts to write to files in the given directory and to log uncaught exceptions.
+     */
     public static void start(Path directory, Configuration configuration) {
         start(directory, configuration, configuration.logFileSize());
     }
@@ -58,7 +64,9 @@ public final class AppLog {
         }
     }
 
-    /** Logs an error with its stack trace, or only the text key if it is a problem that the user can solve. */
+    /**
+     * Logs an error with its stack trace, or only the text key if it is a problem that the user can solve.
+     */
     public void error(Throwable error) {
         if (error instanceof UserException user) {
             // Without a stack trace, the class that found the problem says more than the one that shows it.
@@ -74,7 +82,9 @@ public final class AppLog {
         write(Level.WARNING, message, null);
     }
 
-    /** Logs a failure that is not logged elsewhere, with its stack trace unless the user can solve the problem. */
+    /**
+     * Logs a failure that is not logged elsewhere, with its stack trace unless the user can solve the problem.
+     */
     public void warn(String message, Throwable error) {
         if (error instanceof UserException) {
             warn(message + ": " + reason(error));
@@ -91,7 +101,9 @@ public final class AppLog {
         write(Level.FINE, message, null);
     }
 
-    /** Names an error in one line, without private data. */
+    /**
+     * Names an error in one line, without private data.
+     */
     public static String reason(Throwable error) {
         return error instanceof UserException user ? user.key() : LogFormatter.describe(error);
     }
@@ -103,5 +115,4 @@ public final class AppLog {
             // Nothing that is logged may fail because of the log.
         }
     }
-
 }

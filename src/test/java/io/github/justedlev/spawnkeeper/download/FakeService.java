@@ -11,7 +11,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** A local web server with fixed answers. Like Paper, it only accepts requests that name the application. */
+/**
+ * A local web server with fixed answers. Like Paper, it only accepts requests that name the application.
+ */
 public final class FakeService implements AutoCloseable {
 
     private final HttpServer http;
@@ -20,21 +22,23 @@ public final class FakeService implements AutoCloseable {
 
     public FakeService() throws IOException {
         http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        http.createContext("/", exchange -> {
-            String path = exchange.getRequestURI().getRawPath();
-            received.put(path, new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            byte[] answer = answers.get(path);
-            if (!"spawnkeeper (https://github.com/justedlev/spawnkeeper)"
-                    .equals(exchange.getRequestHeaders().getFirst("User-Agent"))) {
-                exchange.sendResponseHeaders(403, -1);
-            } else if (answer == null) {
-                exchange.sendResponseHeaders(404, -1);
-            } else {
-                exchange.sendResponseHeaders(200, answer.length);
-                exchange.getResponseBody().write(answer);
-            }
-            exchange.close();
-        });
+        http.createContext(
+                "/", exchange -> {
+                    String path = exchange.getRequestURI().getRawPath();
+                    received.put(path, new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                    byte[] answer = answers.get(path);
+                    if (!"spawnkeeper (https://github.com/justedlev/spawnkeeper)"
+                            .equals(exchange.getRequestHeaders().getFirst("User-Agent"))) {
+                        exchange.sendResponseHeaders(403, -1);
+                    } else if (answer == null) {
+                        exchange.sendResponseHeaders(404, -1);
+                    } else {
+                        exchange.sendResponseHeaders(200, answer.length);
+                        exchange.getResponseBody().write(answer);
+                    }
+                    exchange.close();
+                }
+        );
         http.start();
     }
 
@@ -47,12 +51,16 @@ public final class FakeService implements AutoCloseable {
         answers.put(path, answer);
     }
 
-    /** Serves JSON with single quotes, where {@code B/} stands for the address of this server. */
+    /**
+     * Serves JSON with single quotes, where {@code B/} stands for the address of this server.
+     */
     public void serve(String path, String json) {
         serve(path, json.replace('\'', '"').replace("B/", uri().toString()).getBytes(StandardCharsets.UTF_8));
     }
 
-    /** Returns the content that was sent to the path, or null if it was not requested. */
+    /**
+     * Returns the content that was sent to the path, or null if it was not requested.
+     */
     String received(String path) {
         return received.get(path);
     }
@@ -65,5 +73,4 @@ public final class FakeService implements AutoCloseable {
     public void close() {
         http.stop(0);
     }
-
 }

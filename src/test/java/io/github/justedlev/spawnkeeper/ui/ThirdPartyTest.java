@@ -4,14 +4,16 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ThirdPartyTest {
 
     @Test
     void readsMavenList() {
         List<ThirdParty.Component> components = ThirdParty.parse("""
-
+                
                 The following files have been resolved:
                    com.example:unknown:jar:1.0:runtime
                    org.openjfx:javafx-base:jar:21.0.1:compile -- module javafx.baseEmpty [auto]
@@ -34,5 +36,4 @@ class ThirdPartyTest {
             }
         }
     }
-
 }

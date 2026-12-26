@@ -19,16 +19,22 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** Walks through and deletes folders without ever following a link, so that nothing outside of them is touched. */
+/**
+ * Walks through and deletes folders without ever following a link, so that nothing outside of them is touched.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class FileTree {
 
-    /** The attributes of the file itself, also if it is a link. */
+    /**
+     * The attributes of the file itself, also if it is a link.
+     */
     static BasicFileAttributes attributes(Path path) throws IOException {
         return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
     }
 
-    /** Whether this is a directory and not a link to one. Java reports Windows junctions as "other" directories. */
+    /**
+     * Whether this is a directory and not a link to one. Java reports Windows junctions as "other" directories.
+     */
     static boolean isRealDirectory(BasicFileAttributes attributes) {
         return attributes.isDirectory() && !attributes.isOther();
     }
@@ -89,7 +95,9 @@ final class FileTree {
         return size[0];
     }
 
-    /** Deletes a file, a link, or a directory with its contents, and collects what could not be deleted. */
+    /**
+     * Deletes a file, a link, or a directory with its contents, and collects what could not be deleted.
+     */
     static void delete(Path path, List<Path> failed) {
         try {
             if (isRealDirectory(path)) {
@@ -108,5 +116,4 @@ final class FileTree {
             failed.add(path);
         }
     }
-
 }

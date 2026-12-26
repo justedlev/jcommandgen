@@ -25,29 +25,47 @@ import java.util.Set;
  */
 final class ConsoleScroll {
 
-    /** One attempt can miss, because it shows lines with heights that were not known before. */
+    /**
+     * One attempt can miss, because it shows lines with heights that were not known before.
+     */
     private static final int ATTEMPTS = 10;
-    /** The corrections come with the next layouts. Later, the position only changes if somebody scrolls. */
+    /**
+     * The corrections come with the next layouts. Later, the position only changes if somebody scrolls.
+     */
     private static final int SETTLING_PULSES = 5;
     private static final double TOLERANCE = 1;
 
     private final ListView<ConsoleLine> lines;
     private final Runnable afterLayout = this::afterLayout;
-    /** For how many more pulses the position is restored. */
+    /**
+     * For how many more pulses the position is restored.
+     */
     private int settling;
     private boolean following = true;
-    /** The first line in view, if it must stay where it is, or -1. */
+    /**
+     * The first line in view, if it must stay where it is, or -1.
+     */
     private int anchor = -1;
     private double anchorTop;
-    /** The list applies some input only with its next layout, so the effect is read when it is needed. */
+    /**
+     * The list applies some input only with its next layout, so the effect is read when it is needed.
+     */
     private boolean moved;
-    /** Whether the last input went as far down as possible. The list can still miss the end, which it estimates. */
+    /**
+     * Whether the last input went as far down as possible. The list can still miss the end, which it estimates.
+     */
     private boolean movedToEnd;
-    /** Holding the mouse button on the scroll bar scrolls without further events. */
+    /**
+     * Holding the mouse button on the scroll bar scrolls without further events.
+     */
     private boolean pressed;
-    /** Whether a found line must stay in view, also if it is so close to the end that the list would follow new lines. */
+    /**
+     * Whether a found line must stay in view, also if it is so close to the end that the list would follow new lines.
+     */
     private boolean held;
-    /** The found line, or where the user was before the lines were replaced, or null. */
+    /**
+     * The found line, or where the user was before the lines were replaced, or null.
+     */
     private Place place;
     private final ReadOnlyBooleanWrapper away = new ReadOnlyBooleanWrapper();
 
@@ -79,7 +97,9 @@ final class ConsoleScroll {
         });
     }
 
-    /** Another width changes the heights of wrapped lines. The cells still have their previous places here. */
+    /**
+     * Another width changes the heights of wrapped lines. The cells still have their previous places here.
+     */
     private void resized() {
         if (!following && !moved && anchor < 0) {
             int index = place == null ? -1 : ConsoleLine.indexFrom(lines.getItems(), place.number);
@@ -130,7 +150,9 @@ final class ConsoleScroll {
         };
     }
 
-    /** Call it before changing the lines or their heights. */
+    /**
+     * Call it before changing the lines or their heights.
+     */
     void beforeChange() {
         // While nothing is restored, others can scroll too, such as a screen reader.
         if (moved || pressed || settling == 0) {
@@ -143,12 +165,16 @@ final class ConsoleScroll {
         settling = SETTLING_PULSES;
     }
 
-    /** Call it after removing the oldest lines. */
+    /**
+     * Call it after removing the oldest lines.
+     */
     void removedOldest(int count) {
         anchor = Math.max(-1, anchor - count);
     }
 
-    /** Shows the newest line and follows new ones from now on. */
+    /**
+     * Shows the newest line and follows new ones from now on.
+     */
     void toEnd() {
         leavePlace();
         moved = false;
@@ -156,17 +182,23 @@ final class ConsoleScroll {
         settle();
     }
 
-    /** Whether the end is not in view. */
+    /**
+     * Whether the end is not in view.
+     */
     ReadOnlyBooleanProperty awayProperty() {
         return away.getReadOnlyProperty();
     }
 
-    /** Shows a line, and does not follow new ones until the user scrolls to the end or {@link #release} is called. */
+    /**
+     * Shows a line, and does not follow new ones until the user scrolls to the end or {@link #release} is called.
+     */
     void show(int index) {
         show(index, 0, 0);
     }
 
-    /** Shows a part of a line, which can be higher than the list. Without a height, it is the whole line. */
+    /**
+     * Shows a part of a line, which can be higher than the list. Without a height, it is the whole line.
+     */
     void show(int index, double partTop, double partHeight) {
         VirtualFlow<?> flow = flow();
         if (flow == null) {
@@ -183,12 +215,16 @@ final class ConsoleScroll {
         place = new Place(lines.getItems().get(index).number(), anchorTop);
     }
 
-    /** Lets the console follow new lines again if the end is in view. */
+    /**
+     * Lets the console follow new lines again if the end is in view.
+     */
     void release() {
         leavePlace();
     }
 
-    /** The first line in view, or 0. */
+    /**
+     * The first line in view, or 0.
+     */
     int firstShown() {
         lines.layout();
         VirtualFlow<?> flow = flow();
@@ -286,7 +322,9 @@ final class ConsoleScroll {
         }
     }
 
-    /** Unlike {@code scrollTo}, this also shows the end of a line that is higher than the list. */
+    /**
+     * Unlike {@code scrollTo}, this also shows the end of a line that is higher than the list.
+     */
     private static <T extends IndexedCell<?>> void showEnd(VirtualFlow<T> flow, int last) {
         T cell = flow.getVisibleCell(last);
         if (cell == null) {
@@ -296,7 +334,9 @@ final class ConsoleScroll {
         }
     }
 
-    /** Returns whether the line was already there, or as close as possible. */
+    /**
+     * Returns whether the line was already there, or as close as possible.
+     */
     private boolean showAnchor(VirtualFlow<?> flow, boolean first) {
         IndexedCell<?> cell = flow.getVisibleCell(anchor);
         if (cell == null) {
@@ -327,9 +367,10 @@ final class ConsoleScroll {
         return last != null && last.getLayoutY() + last.getHeight() <= flow.getViewportLength() + TOLERANCE;
     }
 
-    /** Does not exist before the list is shown for the first time. */
+    /**
+     * Does not exist before the list is shown for the first time.
+     */
     private VirtualFlow<?> flow() {
         return (VirtualFlow<?>) lines.lookup(".virtual-flow");
     }
-
 }

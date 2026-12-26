@@ -3,10 +3,14 @@ package io.github.justedlev.spawnkeeper.ui;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.ToggleButtonSkin;
 
-/** The same as {@link RaisedButtonSkin} for a button that stays pressed while it is selected. */
+/**
+ * The same as {@link RaisedButtonSkin} for a button that stays pressed while it is selected.
+ */
 public final class RaisedToggleButtonSkin extends ToggleButtonSkin {
 
-    /** Null while the constructor of the superclass runs. */
+    /**
+     * Null while the constructor of the superclass runs.
+     */
     private final ButtonFace face;
 
     public RaisedToggleButtonSkin(ToggleButton button) {
@@ -35,5 +39,4 @@ public final class RaisedToggleButtonSkin extends ToggleButtonSkin {
         }
         super.dispose();
     }
-
 }

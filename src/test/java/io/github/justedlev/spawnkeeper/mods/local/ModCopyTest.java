@@ -21,12 +21,17 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
-import static io.github.justedlev.spawnkeeper.mods.local.TestMods.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.fabric;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.write;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModCopyTest {
 
-    @TempDir Path directory;
+    @TempDir
+    Path directory;
     private Path client;
     private Path serverMods;
     private Server server;
@@ -79,8 +84,10 @@ class ModCopyTest {
     void removesFinishedFilesAfterFailure() throws Exception {
         List<ModFile> mods = List.of(mod("a"), mod("b"));
         write(serverMods.resolve("b.jar"), "added meanwhile");
-        assertEquals("error.mods.exists",
-                assertThrows(UserException.class, () -> ModCopy.copyAll(serverMods, mods)).key());
+        assertEquals(
+                "error.mods.exists",
+                assertThrows(UserException.class, () -> ModCopy.copyAll(serverMods, mods)).key()
+        );
         assertEquals(Map.of("b.jar", "added meanwhile"), content(serverMods));
 
         // A folder cannot be read as a file.
@@ -96,16 +103,20 @@ class ModCopyTest {
         List<ModFile> mods = List.of(mod("a"));
         server.whileStopped(() -> {
             assertTrue(server.isBusy());
-            assertEquals("error.server.busy",
-                    assertThrows(UserException.class, () -> ModCopy.copy(server, mods)).key());
+            assertEquals(
+                    "error.server.busy",
+                    assertThrows(UserException.class, () -> ModCopy.copy(server, mods)).key()
+            );
             assertEquals("error.server.busy", assertThrows(UserException.class, server::start).key());
             return null;
         });
         Eula.setAccepted(directory.resolve("server"), true);
         server.start();
         try {
-            assertEquals("error.server.running",
-                    assertThrows(UserException.class, () -> ModCopy.copy(server, mods)).key());
+            assertEquals(
+                    "error.server.running",
+                    assertThrows(UserException.class, () -> ModCopy.copy(server, mods)).key()
+            );
         } finally {
             server.process().kill();
             while (server.process().state().isActive()) {
@@ -129,5 +140,4 @@ class ModCopyTest {
         }
         return content;
     }
-
 }

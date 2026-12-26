@@ -5,7 +5,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.function.Function;
 
-/** Shows the items of a list that the user can choose from, but not type into. */
+/**
+ * Shows the items of a list that the user can choose from, but not type into.
+ */
 @RequiredArgsConstructor
 final class DisplayConverter<T> extends StringConverter<T> {
 
@@ -20,5 +22,4 @@ final class DisplayConverter<T> extends StringConverter<T> {
     public T fromString(String string) {
         throw new UnsupportedOperationException();
     }
-
 }

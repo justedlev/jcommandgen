@@ -13,14 +13,20 @@ import java.util.jar.Manifest;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/** Reads small files from archives that may be damaged or made to exhaust the memory. */
+/**
+ * Reads small files from archives that may be damaged or made to exhaust the memory.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class Archives {
 
-    /** Much larger than any real metadata file. */
+    /**
+     * Much larger than any real metadata file.
+     */
     static final int MAX_FILE_SIZE = 1024 * 1024;
 
-    /** Returns the content, or nothing if the archive has no such file. */
+    /**
+     * Returns the content, or nothing if the archive has no such file.
+     */
     static Optional<byte[]> read(ZipFile archive, String name) throws IOException {
         ZipEntry entry = archive.getEntry(name);
         if (entry == null || entry.isDirectory()) {
@@ -31,7 +37,9 @@ final class Archives {
         }
     }
 
-    /** The size in the archive can be wrong, so this counts what is really read. */
+    /**
+     * The size in the archive can be wrong, so this counts what is really read.
+     */
     static byte[] read(InputStream input) throws IOException {
         byte[] content = input.readNBytes(MAX_FILE_SIZE + 1);
         if (content.length > MAX_FILE_SIZE) {
@@ -40,7 +48,9 @@ final class Archives {
         return content;
     }
 
-    /** Returns an empty string if there is no usable manifest, or no such attribute. */
+    /**
+     * Returns an empty string if there is no usable manifest, or no such attribute.
+     */
     static String manifestValue(ZipFile archive, Attributes.Name name) throws IOException {
         try {
             Optional<byte[]> content = read(archive, "META-INF/MANIFEST.MF");
@@ -56,10 +66,11 @@ final class Archives {
         TooLargeException() {
             super("Too much data in the archive");
         }
-
     }
 
-    /** Stops with an error when more than the allowed amount has been read. */
+    /**
+     * Stops with an error when more than the allowed amount has been read.
+     */
     static final class LimitedStream extends FilterInputStream {
 
         private final Budget budget;
@@ -87,10 +98,11 @@ final class Archives {
         public boolean markSupported() {
             return false;
         }
-
     }
 
-    /** The amount of data that may still be unpacked from one file. */
+    /**
+     * The amount of data that may still be unpacked from one file.
+     */
     static final class Budget {
 
         private long remaining;
@@ -105,7 +117,5 @@ final class Archives {
                 throw new TooLargeException();
             }
         }
-
     }
-
 }

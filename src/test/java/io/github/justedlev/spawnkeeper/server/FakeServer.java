@@ -12,7 +12,9 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
-/** Imitates the console of a Minecraft server. It is packed into a jar and run as a separate process. */
+/**
+ * Imitates the console of a Minecraft server. It is packed into a jar and run as a separate process.
+ */
 public class FakeServer {
 
     public static void main(String[] args) throws IOException {
@@ -42,7 +44,9 @@ public class FakeServer {
         return createJar(directory, "");
     }
 
-    /** Creates a server that has the same mark as a downloaded Folia server. */
+    /**
+     * Creates a server that has the same mark as a downloaded Folia server.
+     */
     public static Path createFoliaJar(Path directory) throws IOException {
         return createJar(directory, "204f5e32\t26.3\t26.3/folia-26.3.jar");
     }
@@ -53,8 +57,11 @@ public class FakeServer {
         manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, FakeServer.class.getName());
         Path jar = directory.resolve("my server.jar");
         String entry = FakeServer.class.getName().replace('.', '/') + ".class";
-        try (OutputStream file = Files.newOutputStream(jar); JarOutputStream output = new JarOutputStream(file, manifest);
-             var source = FakeServer.class.getClassLoader().getResourceAsStream(entry)) {
+        try (
+                OutputStream file = Files.newOutputStream(jar);
+                JarOutputStream output = new JarOutputStream(file, manifest);
+                var source = FakeServer.class.getClassLoader().getResourceAsStream(entry)
+        ) {
             output.putNextEntry(new JarEntry(entry));
             source.transferTo(output);
             if (!versions.isEmpty()) {
@@ -64,5 +71,4 @@ public class FakeServer {
         }
         return jar;
     }
-
 }

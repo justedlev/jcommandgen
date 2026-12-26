@@ -28,7 +28,9 @@ public final class BackupScheduler {
     private static final AppLog LOG = AppLog.of(BackupScheduler.class);
 
     private final Clock clock;
-    /** How long to wait after a failure, so that a full disk does not cause one attempt after another. */
+    /**
+     * How long to wait after a failure, so that a full disk does not cause one attempt after another.
+     */
     private final Duration retryDelay;
     private final AtomicBoolean checking = new AtomicBoolean();
 
@@ -90,7 +92,9 @@ public final class BackupScheduler {
         }
     }
 
-    /** Also for servers that are not running, because the interface shows when their next backup is planned. */
+    /**
+     * Also for servers that are not running, because the interface shows when their next backup is planned.
+     */
     private void updateLastAttempt(Server server, Instant now) throws IOException {
         AutomaticBackups automatic = server.automaticBackups();
         Attempt last = automatic.lastAttempt();
@@ -103,5 +107,4 @@ public final class BackupScheduler {
             automatic.setLastAttempt(new Attempt(now, last.retryDelay()));
         }
     }
-
 }

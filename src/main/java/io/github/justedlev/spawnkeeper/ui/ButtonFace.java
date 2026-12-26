@@ -22,7 +22,9 @@ final class ButtonFace extends Region {
         }
     };
 
-    /** @param children the parts that the skin of the button shows */
+    /**
+     * @param children the parts that the skin of the button shows
+     */
     ButtonFace(ObservableList<Node> children) {
         this.children = children;
         getStyleClass().add("button-face");
@@ -34,7 +36,9 @@ final class ButtonFace extends Region {
         addBehindContent();
     }
 
-    /** Call it after the skin has replaced its parts. */
+    /**
+     * Call it after the skin has replaced its parts.
+     */
     void addBehindContent() {
         if (!children.contains(this)) {
             children.addFirst(this);
@@ -57,12 +61,13 @@ final class ButtonFace extends Region {
         }
     }
 
-    /** An icon can be used somewhere else afterward. */
+    /**
+     * An icon can be used somewhere else afterward.
+     */
     private void release(Node part) {
         if (part != this) {
             part.translateYProperty().unbind();
             part.setTranslateY(0);
         }
     }
-
 }

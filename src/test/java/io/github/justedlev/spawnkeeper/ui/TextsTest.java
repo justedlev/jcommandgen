@@ -14,7 +14,8 @@ import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class TextsTest {
 
@@ -58,7 +59,10 @@ class TextsTest {
 
     @Test
     void describesErrors() {
-        assertEquals("Java was not found at: /x", new Texts("en").describe(new UserException("error.java.missing", "/x")));
+        assertEquals(
+                "Java was not found at: /x",
+                new Texts("en").describe(new UserException("error.java.missing", "/x"))
+        );
         assertEquals("IOException: 100%", new Texts("en").describe(new java.io.IOException("100%")));
     }
 
@@ -76,5 +80,4 @@ class TextsTest {
     private static List<String> placeholders(String text) {
         return PLACEHOLDER.matcher(text).results().map(MatchResult::group).toList();
     }
-
 }

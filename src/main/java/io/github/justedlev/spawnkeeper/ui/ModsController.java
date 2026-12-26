@@ -44,7 +44,9 @@ public class ModsController {
     private final UiContext context;
     private final Texts texts;
     private Server server;
-    /** What is shown, or null while it is loading or if mods are not supported. */
+    /**
+     * What is shown, or null while it is loading or if mods are not supported.
+     */
     private Overview overview;
     private boolean loaded;
     private Future<?> work;
@@ -53,15 +55,24 @@ public class ModsController {
     private Runnable onCancel;
     private File lastClientFolder;
 
-    @FXML private MFXButton addButton;
-    @FXML private MFXButton updateButton;
-    @FXML private MFXButton reloadButton;
-    @FXML private MFXButton syncButton;
-    @FXML private Label status;
-    @FXML private Label notice;
-    @FXML private HBox progressRow;
-    @FXML private MFXProgressBar progress;
-    @FXML private ListView<InstalledMod> modList;
+    @FXML
+    private MFXButton addButton;
+    @FXML
+    private MFXButton updateButton;
+    @FXML
+    private MFXButton reloadButton;
+    @FXML
+    private MFXButton syncButton;
+    @FXML
+    private Label status;
+    @FXML
+    private Label notice;
+    @FXML
+    private HBox progressRow;
+    @FXML
+    private MFXProgressBar progress;
+    @FXML
+    private ListView<InstalledMod> modList;
 
     public ModsController(UiContext context) {
         this.context = context;
@@ -80,7 +91,9 @@ public class ModsController {
         modList.setCellFactory(list -> new ModCell());
     }
 
-    /** @param visible whether the tab is open. Otherwise, the mods are loaded when it is opened. */
+    /**
+     * @param visible whether the tab is open. Otherwise, the mods are loaded when it is opened.
+     */
     void show(Server newServer, boolean visible) {
         if (server == newServer && loaded) {
             return;
@@ -103,14 +116,18 @@ public class ModsController {
         refreshState();
     }
 
-    /** Loads the mods when the tab is opened. */
+    /**
+     * Loads the mods when the tab is opened.
+     */
     void open() {
         if (server != null && !loaded && idle) {
             reload();
         }
     }
 
-    /** Shows the mods again after they were changed elsewhere, now or when the tab is opened. */
+    /**
+     * Shows the mods again after they were changed elsewhere, now or when the tab is opened.
+     */
     void refresh(boolean visible) {
         loaded = false;
         if (visible) {
@@ -146,11 +163,13 @@ public class ModsController {
         Server target = server;
         loaded = true;
         overview = null;
-        run("catalog.loading", () -> context.mods().load(target), this::showOverview, error -> {
-            modList.getItems().clear();
-            ((Label) modList.getPlaceholder()).setText("");
-            showNotice(texts.describe(error));
-        });
+        run(
+                "catalog.loading", () -> context.mods().load(target), this::showOverview, error -> {
+                    modList.getItems().clear();
+                    ((Label) modList.getPlaceholder()).setText("");
+                    showNotice(texts.describe(error));
+                }
+        );
     }
 
     private void showOverview(Overview result) {
@@ -178,40 +197,48 @@ public class ModsController {
     }
 
     private void plan(Callable<InstallPlan> planning) {
-        run("catalog.checking", planning, plan -> {
-            // The window keeps updating behind the dialog, so the user could select another server only before it.
-            Server target = server;
-            if (context.dialogs().confirm(texts.get("catalog.confirm.title"), new InstallPlanPane(texts, plan),
-                    texts.get("catalog.confirm.action"), new SimpleBooleanProperty(false))) {
-                change("catalog.installing", () -> context.mods().apply(target, plan, this::showProgress));
-            }
-        }, context.dialogs()::error);
+        run(
+                "catalog.checking", planning, plan -> {
+                    // The window keeps updating behind the dialog, so the user could select another server only before it.
+                    Server target = server;
+                    if (context.dialogs().confirm(
+                            texts.get("catalog.confirm.title"), new InstallPlanPane(texts, plan),
+                            texts.get("catalog.confirm.action"), new SimpleBooleanProperty(false)
+                    )) {
+                        change("catalog.installing", () -> context.mods().apply(target, plan, this::showProgress));
+                    }
+                }, context.dialogs()::error
+        );
     }
 
     private void showProgress(double value) {
         Platform.runLater(() -> progress.setProgress(value));
     }
 
-    /** Copies mods to a client. This only reads the server, so it can be running. */
+    /**
+     * Copies mods to a client. This only reads the server, so it can be running.
+     */
     @FXML
     void sync() {
-        run("catalog.sync.searching", ClientFolder::suggestions, found -> {
-            if (found.isEmpty()) {
-                chooseClient();
-                return;
-            }
-            ContextMenu menu = new ContextMenu();
-            for (Path client : found) {
-                MenuItem item = new MenuItem(client.toString());
-                item.setMnemonicParsing(false);
-                item.setOnAction(event -> sync(client));
-                menu.getItems().add(item);
-            }
-            MenuItem other = new MenuItem(texts.get("action.browse"));
-            other.setOnAction(event -> chooseClient());
-            menu.getItems().addAll(new SeparatorMenuItem(), other);
-            menu.show(syncButton, Side.BOTTOM, 0, 4);
-        }, error -> chooseClient());
+        run(
+                "catalog.sync.searching", ClientFolder::suggestions, found -> {
+                    if (found.isEmpty()) {
+                        chooseClient();
+                        return;
+                    }
+                    ContextMenu menu = new ContextMenu();
+                    for (Path client : found) {
+                        MenuItem item = new MenuItem(client.toString());
+                        item.setMnemonicParsing(false);
+                        item.setOnAction(event -> sync(client));
+                        menu.getItems().add(item);
+                    }
+                    MenuItem other = new MenuItem(texts.get("action.browse"));
+                    other.setOnAction(event -> chooseClient());
+                    menu.getItems().addAll(new SeparatorMenuItem(), other);
+                    menu.show(syncButton, Side.BOTTOM, 0, 4);
+                }, error -> chooseClient()
+        );
     }
 
     private void chooseClient() {
@@ -230,17 +257,23 @@ public class ModsController {
     void sync(Path folder) {
         Server target = server;
         ClientSync service = context.mods().clientSync();
-        run("catalog.sync.checking", () -> service.plan(target, folder), plan -> {
-            SyncPlanPane pane = new SyncPlanPane(texts, plan);
-            if (context.dialogs().confirm(texts.get("catalog.sync.title"), pane, texts.get("catalog.sync.action"),
-                    pane.emptyProperty())) {
-                List<ClientSync.Item> chosen = pane.chosen();
-                change("catalog.sync.running", () -> service.apply(target, plan, chosen, this::showProgress),
-                        kept -> context.dialogs().info(
-                                kept.map(moved -> texts.get("catalog.sync.done.replaced", chosen.size(), moved))
-                                        .orElseGet(() -> texts.get("catalog.sync.done", chosen.size()))));
-            }
-        }, context.dialogs()::error);
+        run(
+                "catalog.sync.checking", () -> service.plan(target, folder), plan -> {
+                    SyncPlanPane pane = new SyncPlanPane(texts, plan);
+                    if (context.dialogs().confirm(
+                            texts.get("catalog.sync.title"), pane, texts.get("catalog.sync.action"),
+                            pane.emptyProperty()
+                    )) {
+                        List<ClientSync.Item> chosen = pane.chosen();
+                        change(
+                                "catalog.sync.running", () -> service.apply(target, plan, chosen, this::showProgress),
+                                kept -> context.dialogs().info(
+                                        kept.map(moved -> texts.get("catalog.sync.done.replaced", chosen.size(), moved))
+                                                .orElseGet(() -> texts.get("catalog.sync.done", chosen.size())))
+                        );
+                    }
+                }, context.dialogs()::error
+        );
     }
 
     private void remove(InstalledMod mod) {
@@ -248,8 +281,10 @@ public class ModsController {
         List<InstalledMod> dependents = ServerMods.dependents(overview, mod);
         String file = mod.entry().fileName();
         String message = dependents.isEmpty() ? texts.get("catalog.remove.confirm", mod.title(), file)
-                : texts.get("catalog.remove.needed", mod.title(), file,
-                dependents.stream().map(InstalledMod::title).distinct().collect(Collectors.joining(", ")));
+                : texts.get(
+                "catalog.remove.needed", mod.title(), file,
+                dependents.stream().map(InstalledMod::title).distinct().collect(Collectors.joining(", "))
+        );
         if (context.dialogs().confirm(message, texts.get("catalog.remove"))) {
             change("catalog.removing", () -> context.mods().remove(target, mod));
         }
@@ -259,27 +294,34 @@ public class ModsController {
         void run() throws Exception;
     }
 
-    /** Changes the mods and shows the result, also after an error, because the folder may have changed. */
+    /**
+     * Changes the mods and shows the result, also after an error, because the folder may have changed.
+     */
     private void change(String messageKey, Change change) {
-        change(messageKey, () -> {
-            change.run();
-            return null;
-        }, result -> { });
+        change(
+                messageKey, () -> {
+                    change.run();
+                    return null;
+                }, result -> {
+                }
+        );
     }
 
     private <T> void change(String messageKey, Callable<T> change, Consumer<T> onSuccess) {
         Server target = server;
         boolean[] cancelled = new boolean[1];
         onCancel = () -> cancelled[0] = true;
-        start(messageKey, change, (result, current) -> {
-            changed(target, current);
-            onSuccess.accept(result);
-        }, (error, current) -> {
-            changed(target, current);
-            if (!cancelled[0]) {
-                context.dialogs().error(error);
-            }
-        });
+        start(
+                messageKey, change, (result, current) -> {
+                    changed(target, current);
+                    onSuccess.accept(result);
+                }, (error, current) -> {
+                    changed(target, current);
+                    if (!cancelled[0]) {
+                        context.dialogs().error(error);
+                    }
+                }
+        );
         changing = true;
     }
 
@@ -290,28 +332,36 @@ public class ModsController {
         }
     }
 
-    /** Runs a task that only reads. Its result is ignored after a cancellation. */
+    /**
+     * Runs a task that only reads. Its result is ignored after a cancellation.
+     */
     private <T> void run(String messageKey, Callable<T> task, Consumer<T> onSuccess, Consumer<Throwable> onError) {
-        start(messageKey, task, (result, current) -> {
-            if (current) {
-                onSuccess.accept(result);
-            }
-        }, (error, current) -> {
-            if (current) {
-                onError.accept(error);
-            }
-        });
+        start(
+                messageKey, task, (result, current) -> {
+                    if (current) {
+                        onSuccess.accept(result);
+                    }
+                }, (error, current) -> {
+                    if (current) {
+                        onError.accept(error);
+                    }
+                }
+        );
     }
 
-    private <T> void start(String messageKey, Callable<T> task, BiConsumer<T, Boolean> onSuccess,
-                           BiConsumer<Throwable, Boolean> onError) {
+    private <T> void start(
+            String messageKey, Callable<T> task, BiConsumer<T, Boolean> onSuccess,
+            BiConsumer<Throwable, Boolean> onError
+    ) {
         idle = false;
         status.setText(texts.get(messageKey));
         progress.setProgress(MFXProgressBar.INDETERMINATE_PROGRESS);
         progressRow.setVisible(true);
         Future<?>[] started = new Future<?>[1];
-        started[0] = context.background().run(task, result -> end(started[0], result, onSuccess),
-                error -> end(started[0], error, onError));
+        started[0] = context.background().run(
+                task, result -> end(started[0], result, onSuccess),
+                error -> end(started[0], error, onError)
+        );
         work = started[0];
         refreshState();
     }
@@ -399,9 +449,10 @@ public class ModsController {
             boolean blocked = modList.getProperties().containsKey("blocked");
             title.setText(mod.title());
             details.setText(!mod.isKnown() ? texts.get("catalog.unknown", mod.entry().fileName())
-                    : newer.isPresent() ? texts.get("catalog.update.available", mod.version().number(),
-                    newer.get().number())
-                    : mod.version().number() + "  \u00b7  " + texts.get("catalog.client." + mod.version().side().clientNeed()));
+                    : newer.map(ModVersion::number)
+                    .map(number -> texts.get("catalog.update.available", mod.version().number(), number))
+                    .orElseGet(() -> mod.version().number() + "  \u00b7  "
+                            + texts.get("catalog.client." + mod.version().side().clientNeed())));
             update.setVisible(newer.isPresent());
             update.setManaged(newer.isPresent());
             update.setDisable(blocked);
@@ -409,7 +460,5 @@ public class ModsController {
             page.setManaged(mod.isKnown());
             remove.setDisable(blocked);
         }
-
     }
-
 }

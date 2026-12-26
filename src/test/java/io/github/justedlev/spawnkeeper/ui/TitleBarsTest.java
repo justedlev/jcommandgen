@@ -14,7 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @ExtendWith(JavaFxExtension.class)
 @Timeout(60)
@@ -23,7 +25,10 @@ class TitleBarsTest {
     @Test
     void showsTitleOfDialogOnce() throws Exception {
         TestWindow.onInterface(() -> {
-            Themes themes = new Themes(Theme.LIGHT, new SimpleObjectProperty<>(ColorScheme.DARK), theme -> { });
+            Themes themes = new Themes(
+                    Theme.LIGHT, new SimpleObjectProperty<>(ColorScheme.DARK), theme -> {
+            }
+            );
             Dialog<Void> dialog = new Dialog<>();
             dialog.setTitle("Before");
             new Dialogs(null, new Texts("en"), themes).style(dialog);
@@ -42,5 +47,4 @@ class TitleBarsTest {
             return null;
         });
     }
-
 }
