@@ -236,7 +236,9 @@
 
 .console { -fx-background-color: -sk-console; -fx-background-radius: 14; }
 .console-options { -fx-border-color: transparent -sk-line transparent transparent; -fx-padding: 8 3 8 3; }
-.console-options .mfx-button, .console-options .toggle-button { -fx-padding: 0.9em 0.538em 0.538em 0.538em; -fx-pref-width: 2.3em; }
+.console-options .mfx-button, .console-options .toggle-button, .players .mfx-button { -fx-padding: 0.9em 0.538em 0.538em 0.538em; -fx-pref-width: 2.3em; }
+.players { -fx-padding: 8 16 16 16; }
+.players:collapsed { -fx-padding: 8 8 16 8; }
 .console-find { -fx-border-color: transparent transparent -sk-line transparent; -fx-padding: 6 8 6 8; }
 .console-find .label { -fx-padding: 0 8 0 8; }
 .console-match { -fx-fill: -sk-match; -fx-stroke: null; }

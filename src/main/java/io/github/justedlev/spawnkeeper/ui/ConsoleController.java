@@ -11,6 +11,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
@@ -35,6 +36,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.Path;
 import javafx.stage.FileChooser;
 
@@ -65,6 +67,8 @@ public class ConsoleController {
     private static final List<String> LOOKS = Stream.of(ConsoleLine.Kind.values())
             .map(kind -> kind.name().toLowerCase(Locale.ROOT))
             .toList();
+
+    private static final PseudoClass COLLAPSED = PseudoClass.getPseudoClass("collapsed");
 
     private static final Set<ConsoleLine.Kind> LEVELS = Collections.unmodifiableSet(
             EnumSet.complementOf(EnumSet.of(ConsoleLine.Kind.COMMAND))
@@ -126,7 +130,13 @@ public class ConsoleController {
     @FXML
     private ListView<ConsoleLine> lines;
     @FXML
+    private VBox playersPane;
+    @FXML
     private Label playersTitle;
+    @FXML
+    private MFXButton playersButton;
+    @FXML
+    private Label playersCount;
     @FXML
     private ListView<String> players;
     @FXML
@@ -163,6 +173,12 @@ public class ConsoleController {
         findBar.managedProperty().bind(findBar.visibleProperty());
         findField.textProperty().addListener(observable -> find());
         findField.addEventFilter(KeyEvent.KEY_PRESSED, this::browseMatches);
+        playersTitle.visibleProperty().bind(players.visibleProperty());
+        playersCount.visibleProperty().bind(players.visibleProperty().not());
+        for (Node part : List.of(players, playersTitle, playersCount)) {
+            part.managedProperty().bind(part.visibleProperty());
+        }
+        showPlayers(context.showPlayers());
         players.setPlaceholder(new Label(texts.get("console.players.none")));
         players.setCellFactory(list -> new PlayerCell());
         command.addEventFilter(KeyEvent.KEY_PRESSED, this::browseHistory);
@@ -241,7 +257,11 @@ public class ConsoleController {
         if (!online.equals(players.getItems())) {
             players.getItems().setAll(online);
         }
-        playersTitle.setText(texts.get("console.players", online.size()));
+        String title = texts.get("console.players", online.size());
+        playersTitle.setText(title);
+        playersCount.setText(String.valueOf(online.size()));
+        playersCount.setAccessibleText(title);
+        playersCount.getTooltip().setText(title);
         javaHint.setVisible(server.process().needsNewerJava());
         boolean active = server.process().state().isActive();
         command.setDisable(!active);
@@ -508,6 +528,22 @@ public class ConsoleController {
         scroll.beforeChange();
         lines.setCellFactory(list -> new LineCell());
         context.saveWrapLines().accept(wrapButton.isSelected());
+    }
+
+    @FXML
+    void togglePlayers() {
+        // This changes the width of the console, and ConsoleScroll keeps the place.
+        showPlayers(!players.isVisible());
+        context.saveShowPlayers().accept(players.isVisible());
+    }
+
+    private void showPlayers(boolean shown) {
+        players.setVisible(shown);
+        playersPane.pseudoClassStateChanged(COLLAPSED, !shown);
+        String action = texts.get(shown ? "console.players.collapse" : "console.players.expand");
+        playersButton.setAccessibleText(action);
+        playersButton.getTooltip().setText(action);
+        playersButton.setGraphic(new MFXFontIcon(shown ? "fas-chevron-right" : "fas-chevron-left", 14));
     }
 
     boolean hasSelection() {

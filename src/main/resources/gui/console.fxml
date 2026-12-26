@@ -40,9 +40,14 @@
                 <ListView fx:id="lines" VBox.vgrow="ALWAYS"/>
             </VBox>
         </HBox>
-        <VBox styleClass="card" spacing="8" prefWidth="200" minWidth="200">
-            <Label fx:id="playersTitle" styleClass="section"/>
-            <ListView fx:id="players" VBox.vgrow="ALWAYS"/>
+        <!-- The list decides the width, so the card becomes narrow without it. -->
+        <VBox fx:id="playersPane" styleClass="card, players" alignment="TOP_CENTER" spacing="8">
+            <HBox alignment="CENTER_LEFT" spacing="4">
+                <Label fx:id="playersTitle" styleClass="section" prefWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <MFXButton fx:id="playersButton" text="" onAction="#togglePlayers" minWidth="-Infinity"><tooltip><Tooltip/></tooltip></MFXButton>
+            </HBox>
+            <Label fx:id="playersCount" styleClass="section" contentDisplay="TOP" minWidth="-Infinity"><tooltip><Tooltip/></tooltip><graphic><MFXFontIcon description="fas-user" size="14"/></graphic></Label>
+            <ListView fx:id="players" prefWidth="168" minWidth="168" VBox.vgrow="ALWAYS"/>
         </VBox>
     </HBox>
     <HBox spacing="8">

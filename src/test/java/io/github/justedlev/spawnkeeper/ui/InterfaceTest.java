@@ -63,6 +63,7 @@ import org.junit.jupiter.api.io.TempDirDeletionStrategy;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.DayOfWeek;
@@ -1221,12 +1222,7 @@ class InterfaceTest {
             assertFalse(AppStorage.inHome(home).loadSettings().wrapLines());
             assertEquals(List.of("short", words, path), consoleLines(window));
         }
-        // The data stays locked until the process ends, so the next start needs a copy.
-        Path next = home.resolve("next");
-        Files.createDirectories(next.resolve(".spawnkeeper"));
-        for (String file : List.of("settings.json", "servers.json")) {
-            Files.copy(home.resolve(".spawnkeeper").resolve(file), next.resolve(".spawnkeeper").resolve(file));
-        }
+        Path next = copyData();
         try (TestWindow window = TestWindow.open(next)) {
             window.selectTab("consoleTab");
             assertFalse(isWrapped(window));
@@ -1234,6 +1230,76 @@ class InterfaceTest {
             assertTrue(isWrapped(window));
         }
         assertTrue(AppStorage.inHome(next).loadSettings().wrapLines());
+    }
+
+    /**
+     * The data stays locked until the process ends, so the next start needs a copy.
+     */
+    private Path copyData() throws IOException {
+        Path next = home.resolve("next");
+        Files.createDirectories(next.resolve(".spawnkeeper"));
+        for (String file : List.of("settings.json", "servers.json")) {
+            Files.copy(home.resolve(".spawnkeeper").resolve(file), next.resolve(".spawnkeeper").resolve(file));
+        }
+        return next;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void collapsesPlayers(String language) throws Exception {
+        Texts texts = new Texts(language);
+        try (TestWindow window = open(language, "First", "Second")) {
+            window.click("startButton");
+            window.awaitText("stateLabel", texts.get("state.RUNNING"));
+            window.selectTab("consoleTab");
+            assertPlayersShown(window, texts, true);
+            double width = window.read("lines", ListView.class, Region::getWidth);
+
+            window.click("playersButton");
+            assertPlayersShown(window, texts, false);
+            window.await("lines", ListView.class, list -> list.getWidth() > width + 100);
+            window.awaitText("playersCount", "0");
+            assertFalse(AppStorage.inHome(home).loadSettings().showPlayers());
+
+            // The number stays up to date.
+            window.type("command", "Steve joined the game");
+            window.click("sendButton");
+            window.awaitText("playersCount", "1");
+            String online = texts.get("console.players", 1);
+            assertEquals(online, window.read("playersCount", Node.class, Node::getAccessibleText));
+            assertEquals(online, window.read("playersCount", Label.class, label -> label.getTooltip().getText()));
+
+            window.selectServer("Second");
+            window.awaitText("playersCount", "0");
+            assertPlayersShown(window, texts, false);
+            window.selectServer("First");
+            window.awaitText("playersCount", "1");
+
+            window.click("playersButton");
+            assertPlayersShown(window, texts, true);
+            window.awaitText("playersTitle", online);
+            window.await("players", ListView.class, list -> list.getItems().equals(List.of("Steve")));
+            window.await("lines", ListView.class, list -> Math.abs(list.getWidth() - width) <= 1);
+            assertTrue(AppStorage.inHome(home).loadSettings().showPlayers());
+            window.click("playersButton");
+        }
+        Path next = copyData();
+        try (TestWindow window = TestWindow.open(next)) {
+            window.selectTab("consoleTab");
+            assertPlayersShown(window, texts, false);
+            window.click("playersButton");
+            assertPlayersShown(window, texts, true);
+        }
+        assertTrue(AppStorage.inHome(next).loadSettings().showPlayers());
+    }
+
+    private static void assertPlayersShown(TestWindow window, Texts texts, boolean shown) throws Exception {
+        assertEquals(shown, window.isShown("players"));
+        assertEquals(shown, window.isShown("playersTitle"));
+        assertEquals(!shown, window.isShown("playersCount"));
+        String action = texts.get(shown ? "console.players.collapse" : "console.players.expand");
+        assertEquals(action, window.read("playersButton", Node.class, Node::getAccessibleText));
+        assertEquals(action, window.read("playersButton", ButtonBase.class, button -> button.getTooltip().getText()));
     }
 
     @Test
@@ -1912,7 +1978,7 @@ class InterfaceTest {
     void consoleFitsIntoSmallestWindow(String language) throws Exception {
         List<String> buttons = List.of(
                 "findButton", "filterButton", "levelsButton", "wrapButton", "clearButton", "copyAllButton",
-                "saveButton", "logsButton", "endButton", "sendButton"
+                "saveButton", "logsButton", "endButton", "playersButton", "sendButton"
         );
         try (TestWindow window = open(language, "First")) {
             window.click("startButton");
@@ -1933,22 +1999,36 @@ class InterfaceTest {
             window.await("javaHint", Label.class, hint -> true);
             awaitAtEnd(window);
             scroll(window, 700);
-            for (String button : buttons) {
-                window.await(
-                        button, Node.class, node -> node.getScene().getRoot().getLayoutBounds()
-                                .contains(node.localToScene(node.getLayoutBounds()))
-                );
-            }
-            // They must not cover each other either.
-            double send = window.read("sendButton", Node.class, node -> node.localToScene(0, 0).getY());
-            for (String button : buttons.subList(0, buttons.size() - 1)) {
-                assertTrue(
-                        window.read(
-                                button, Node.class,
-                                node -> node.localToScene(node.getLayoutBounds()).getMaxY()
-                        ) <= send, button
-                );
-            }
+            assertFitIntoWindow(window, buttons);
+            // The title is not cut off in either language.
+            assertEquals(
+                    window.read("playersTitle", Label.class, Label::getText),
+                    window.read("playersTitle", Label.class, title -> ((Text) title.lookup(".text")).getText())
+            );
+            window.click("playersButton");
+            awaitScrolled(window);
+            assertFitIntoWindow(
+                    window, Stream.concat(Stream.of("playersCount"), buttons.stream()).toList()
+            );
+        }
+    }
+
+    private static void assertFitIntoWindow(TestWindow window, List<String> controls) throws Exception {
+        for (String control : controls) {
+            window.await(
+                    control, Node.class, node -> node.getScene().getRoot().getLayoutBounds()
+                            .contains(node.localToScene(node.getLayoutBounds()))
+            );
+        }
+        // They must not cover each other either.
+        double send = window.read("sendButton", Node.class, node -> node.localToScene(0, 0).getY());
+        for (String control : controls.subList(0, controls.size() - 1)) {
+            assertTrue(
+                    window.read(
+                            control, Node.class,
+                            node -> node.localToScene(node.getLayoutBounds()).getMaxY()
+                    ) <= send, control
+            );
         }
     }
 
@@ -2038,6 +2118,63 @@ class InterfaceTest {
                     TestWindow.awaitTrue("The text moved", () -> Math.abs(topOf(window, found) - top) <= 1.5);
                 }
             }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void collapsingPlayersKeepsPlace(boolean wrap) throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("consoleTab");
+            if (!wrap) {
+                window.click("wrapButton");
+            }
+            addLines(window, manyLines(0, 5000));
+            awaitAtEnd(window);
+            for (int i = 0; i < 4; i++) {
+                window.click("playersButton");
+                assertEquals(
+                        List.of(), drawnFrames(window, 8).stream().filter(atEnd -> !atEnd).toList(),
+                        "The console left the end at step " + i
+                );
+                addLines(window, manyLines(5000 + i * 50, 50));
+                awaitAtEnd(window);
+            }
+
+            scroll(window, 3000);
+            assertCollapsingKeepsFirstLine(window);
+            // Unlike the wheel, the keyboard moves the list only with its next layout.
+            for (int i = 0; i < 3; i++) {
+                window.press("lines", KeyCode.PAGE_UP, false);
+                assertCollapsingKeepsFirstLine(window);
+            }
+
+            window.click("findButton");
+            window.type("findField", "line 2506");
+            awaitMarkInView(window);
+            awaitScrolled(window);
+            Object found = window.read("lines", ListView.class, list -> list.getSelectionModel().getSelectedItem());
+            assertCollapsingKeeps(window, found);
+        }
+    }
+
+    private static void assertCollapsingKeepsFirstLine(TestWindow window) throws Exception {
+        awaitScrolled(window);
+        assertFalse(isAtEnd(window));
+        assertCollapsingKeeps(
+                window, window.read("lines", ListView.class, list -> flow(list).getFirstVisibleCell().getItem())
+        );
+    }
+
+    private static void assertCollapsingKeeps(TestWindow window, Object line) throws Exception {
+        double top = topOf(window, line);
+        for (int i = 0; i < 4; i++) {
+            window.click("playersButton");
+            awaitScrolled(window);
+            double now = topOf(window, line);
+            // A line that begins above the edge can be too low to begin as far above it as before.
+            assertTrue(Math.abs(now - top) <= 1.5 || top < 0 && now > top && now <= 1, top + " became " + now);
+            assertFalse(isAtEnd(window));
         }
     }
 

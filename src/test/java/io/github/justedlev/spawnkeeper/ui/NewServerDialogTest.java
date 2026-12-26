@@ -141,6 +141,7 @@ class NewServerDialogTest {
                     }, language -> {
             }, Map.of(), shortcuts -> {
             }, true, wrap -> {
+            }, true, show -> {
             },
                     themes, null
             ));
