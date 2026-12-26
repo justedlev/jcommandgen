@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- LogSystem sets the system properties from spawnkeeper.properties and then loads this file. -->
+<!-- LogSystem sets the system properties from Configuration and then loads this file. -->
 <Configuration status="WARN">
 
     <Properties>

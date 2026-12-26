@@ -19,11 +19,17 @@ its own license. The "licenses" folder contains the license texts that the compo
   (licenses/javafx/jpeg_fx.md). This software is based in part on the work of the Independent JPEG Group.
   Source code: https://github.com/openjdk/jfx21u
 
-* Jackson (jackson-databind, jackson-core, jackson-annotations, and jackson-dataformat-toml)
+* Jackson (jackson-databind, jackson-core, jackson-annotations, jackson-dataformat-toml, and
+  jackson-dataformat-yaml)
   Copyright 2007-, Tatu Saloranta
   Used under the Apache License 2.0. Each jar file contains its license and notices in META-INF.
   https://github.com/FasterXML/jackson
   https://github.com/FasterXML/jackson-dataformats-text
+
+* SnakeYAML (snakeyaml)
+  Copyright (c) 2008, SnakeYAML
+  Used under the Apache License 2.0. See the LICENSE file.
+  https://bitbucket.org/snakeyaml/snakeyaml
 
 * OSHI (oshi-core and oshi-common)
   Copyright 2010-2023 The OSHI Project Contributors

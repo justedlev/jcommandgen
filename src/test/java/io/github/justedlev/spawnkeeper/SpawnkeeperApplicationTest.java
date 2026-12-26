@@ -22,7 +22,7 @@ class SpawnkeeperApplicationTest {
     void logsStartProblemsAndEnd() throws Exception {
         AppStorage storage = AppStorage.inHome(home);
         Files.createDirectories(storage.logDirectory());
-        Files.writeString(storage.configurationFile(), "logging.level=secret\n");
+        Files.writeString(storage.configurationFiles().get(1), "logging:\n  level: secret\n");
         try (LogFile log = new LogFile(storage.logDirectory())) {
             SpawnkeeperApplication.startLog(storage);
             new SpawnkeeperApplication().stop();
@@ -32,7 +32,8 @@ class SpawnkeeperApplicationTest {
                     lines.get(0).contains("] i.g.j.s.SpawnkeeperApplication           : Spawnkeeper (development "
                             + "version) started, Java " + System.getProperty("java.version")), lines.get(0)
             );
-            assertTrue(lines.get(1).contains(" WARN ") && lines.get(1).contains("logging.level must be"), lines.get(1));
+            assertTrue(lines.get(1).contains(" WARN "), lines.get(1));
+            assertTrue(lines.get(1).contains("spawnkeeper.yml: logging.level must be"), lines.get(1));
             assertTrue(lines.get(2).endsWith(": Spawnkeeper closes"), lines.get(2));
             assertFalse(log.read().contains("secret"));
         }

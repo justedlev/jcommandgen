@@ -131,10 +131,10 @@ public final class AppStorage {
     }
 
     /**
-     * Where the user can change the technical settings. The file does not exist unless the user creates it.
+     * Where the user can change the technical settings. None of the files exists unless the user creates it.
      */
-    public Path configurationFile() {
-        return directory.resolve(Configuration.FILE);
+    public List<Path> configurationFiles() {
+        return Configuration.FILES.stream().map(directory::resolve).toList();
     }
 
     /**
