@@ -71,11 +71,15 @@ class LogSystemTest {
         onThread("JavaFX Application Thread", () -> LOG.warn("Careful"));
         long process = ProcessHandle.current().pid();
         List<String> lines = log().lines().toList();
-        assertTrue(lines.get(0).matches(START + " INFO " + process + " --- \\[           main] "
-                + "i\\.g\\.j\\.s\\.f\\.LogSystemTest {18}: Ready"), lines.get(0));
+        assertTrue(
+                lines.get(0).matches(START + " INFO " + process + " --- \\[           main] "
+                        + "i\\.g\\.j\\.s\\.f\\.LogSystemTest {18}: Ready"), lines.get(0)
+        );
         // Names of threads that are too long lose their beginning.
-        assertTrue(lines.get(1).matches(START + " WARN " + process + " --- \\[lication Thread] "
-                + "i\\.g\\.j\\.s\\.f\\.LogSystemTest {18}: Careful"), lines.get(1));
+        assertTrue(
+                lines.get(1).matches(START + " WARN " + process + " --- \\[lication Thread] "
+                        + "i\\.g\\.j\\.s\\.f\\.LogSystemTest {18}: Careful"), lines.get(1)
+        );
         assertEquals(2, lines.size());
     }
 
@@ -105,8 +109,10 @@ class LogSystemTest {
         LOG.info("first\nsecond\r\n2026-01-01T00:00:00.000Z  INFO forged\u001b[31m");
         List<String> lines = log().lines().toList();
         assertEquals(1, lines.size());
-        assertTrue(lines.getFirst().endsWith(": first\\nsecond\\r\\n2026-01-01T00:00:00.000Z  INFO forged[31m"),
-                lines.getFirst());
+        assertTrue(
+                lines.getFirst().endsWith(": first\\nsecond\\r\\n2026-01-01T00:00:00.000Z  INFO forged[31m"),
+                lines.getFirst()
+        );
     }
 
     @Test
@@ -118,12 +124,12 @@ class LogSystemTest {
         new Texts("en").describe(error);
         String log = log();
         List<String> lines = log.lines().toList();
-        assertTrue(lines.get(0).matches(START
-                + "ERROR .* i\\.g\\.j\\.s\\.u\\.Texts +: Unexpected error"),
-                log);
+        assertTrue(lines.get(0).matches(START + "ERROR .* i\\.g\\.j\\.s\\.u\\.Texts +: Unexpected error"), log);
         assertEquals("java.io.IOException (message left out)", lines.get(1));
-        assertTrue(lines.get(2).startsWith("\tat " + LogSystemTest.class.getName() + ".logsShownErrorsWithStackTrace("),
-                log);
+        assertTrue(
+                lines.get(2).startsWith("\tat " + LogSystemTest.class.getName() + ".logsShownErrorsWithStackTrace("),
+                log
+        );
         assertTrue(log.contains("\tSuppressed: java.nio.file.AccessDeniedException"), log);
         assertTrue(log.contains("Caused by: java.lang.IllegalStateException (message left out)"), log);
         assertFalse(log.contains("private"), log);
@@ -174,10 +180,14 @@ class LogSystemTest {
 
     @Test
     void keepsHarmlessMessages() {
-        assertEquals("java.nio.file.FileSystemException: The disk is full",
-                SafeThrowableConverter.describe(new FileSystemException("/home/player", null, "The disk is full")));
-        assertEquals("java.io.IOException: No space left on device",
-                SafeThrowableConverter.describe(new IOException("No space left on device")));
+        assertEquals(
+                "java.nio.file.FileSystemException: The disk is full",
+                SafeThrowableConverter.describe(new FileSystemException("/home/player", null, "The disk is full"))
+        );
+        assertEquals(
+                "java.io.IOException: No space left on device",
+                SafeThrowableConverter.describe(new IOException("No space left on device"))
+        );
         assertEquals(
                 "java.lang.NullPointerException: name",
                 SafeThrowableConverter.describe(new NullPointerException("name"))
@@ -255,9 +265,13 @@ class LogSystemTest {
         stop();
         assertEquals("user", Files.readString(data.resolve("other.9.log")));
         try (Stream<Path> list = Files.list(data)) {
-            assertEquals(IntStream.range(0, count).mapToObj(i -> "spawnkeeper." + i + ".log").toList(),
+            assertEquals(
+                    IntStream.range(0, count).mapToObj(i -> "spawnkeeper." + i + ".log").toList(),
                     list.map(path -> path.getFileName().toString())
-                            .filter(name -> name.startsWith("spawnkeeper")).sorted().toList());
+                            .filter(name -> name.startsWith("spawnkeeper"))
+                            .sorted()
+                            .toList()
+            );
         }
         assertTrue(log().endsWith(": message 199" + System.lineSeparator()), log());
         assertTrue(Files.size(data.resolve("spawnkeeper.0.log")) < 4000);
