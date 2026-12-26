@@ -73,9 +73,20 @@ public record Configuration(URI mojang, URI paper, URI purpur, URI fabric, URI q
         } catch (IOException | IllegalArgumentException e) {
             return new Loaded(defaults(), List.of(FILE + " is damaged, so the defaults are used"));
         }
+        renameOldKeys(custom);
         Values values = new Values(custom);
         Configuration configuration = values.configuration();
         return new Loaded(configuration, List.copyOf(values.problems));
+    }
+
+    /** Until version 1.1.0, the settings of the log started with "log". */
+    private static void renameOldKeys(Properties custom) {
+        for (String name : List.of("file-size-kb", "files", "level")) {
+            Object value = custom.remove("log." + name);
+            if (value != null) {
+                custom.putIfAbsent("logging." + name, value);
+            }
+        }
     }
 
     /** Takes each value from the user if it can be used, and otherwise from the defaults. */
@@ -121,9 +132,9 @@ public record Configuration(URI mojang, URI paper, URI purpur, URI fabric, URI q
                     number("console.lines", 100, 100_000),
                     Duration.ofMillis(number("usage.interval-millis", 250, 60_000)),
                     Duration.ofSeconds(number("folder.open-timeout-seconds", 1, 60)),
-                    number("log.file-size-kb", 64, 102_400) * 1024,
-                    number("log.files", 1, 20),
-                    value("log.level", "ERROR, WARN, INFO, or DEBUG",
+                    number("logging.file-size-kb", 64, 102_400) * 1024,
+                    number("logging.files", 1, 20),
+                    value("logging.level", "ERROR, WARN, INFO, or DEBUG",
                             text -> Optional.of(LogLevel.valueOf(text.toUpperCase(Locale.ROOT)))));
         }
 

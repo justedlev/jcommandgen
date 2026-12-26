@@ -8,8 +8,8 @@ import io.github.justedlev.spawnkeeper.mods.local.ClientFolder;
 import io.github.justedlev.spawnkeeper.server.Server;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
-import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -31,7 +31,7 @@ import java.util.function.DoubleConsumer;
 import java.util.stream.Collectors;
 
 /** Copies the mods that players need from a server to a Minecraft client folder. */
-@CustomLog
+@Slf4j
 @RequiredArgsConstructor
 public final class ClientSync {
 

@@ -39,7 +39,7 @@ class EventLogTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        log = LogFile.start(home.resolve("log"), "log.level=DEBUG");
+        log = LogFile.start(home.resolve("log"), "logging.level=DEBUG");
         folder = Files.createDirectory(home.resolve("Folder of Anna"));
         manager = new ServerManager(AppStorage.inHome(home), Configuration.defaults());
         ServerProfile created = ServerProfile.create("Server of Anna", FakeServer.createJar(folder));

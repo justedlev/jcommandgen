@@ -2,12 +2,13 @@ package io.github.justedlev.spawnkeeper.files;
 
 import io.github.justedlev.spawnkeeper.UserException;
 import org.apache.logging.log4j.core.LogEvent;
-import org.apache.logging.log4j.core.layout.AbstractStringLayout;
-import org.apache.logging.log4j.core.layout.PatternLayout;
+import org.apache.logging.log4j.core.config.plugins.Plugin;
+import org.apache.logging.log4j.core.pattern.ConverterKeys;
+import org.apache.logging.log4j.core.pattern.LogEventPatternConverter;
+import org.apache.logging.log4j.core.pattern.PatternConverter;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystemException;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -17,17 +18,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Writes the log with this pattern of Log4j:
+ * Writes the error of a log entry, as {@code %safeEx} in {@code log4j2-spawnkeeper.xml}. Unlike {@code %ex} of Log4j,
+ * it leaves out the messages of errors, because users attach the log to public reports, and a message can contain
+ * private data, such as a path or a line of a file. Only messages that are known to be harmless stay.
  *
- * <pre>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p %pid --- [%15.15t] %-40.40c{1.} : %m%ex%n</pre>
- *
- * <p>Log4j writes the part before the message. The rest is written here, because {@code %ex} would include the messages
- * of errors. They can contain private data, such as a path or a line of a file. Only messages that are known to be
- * harmless stay.
+ * <p>A problem that the user can solve needs no stack trace. Its text key and the place that found it are added to the
+ * message.
  */
-final class LogFormatter extends AbstractStringLayout {
-
-    private static final String START = "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p %pid --- [%15.15t] %-40.40c{1.} : ";
+@Plugin(name = "SafeThrowableConverter", category = PatternConverter.CATEGORY)
+@ConverterKeys("safeEx")
+public final class SafeThrowableConverter extends LogEventPatternConverter {
 
     /** The status of a service, or the number that the system gives when a program cannot be started. */
     private static final Pattern CODE = Pattern.compile(
@@ -37,31 +37,36 @@ final class LogFormatter extends AbstractStringLayout {
             "There is not enough space on the disk", "Input/output error", "Read-only file system",
             "Too many open files", "Connection reset", "Broken pipe");
 
-    /** Would otherwise add the error itself, because the pattern does not contain it. */
-    private final PatternLayout start = PatternLayout.newBuilder().setPattern(START).setAlwaysWriteExceptions(false)
-            .build();
+    private SafeThrowableConverter() {
+        super("SafeThrowable", "throwable");
+    }
 
-    LogFormatter() {
-        super(StandardCharsets.UTF_8);
+    /** Log4j calls this for each use in a pattern. */
+    public static SafeThrowableConverter newInstance(String[] options) {
+        return new SafeThrowableConverter();
+    }
+
+    /** Otherwise Log4j would add the complete error itself. */
+    @Override
+    public boolean handlesThrowable() {
+        return true;
     }
 
     @Override
-    public String toSerializable(LogEvent entry) {
-        String line = start.toSerializable(entry) + clean(entry.getMessage().getFormattedMessage())
-                + System.lineSeparator();
-        return entry.getThrown() == null ? line : line + trace(entry.getThrown());
-    }
-
-    /** Further lines are indented, so that no text can look like an entry of its own. */
-    private static String clean(String message) {
-        return String.valueOf(message).replaceAll("\\R", "\n").replaceAll("[\\p{Cntrl}&&[^\n\t]]", "")
-                .replace("\n", System.lineSeparator() + "\t");
-    }
-
-    private static String trace(Throwable error) {
-        StringWriter text = new StringWriter();
-        copy(error, new IdentityHashMap<>()).printStackTrace(new PrintWriter(text));
-        return text.toString();
+    public void format(LogEvent event, StringBuilder output) {
+        Throwable error = event.getThrown();
+        if (error instanceof UserException user) {
+            output.append(": ").append(user.key());
+            StackTraceElement[] trace = user.getStackTrace();
+            if (trace.length > 0) {
+                output.append(" (").append(trace[0].getFileName()).append(':').append(trace[0].getLineNumber())
+                        .append(')');
+            }
+        } else if (error != null) {
+            StringWriter text = new StringWriter();
+            copy(error, new IdentityHashMap<>()).printStackTrace(new PrintWriter(text));
+            output.append(System.lineSeparator()).append(text.toString().stripTrailing());
+        }
     }
 
     private static Trace copy(Throwable error, Map<Throwable, Trace> known) {
@@ -81,20 +86,22 @@ final class LogFormatter extends AbstractStringLayout {
         return copy;
     }
 
-    /** Returns the type of the error, and its message only if that cannot contain private data. */
-    static String describe(Throwable error) {
+    /** Names an error in one line: its type, and its message only if that cannot contain private data. */
+    public static String describe(Throwable error) {
+        if (error instanceof UserException user) {
+            return user.key();
+        }
         String type = error.getClass().getName();
         String message = error.getMessage();
         if (message == null) {
             return type;
         }
         String harmless = harmless(error, message);
-        return type + (harmless == null ? " (message left out)" : ": " + clean(harmless));
+        return type + (harmless == null ? " (message left out)" : ": " + harmless.replaceAll("\\p{Cntrl}+", " "));
     }
 
     private static String harmless(Throwable error, String message) {
         return switch (error) {
-            case UserException user -> user.key();
             // The rest of the message is the path.
             case FileSystemException file -> file.getReason();
             // These describe the code and not the data.

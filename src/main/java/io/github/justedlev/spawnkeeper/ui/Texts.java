@@ -1,8 +1,8 @@
 package io.github.justedlev.spawnkeeper.ui;
 
 import io.github.justedlev.spawnkeeper.UserException;
-import lombok.CustomLog;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /** User interface texts in the selected language. */
-@CustomLog
+@Slf4j
 public final class Texts {
 
     private static final String DEFAULT = "en";
@@ -63,10 +63,11 @@ public final class Texts {
 
     /** Returns the message to show for an error, and logs the error because the message has no stack trace. */
     public String describe(Throwable error) {
-        LOG.error(error);
         if (error instanceof UserException user) {
+            LOG.info("The user can solve this problem", error);
             return get(user.key(), user.arguments());
         }
+        LOG.error("Unexpected error", error);
         String type = error.getClass().getSimpleName();
         return get("error.unexpected", error.getMessage() == null ? type : type + ": " + error.getMessage());
     }

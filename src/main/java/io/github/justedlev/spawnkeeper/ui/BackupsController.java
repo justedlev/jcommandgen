@@ -24,7 +24,7 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import lombok.CustomLog;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-@CustomLog
+@Slf4j
 public class BackupsController {
 
     private static final List<Integer> INTERVALS = List.of(1, 2, 3, 6, 12, 24);
@@ -211,7 +211,7 @@ public class BackupsController {
                 showResult(server.automaticBackups().result());
                 refreshState();
             }
-        }, LOG::error);
+        }, error -> LOG.error("The backups were not read", error));
         Path directory = server.profile().directoryPath();
         context.background().run(() -> Backups.list(directory), found -> {
             if (current == refreshes) {

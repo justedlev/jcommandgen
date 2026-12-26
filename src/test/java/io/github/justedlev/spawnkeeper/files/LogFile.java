@@ -29,7 +29,7 @@ public final class LogFile implements AutoCloseable {
         try {
             Path file = Files.createDirectories(directory).resolve("test.properties");
             Files.writeString(file, settings);
-            AppLog.start(directory, Configuration.load(file).configuration());
+            LogSystem.start(directory, Configuration.load(file).configuration());
         } catch (IOException e) {
             throw new AssertionError(e);
         }

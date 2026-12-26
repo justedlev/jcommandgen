@@ -1,12 +1,12 @@
 package io.github.justedlev.spawnkeeper.server;
 
 import io.github.justedlev.spawnkeeper.UserException;
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.Backups;
+import io.github.justedlev.spawnkeeper.files.SafeThrowableConverter;
 import io.github.justedlev.spawnkeeper.model.BackupSchedule;
 import lombok.AccessLevel;
-import lombok.CustomLog;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /** Creates, restores, and deletes backups in coordination with the server process. */
-@CustomLog
+@Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WorldBackup {
 
@@ -172,7 +172,7 @@ public final class WorldBackup {
 
     /** Only in one line, because the interface shows the error, which logs its stack trace. */
     private static void logFailure(Server server, String message, Throwable error) {
-        LOG.warn(server.profile().logName() + ": " + message + ": " + AppLog.reason(error));
+        LOG.warn(server.profile().logName() + ": " + message + ": " + SafeThrowableConverter.describe(error));
     }
 
 }

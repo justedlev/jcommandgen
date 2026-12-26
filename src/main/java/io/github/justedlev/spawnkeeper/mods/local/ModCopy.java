@@ -4,8 +4,8 @@ import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.files.ServerLayout;
 import io.github.justedlev.spawnkeeper.server.Server;
 import lombok.AccessLevel;
-import lombok.CustomLog;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Copies mods from a client to a server: all of them, or none if something fails. */
-@CustomLog
+@Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ModCopy {
 

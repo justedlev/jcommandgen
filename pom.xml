@@ -17,7 +17,6 @@
         <maven.compiler.release>25</maven.compiler.release>
         <compiler.plugin.version>3.16.0</compiler.plugin.version>
         <surefire.plugin.version>3.7.0</surefire.plugin.version>
-        <commons-logging.version>1.4.0</commons-logging.version>
         <jackson.version>2.23.1</jackson.version>
         <javafx.version>27.0.1.1</javafx.version>
         <materialfx.version>11.17.0</materialfx.version>
@@ -76,18 +75,25 @@
             <version>${vavr.version}</version>
         </dependency>
 
-        <!-- The application logs through this, and it finds Log4j on its own. See AppLog -->
         <dependency>
-            <groupId>commons-logging</groupId>
-            <artifactId>commons-logging</artifactId>
-            <version>${commons-logging.version}</version>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
         </dependency>
 
-        <!-- Not only at runtime, because LogConfiguration sets it up in code -->
+        <!-- Not only at runtime, because of LogSystem and SafeThrowableConverter -->
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-core</artifactId>
             <version>${log4j.version}</version>
+        </dependency>
+
+        <!-- Passes the messages of SLF4J to Log4j, also those of OSHI -->
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-slf4j2-impl</artifactId>
+            <version>${log4j.version}</version>
+            <scope>runtime</scope>
         </dependency>
 
         <!-- Only needed to compile, so it is not part of the application -->
@@ -96,14 +102,6 @@
             <artifactId>lombok</artifactId>
             <version>${lombok.version}</version>
             <scope>provided</scope>
-        </dependency>
-
-        <!-- OSHI logs through SLF4J, which prints a warning at startup if it has nowhere to write -->
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-nop</artifactId>
-            <version>${slf4j.version}</version>
-            <scope>runtime</scope>
         </dependency>
 
         <dependency>
@@ -131,8 +129,26 @@
                             <artifactId>lombok</artifactId>
                             <version>${lombok.version}</version>
                         </path>
+                        <!-- Registers SafeThrowableConverter -->
+                        <path>
+                            <groupId>org.apache.logging.log4j</groupId>
+                            <artifactId>log4j-core</artifactId>
+                            <version>${log4j.version}</version>
+                        </path>
                     </annotationProcessorPaths>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>default-compile</id>
+                        <configuration>
+                            <compilerArgs>
+                                <!-- Log4j prints a warning without them -->
+                                <arg>-Alog4j.graalvm.groupId=${project.groupId}</arg>
+                                <arg>-Alog4j.graalvm.artifactId=${project.artifactId}</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
             <plugin>

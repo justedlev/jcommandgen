@@ -13,7 +13,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
-import lombok.CustomLog;
+import lombok.extern.slf4j.Slf4j;
 
 import java.net.SocketException;
 import java.time.Duration;
@@ -23,7 +23,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 
 /** The dashboard: cards and charts with the players and resource usage of the selected server. */
-@CustomLog
+@Slf4j
 public class OverviewController {
 
     private static final String UNKNOWN = "\u2013";
@@ -170,7 +170,7 @@ public class OverviewController {
                     addresses = found;
                 }, error -> {
                     findingAddresses = false;
-                    LOG.error(error);
+                    LOG.error("The addresses of the server were not found", error);
                 });
     }
 

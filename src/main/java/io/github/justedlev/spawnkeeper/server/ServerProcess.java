@@ -5,7 +5,7 @@ import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.files.Eula;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.justedlev.spawnkeeper.mods.local.ServerSoftware;
-import lombok.CustomLog;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.TreeSet;
 
 /** Runs a server and tracks its state from the process and its log. All methods are thread-safe. */
-@CustomLog
+@Slf4j
 public final class ServerProcess {
 
     private final Configuration configuration;

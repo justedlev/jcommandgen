@@ -2,13 +2,13 @@ package io.github.justedlev.spawnkeeper.server;
 
 import io.github.justedlev.spawnkeeper.Configuration;
 import io.github.justedlev.spawnkeeper.UserException;
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.AppStorage;
+import io.github.justedlev.spawnkeeper.files.SafeThrowableConverter;
 import io.github.justedlev.spawnkeeper.files.ServerFiles;
 import io.github.justedlev.spawnkeeper.model.BackupSchedule;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.vavr.control.Try;
-import lombok.CustomLog;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** The list of managed servers. Every change is saved immediately. All methods are thread-safe. */
-@CustomLog
+@Slf4j
 public final class ServerManager {
 
     private final AppStorage storage;
@@ -137,7 +137,7 @@ public final class ServerManager {
             deleted = true;
             LOG.info(server.profile().logName() + ": deleted with its files");
         } catch (IOException | UserException | RuntimeException e) {
-            LOG.warn(server.profile().logName() + ": not deleted: " + AppLog.reason(e));
+            LOG.warn(server.profile().logName() + ": not deleted: " + SafeThrowableConverter.describe(e));
             throw e;
         } finally {
             // As in remove, nothing may use the server afterwards.

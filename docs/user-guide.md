@@ -602,12 +602,13 @@ Some values that rarely need a change are not in the window. To change them:
 | `console.lines` | 5000 | How many lines the console shows |
 | `usage.interval-millis` | 1000 | Time between two measurements of the resource usage |
 | `folder.open-timeout-seconds` | 10 | How long to wait on Linux for the program that opens a folder |
-| `log.file-size-kb` | 1024 | Size of one log file |
-| `log.files` | 2 | Number of log files |
-| `log.level` | `INFO` | The lowest level that is written to the log file: `ERROR`, `WARN`, `INFO`, or `DEBUG`. `DEBUG` writes the most |
+| `logging.file-size-kb` | 1024 | Size of one log file |
+| `logging.files` | 2 | Number of log files |
+| `logging.level` | `INFO` | The lowest level that is written to the log file: `ERROR`, `WARN`, `INFO`, or `DEBUG`. `DEBUG` writes the most |
 
 If a name is wrong or a value cannot be used, Spawnkeeper uses the default and writes a warning to its log file. The
-[default file](../src/main/resources/spawnkeeper.properties) shows which values are allowed.
+[default file](../src/main/resources/spawnkeeper.properties) shows which values are allowed. The names `log.level`,
+`log.files`, and `log.file-size-kb` from version 1.1.0 and earlier still work.
 
 **Only enter addresses you trust.** The services decide which server files are downloaded, and these programs run on
 your computer. Addresses must start with `https://`. Mod files always come from Modrinth's own file server.
