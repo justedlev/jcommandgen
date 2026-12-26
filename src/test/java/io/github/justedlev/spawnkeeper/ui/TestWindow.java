@@ -39,7 +39,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * The real application in a window, with its data in another home folder.
@@ -68,8 +68,10 @@ final class TestWindow implements AutoCloseable {
                 window.application.start(window.stage);
                 return null;
             });
-            window.servers = window.read("serverList", ListView.class,
-                    list -> ((ListView<?>) list).getItems().stream().map(Server.class::cast).toList());
+            window.servers = window.read(
+                    "serverList", ListView.class,
+                    list -> ((ListView<?>) list).getItems().stream().map(Server.class::cast).toList()
+            );
             return window;
         } catch (Throwable e) {
             try {
@@ -81,7 +83,9 @@ final class TestWindow implements AutoCloseable {
         }
     }
 
-    /** The application chooses its data folder when it is created, so the real one is never used. */
+    /**
+     * The application chooses its data folder when it is created, so the real one is never used.
+     */
     private static SpawnkeeperApplication createApplication(Path home) {
         String realHome = System.getProperty("user.home");
         System.setProperty("user.home", home.toString());
@@ -92,10 +96,14 @@ final class TestWindow implements AutoCloseable {
         }
     }
 
-    /** Waits until a control is shown and its value matches. */
+    /**
+     * Waits until a control is shown and its value matches.
+     */
     <T extends Node> void await(String id, Class<T> type, Predicate<T> condition) throws Exception {
-        awaitTrue("#" + id + " did not reach the expected state",
-                () -> shown(id, type).filter(condition).findFirst().isPresent());
+        awaitTrue(
+                "#" + id + " did not reach the expected state",
+                () -> shown(id, type).filter(condition).findFirst().isPresent()
+        );
     }
 
     void awaitText(String id, String text) throws Exception {
@@ -114,13 +122,17 @@ final class TestWindow implements AutoCloseable {
         return read(id, Node.class, Node::isDisabled);
     }
 
-    /** Waits until a control is shown and reads a value from it. */
+    /**
+     * Waits until a control is shown and reads a value from it.
+     */
     <T extends Node, R> R read(String id, Class<T> type, Function<T, R> value) throws Exception {
         await(id, type, node -> true);
         return onInterface(() -> value.apply(shown(id, type).findFirst().orElseThrow()));
     }
 
-    /** Waits until a button can be used and presses it. */
+    /**
+     * Waits until a button can be used and presses it.
+     */
     void click(String id) throws Exception {
         await(id, ButtonBase.class, button -> !button.isDisabled());
         onInterface(() -> {
@@ -137,7 +149,9 @@ final class TestWindow implements AutoCloseable {
         });
     }
 
-    /** Changes a value of {@code server.properties}, whose fields have no {@code fx:id}. */
+    /**
+     * Changes a value of {@code server.properties}, whose fields have no {@code fx:id}.
+     */
     void typeProperty(String key, String text) throws Exception {
         awaitTrue("There is no field for " + key, () -> property(key).findFirst().isPresent());
         onInterface(() -> {
@@ -147,49 +161,70 @@ final class TestWindow implements AutoCloseable {
     }
 
     void awaitProperty(String key, String expected) throws Exception {
-        awaitTrue(key + " is not " + expected,
-                () -> property(key).anyMatch(field -> field.getText().equals(expected)));
+        awaitTrue(
+                key + " is not " + expected,
+                () -> property(key).anyMatch(field -> field.getText().equals(expected))
+        );
     }
 
-    /** Reads from the field of a setting, or edits it like a user, which can be undone. */
+    /**
+     * Reads from the field of a setting, or edits it like a user, which can be undone.
+     */
     <R> R withProperty(String key, Function<TextInputControl, R> action) throws Exception {
         awaitTrue("There is no field for " + key, () -> property(key).findFirst().isPresent());
         return onInterface(() -> action.apply(property(key).findFirst().orElseThrow()));
     }
 
-    /** The filter hides fields without removing them. */
+    /**
+     * The filter hides fields without removing them.
+     */
     boolean isPropertyShown(String key) throws Exception {
         return onInterface(() -> property(key).anyMatch(TestWindow::isTreeVisible));
     }
 
     void selectTab(String id) throws Exception {
-        read("tabs", TabPane.class, tabs -> {
-            tabs.getSelectionModel().select(tabs.getTabs().stream()
-                    .filter(tab -> id.equals(tab.getId()))
-                    .findFirst()
-                    .orElseThrow());
-            return null;
-        });
+        read(
+                "tabs", TabPane.class, tabs -> {
+                    tabs.getSelectionModel().select(tabs.getTabs().stream()
+                            .filter(tab -> id.equals(tab.getId()))
+                            .findFirst()
+                            .orElseThrow());
+                    return null;
+                }
+        );
     }
 
-    /** Presses a key together with Ctrl, as a user does while the window has the focus. */
+    /**
+     * Presses a key together with Ctrl, as a user does while the window has the focus.
+     */
     void pressShortcut(KeyCode key) throws Exception {
         onInterface(() -> {
-            Event.fireEvent(stage.getScene(),
-                    new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, false, true, false, false));
+            Event.fireEvent(
+                    stage.getScene(),
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, false, true, false, false)
+            );
             return null;
         });
     }
 
-    /** Presses a key in a control. */
+    /**
+     * Presses a key in a control.
+     */
     void press(String id, KeyCode key, boolean shift) throws Exception {
-        read(id, Node.class, node -> {
-            Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, shift, false, false, false));
-            return null;
-        });
+        read(
+                id, Node.class, node -> {
+                    Event.fireEvent(
+                            node,
+                            new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, shift, false, false, false)
+                    );
+                    return null;
+                }
+        );
     }
 
-    /** For actions that begin with a dialog of the operating system, which tests cannot use. */
+    /**
+     * For actions that begin with a dialog of the operating system, which tests cannot use.
+     */
     ConsoleController console() throws Exception {
         return onInterface(() -> {
             Field main = SpawnkeeperApplication.class.getDeclaredField("controller");
@@ -201,20 +236,24 @@ final class TestWindow implements AutoCloseable {
     }
 
     void selectServer(String name) throws Exception {
-        read("serverList", ListView.class, list -> {
-            for (Object item : list.getItems()) {
-                if (((Server) item).profile().name().equals(name)) {
-                    list.getSelectionModel().select(list.getItems().indexOf(item));
-                    return null;
+        read(
+                "serverList", ListView.class, list -> {
+                    for (Object item : list.getItems()) {
+                        if (((Server) item).profile().name().equals(name)) {
+                            list.getSelectionModel().select(list.getItems().indexOf(item));
+                            return null;
+                        }
+                    }
+                    return fail("There is no server " + name);
                 }
-            }
-            return fail("There is no server " + name);
-        });
+        );
     }
 
     MenuItem menuItem(Predicate<MenuItem> condition) throws Exception {
-        return read("appMenu", MenuButton.class,
-                menu -> flatten(menu.getItems()).filter(condition).findFirst().orElseThrow());
+        return read(
+                "appMenu", MenuButton.class,
+                menu -> flatten(menu.getItems()).filter(condition).findFirst().orElseThrow()
+        );
     }
 
     boolean isMenuItemDisabled(String id) throws Exception {
@@ -222,14 +261,18 @@ final class TestWindow implements AutoCloseable {
         return onInterface(item::isDisable);
     }
 
-    /** Does not wait for the action, because one that opens a dialog only returns when the dialog is closed. */
+    /**
+     * Does not wait for the action, because one that opens a dialog only returns when the dialog is closed.
+     */
     void fireMenuItem(String id) throws Exception {
         MenuItem item = menuItem(candidate -> id.equals(candidate.getId()));
         awaitTrue(id + " is still disabled", () -> !item.isDisable());
         Platform.runLater(item::fire);
     }
 
-    /** Right-clicks a server in the list. */
+    /**
+     * Right-clicks a server in the list.
+     */
     void rightClickServer(String name) throws Exception {
         awaitTrue("There is no cell for " + name, () -> cell(name).findFirst().isPresent());
         onInterface(() -> {
@@ -239,36 +282,53 @@ final class TestWindow implements AutoCloseable {
         });
     }
 
-    /** Right-clicks the list below its last server. */
+    /**
+     * Right-clicks the list below its last server.
+     */
     void rightClickEmptyPart() throws Exception {
-        read("serverList", ListView.class, list -> {
-            rightClick((Node) list.lookupAll(".list-cell").stream()
-                    .filter(node -> node instanceof ServerCell cell && cell.isEmpty())
-                    .findFirst()
-                    .orElse(list));
-            rightClick(list);
-            return null;
-        });
+        read(
+                "serverList", ListView.class, list -> {
+                    rightClick((Node) list.lookupAll(".list-cell").stream()
+                            .filter(node -> node instanceof ServerCell cell && cell.isEmpty())
+                            .findFirst()
+                            .orElse(list));
+                    rightClick(list);
+                    return null;
+                }
+        );
     }
 
     private static void rightClick(Node node) {
         Bounds bounds = node.localToScreen(node.getBoundsInLocal());
         double x = bounds.getCenterX();
         double y = bounds.getCenterY();
-        Event.fireEvent(node, new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, x, y, MouseButton.SECONDARY, 1, false,
-                false, false, false, false, false, true, false, true, true, null));
+        Event.fireEvent(
+                node, new MouseEvent(
+                        MouseEvent.MOUSE_PRESSED, 0, 0, x, y, MouseButton.SECONDARY, 1, false,
+                        false, false, false, false, false, true, false, true, true, null
+                )
+        );
         Event.fireEvent(node, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, 0, 0, x, y, false, null));
     }
 
-    /** Presses a key in the list of servers. */
+    /**
+     * Presses a key in the list of servers.
+     */
     void pressInServerList(KeyCode key, boolean shift) throws Exception {
-        read("serverList", ListView.class, list -> {
-            Event.fireEvent(list, new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, shift, false, false, false));
-            return null;
-        });
+        read(
+                "serverList", ListView.class, list -> {
+                    Event.fireEvent(
+                            list,
+                            new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, shift, false, false, false)
+                    );
+                    return null;
+                }
+        );
     }
 
-    /** The open menu of a server in the list. */
+    /**
+     * The open menu of a server in the list.
+     */
     static Optional<ContextMenu> serverMenu() throws Exception {
         return onInterface(() -> List.copyOf(Window.getWindows()).stream()
                 .filter(ContextMenu.class::isInstance)
@@ -290,14 +350,18 @@ final class TestWindow implements AutoCloseable {
         return onInterface(item::isDisable);
     }
 
-    /** Does not wait for the action, like {@link #fireMenuItem}. */
+    /**
+     * Does not wait for the action, like {@link #fireMenuItem}.
+     */
     static void fireServerMenuItem(String id) throws Exception {
         MenuItem item = serverMenuItem(id);
         awaitTrue(id + " is still disabled", () -> !item.isDisable());
         Platform.runLater(item::fire);
     }
 
-    /** The servers whose cell shows that their menu is open. */
+    /**
+     * The servers whose cell shows that their menu is open.
+     */
     List<String> markedServers() throws Exception {
         return onInterface(() -> shown("serverList", ListView.class)
                 .flatMap(list -> ((ListView<?>) list).lookupAll(".list-cell:menu-open").stream())
@@ -313,13 +377,19 @@ final class TestWindow implements AutoCloseable {
                 .filter(cell -> !cell.isEmpty() && cell.getItem().profile().name().equals(name));
     }
 
-    /** Waits until a dialog with this title and button is open. */
+    /**
+     * Waits until a dialog with this title and button is open.
+     */
     static void awaitDialog(String title, String button) throws Exception {
-        awaitTrue("There is no dialog \"" + title + "\" with the button \"" + button + "\"",
-                () -> dialogButton(title, button).findFirst().isPresent());
+        awaitTrue(
+                "There is no dialog \"" + title + "\" with the button \"" + button + "\"",
+                () -> dialogButton(title, button).findFirst().isPresent()
+        );
     }
 
-    /** Waits for a dialog and presses one of its buttons. */
+    /**
+     * Waits for a dialog and presses one of its buttons.
+     */
     static void answer(String title, String button) throws Exception {
         awaitDialog(title, button);
         onInterface(() -> {
@@ -329,14 +399,20 @@ final class TestWindow implements AutoCloseable {
     }
 
     static void awaitNoDialog(String title) throws Exception {
-        awaitTrue("The dialog \"" + title + "\" is still open", () -> List.copyOf(Window.getWindows()).stream()
-                .noneMatch(window -> window instanceof Stage dialog && title.equals(dialog.getTitle())));
+        awaitTrue(
+                "The dialog \"" + title + "\" is still open", () -> List.copyOf(Window.getWindows()).stream()
+                        .noneMatch(window -> window instanceof Stage dialog && title.equals(dialog.getTitle()))
+        );
     }
 
-    /** The main window has the same title as most questions. */
+    /**
+     * The main window has the same title as most questions.
+     */
     static void awaitNoDialogs() throws Exception {
-        awaitTrue("A dialog is still open", () -> List.copyOf(Window.getWindows()).stream()
-                .noneMatch(window -> window.getScene().getRoot() instanceof DialogPane));
+        awaitTrue(
+                "A dialog is still open", () -> List.copyOf(Window.getWindows()).stream()
+                        .noneMatch(window -> window.getScene().getRoot() instanceof DialogPane)
+        );
     }
 
     private static Stream<Button> dialogButton(String title, String text) {
@@ -364,7 +440,9 @@ final class TestWindow implements AutoCloseable {
                 .map(TextInputControl.class::cast);
     }
 
-    /** Several tabs use the same names, but only one tab is shown at a time. */
+    /**
+     * Several tabs use the same names, but only one tab is shown at a time.
+     */
     private <T extends Node> Stream<T> shown(String id, Class<T> type) {
         return stage.getScene().getRoot().lookupAll("#" + id).stream()
                 .filter(type::isInstance)
@@ -392,7 +470,9 @@ final class TestWindow implements AutoCloseable {
         }
     }
 
-    /** Runs work on the JavaFX thread and waits for its result. */
+    /**
+     * Runs work on the JavaFX thread and waits for its result.
+     */
     static <T> T onInterface(Callable<T> work) throws Exception {
         if (Platform.isFxApplicationThread()) {
             return work.call();
@@ -413,7 +493,9 @@ final class TestWindow implements AutoCloseable {
         }
     }
 
-    /** Dialogs explain most failures, for example with an error message. */
+    /**
+     * Dialogs explain most failures, for example with an error message.
+     */
     private static String openDialogs() {
         CompletableFuture<List<String>> texts = new CompletableFuture<>();
         Platform.runLater(() -> texts.complete(Window.getWindows().stream()
@@ -432,8 +514,10 @@ final class TestWindow implements AutoCloseable {
             List.copyOf(Window.getWindows()).forEach(Window::hide);
             return null;
         });
-        awaitTrue("A server is still running",
-                () -> servers.stream().noneMatch(server -> server.process().state().isActive()));
+        awaitTrue(
+                "A server is still running",
+                () -> servers.stream().noneMatch(server -> server.process().state().isActive())
+        );
         failOnUncaught();
     }
 
@@ -445,5 +529,4 @@ final class TestWindow implements AutoCloseable {
             throw failure;
         }
     }
-
 }

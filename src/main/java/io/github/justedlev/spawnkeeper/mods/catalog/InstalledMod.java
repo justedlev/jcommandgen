@@ -15,5 +15,4 @@ public record InstalledMod(ModFolder.Entry entry, ModVersion version, String tit
     boolean isProject(String projectId) {
         return isKnown() && version.projectId().equals(projectId);
     }
-
 }

@@ -20,7 +20,9 @@ import java.util.stream.Stream;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class JavaVersion {
 
-    /** Returns, for example, {@code 21.0.5}, or empty if it is not known. */
+    /**
+     * Returns, for example, {@code 21.0.5}, or empty if it is not known.
+     */
     public static Optional<String> of(ServerProfile profile) {
         try {
             return read(Path.of(profile.javaPath().isEmpty() ? LaunchCommand.defaultJava() : profile.javaPath()));
@@ -54,5 +56,4 @@ public final class JavaVersion {
         return Optional.of(properties.getProperty("JAVA_VERSION", "").replace("\"", "").trim())
                 .filter(version -> !version.isEmpty());
     }
-
 }

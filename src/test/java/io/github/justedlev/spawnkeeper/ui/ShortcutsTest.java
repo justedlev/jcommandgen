@@ -11,7 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShortcutsTest {
 
@@ -79,7 +82,8 @@ class ShortcutsTest {
         try (var input = getClass().getResourceAsStream("/gui/main.fxml")) {
             layout = new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
-        List<String> ids = Pattern.compile("<MenuItem [^>]*?\\bid=\"(\\w+)\" text|<Tab fx:id=\"(\\w+)\"").matcher(layout)
+        List<String> ids = Pattern.compile("<MenuItem [^>]*?\\bid=\"(\\w+)\" text|<Tab fx:id=\"(\\w+)\"")
+                .matcher(layout)
                 .results()
                 .map(match -> match.group(1) == null ? match.group(2) : match.group(1))
                 .toList();
@@ -98,5 +102,4 @@ class ShortcutsTest {
     private static KeyCombination keys(String name) {
         return KeyCombination.valueOf(name);
     }
-
 }

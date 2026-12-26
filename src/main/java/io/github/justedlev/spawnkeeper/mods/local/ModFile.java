@@ -32,5 +32,4 @@ public record ModFile(
     boolean sharesIdWith(ModFile other) {
         return !Collections.disjoint(ids, other.ids);
     }
-
 }

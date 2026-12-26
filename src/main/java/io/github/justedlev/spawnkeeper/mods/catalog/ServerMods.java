@@ -21,7 +21,9 @@ import java.util.Set;
 import java.util.function.DoubleConsumer;
 import java.util.stream.Collectors;
 
-/** Installs, updates, and removes the mods of a server. */
+/**
+ * Installs, updates, and removes the mods of a server.
+ */
 @RequiredArgsConstructor
 public final class ServerMods {
 
@@ -46,7 +48,6 @@ public final class ServerMods {
         public Optional<ModVersion> update(InstalledMod mod) {
             return Optional.ofNullable(updates.get(mod.entry().sha512()));
         }
-
     }
 
     public ClientSync clientSync() {
@@ -61,9 +62,11 @@ public final class ServerMods {
             return new Overview(target, mods, updates(target, mods), null);
         } catch (IOException | UserException e) {
             // Without a connection, the files can still be shown and removed.
-            return new Overview(target, entries.stream()
+            return new Overview(
+                    target, entries.stream()
                     .map(entry -> new InstalledMod(entry, null, entry.fileName()))
-                    .toList(), Map.of(), e);
+                    .toList(), Map.of(), e
+            );
         }
     }
 
@@ -99,8 +102,10 @@ public final class ServerMods {
      * Asks for one loader after the other. A mod made for the loader of the server is not replaced with a newer version
      * that is only made for another one.
      */
-    private Map<String, ModVersion> latest(ModTarget target, Map<String, InstalledMod> known, Set<String> checksums,
-                                           boolean onlyReleases)
+    private Map<String, ModVersion> latest(
+            ModTarget target, Map<String, InstalledMod> known, Set<String> checksums,
+            boolean onlyReleases
+    )
             throws IOException, InterruptedException, UserException {
         Map<String, ModVersion> latest = new HashMap<>();
         Set<String> open = new HashSet<>(checksums);
@@ -134,18 +139,24 @@ public final class ServerMods {
                 .plan(mods.stream().map(overview::update).flatMap(Optional::stream).toList());
     }
 
-    /** The installed mods that need the given one. */
+    /**
+     * The installed mods that need the given one.
+     */
     public static List<InstalledMod> dependents(Overview overview, InstalledMod mod) {
         return !mod.isKnown() ? List.of() : overview.mods().stream()
                 .filter(other -> other != mod && other.isKnown() && other.version()
                         .dependencies(ModVersion.Dependency.Type.REQUIRED).stream()
                         .anyMatch(needed -> mod.isProject(needed.projectId()) || needed.matches(mod.version())
-                                || QuiltLibraries.replaces(overview.target(), mod.version().projectId(),
-                                needed.projectId())))
+                                || QuiltLibraries.replaces(
+                                overview.target(), mod.version().projectId(),
+                                needed.projectId()
+                        )))
                 .toList();
     }
 
-    /** Downloads everything first, and changes the server only when all files are complete. */
+    /**
+     * Downloads everything first, and changes the server only when all files are complete.
+     */
     public void apply(Server server, InstallPlan plan, DoubleConsumer progress) throws Exception {
         for (InstallPlan.Change change : plan.changes()) {
             ModFolder.checkName(change.version().file().name());
@@ -184,7 +195,9 @@ public final class ServerMods {
         LOG.info(server.profile().logName() + ": removed the mod " + logName(mod));
     }
 
-    /** The log file can become public, so it gets only names that Modrinth has published. */
+    /**
+     * The log file can become public, so it gets only names that Modrinth has published.
+     */
     private static String logName(InstalledMod mod) {
         return mod.isKnown() && mod.version().file() != null ? mod.version().file().name() : "(unknown to Modrinth)";
     }
@@ -193,7 +206,9 @@ public final class ServerMods {
         return new ModFolder(ServerLayout.mods(server.profile().directoryPath()));
     }
 
-    /** Verified files in a temporary folder, which is deleted at the end. */
+    /**
+     * Verified files in a temporary folder, which is deleted at the end.
+     */
     static final class Downloads implements AutoCloseable {
 
         private final ModCatalog catalog;
@@ -212,10 +227,12 @@ public final class ServerMods {
         ModFolder.Addition add(ModVersion.File file) throws IOException, InterruptedException, UserException {
             // The name from the internet is not used here, so it does not have to be valid yet.
             Path target = next();
-            catalog.download(file, target, count -> {
-                received += count;
-                progress.accept(Math.min(1.0, (double) received / Math.max(1, size)));
-            });
+            catalog.download(
+                    file, target, count -> {
+                        received += count;
+                        progress.accept(Math.min(1.0, (double) received / Math.max(1, size)));
+                    }
+            );
             return new ModFolder.Addition(target, file.name());
         }
 
@@ -232,7 +249,5 @@ public final class ServerMods {
             }
             Files.deleteIfExists(directory);
         }
-
     }
-
 }

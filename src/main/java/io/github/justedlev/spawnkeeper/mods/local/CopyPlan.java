@@ -43,11 +43,13 @@ public record CopyPlan(
                 if (available.contains(id)) {
                     continue;
                 }
-                provider(scan, id).ifPresentOrElse(provider -> {
-                    all.add(provider);
-                    available.addAll(provider.provided());
-                    open.add(provider);
-                }, () -> missing.computeIfAbsent(id, key -> new TreeSet<>()).add(mod.name()));
+                provider(scan, id).ifPresentOrElse(
+                        provider -> {
+                            all.add(provider);
+                            available.addAll(provider.provided());
+                            open.add(provider);
+                        }, () -> missing.computeIfAbsent(id, key -> new TreeSet<>()).add(mod.name())
+                );
             }
         }
         List<ModFile> dependencies = all.stream().filter(mod -> !selected.contains(mod)).toList();
@@ -60,7 +62,9 @@ public record CopyPlan(
         return List.copyOf(files);
     }
 
-    /** Prefers the mod itself over a copy packed inside another one, and then mods that belong on a server. */
+    /**
+     * Prefers the mod itself over a copy packed inside another one, and then mods that belong on a server.
+     */
     private static Optional<ModFile> provider(ClientScan scan, String id) {
         return scan.mods().stream()
                 .filter(mod -> mod.provided().contains(id))
@@ -75,5 +79,4 @@ public record CopyPlan(
                 .map(ModFile::name)
                 .collect(Collectors.toCollection(TreeSet::new));
     }
-
 }

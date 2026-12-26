@@ -26,7 +26,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(JavaFxExtension.class)
 @Timeout(120)
@@ -42,15 +44,24 @@ class ExitStepsTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        ServerManager manager = new ServerManager(AppStorage.inHome(directory.resolve("home")),
-                Configuration.defaults());
+        ServerManager manager = new ServerManager(
+                AppStorage.inHome(directory.resolve("home")),
+                Configuration.defaults()
+        );
         Path jar = FakeServer.createJar(Files.createDirectory(directory.resolve("server")));
         Eula.setAccepted(jar.getParent(), true);
         server = manager.add(ServerProfile.create("First", jar));
         exit = TestWindow.onInterface(() ->
-                new ExitSteps(manager, new Dialogs(new Stage(), texts,
-                        new Themes(Theme.DARK, new SimpleObjectProperty<>(ColorScheme.DARK), theme -> { })),
-                        texts, ends::incrementAndGet));
+                new ExitSteps(
+                        manager, new Dialogs(
+                        new Stage(), texts,
+                        new Themes(
+                                Theme.DARK, new SimpleObjectProperty<>(ColorScheme.DARK), theme -> {
+                        }
+                        )
+                ),
+                        texts, ends::incrementAndGet
+                ));
     }
 
     @AfterEach
@@ -82,12 +93,14 @@ class ExitStepsTest {
         assertTrue(exit.isAccepted());
         assertEquals(0, ends.get());
 
-        TestWindow.awaitTrue("The application did not end", () -> {
-            boolean ended = exit.proceed();
-            assertEquals(ended ? 1 : 0, ends.get());
-            assertFalse(ended && server.process().state().isActive());
-            return ended;
-        });
+        TestWindow.awaitTrue(
+                "The application did not end", () -> {
+                    boolean ended = exit.proceed();
+                    assertEquals(ended ? 1 : 0, ends.get());
+                    assertFalse(ended && server.process().state().isActive());
+                    return ended;
+                }
+        );
     }
 
     @Test
@@ -111,7 +124,9 @@ class ExitStepsTest {
         TestWindow.awaitTrue("The server is not " + state, () -> server.process().state() == state);
     }
 
-    /** The request only returns after the answer, so it must not block this thread. */
+    /**
+     * The request only returns after the answer, so it must not block this thread.
+     */
     private boolean requestAndAnswer(String button) throws Exception {
         CompletableFuture<Boolean> result = new CompletableFuture<>();
         Platform.runLater(() -> {
@@ -124,5 +139,4 @@ class ExitStepsTest {
         TestWindow.answer("Spawnkeeper", texts.get(button));
         return result.get(TestWindow.TIMEOUT.toSeconds(), TimeUnit.SECONDS);
     }
-
 }

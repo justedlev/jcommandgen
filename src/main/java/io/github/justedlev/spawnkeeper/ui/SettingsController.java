@@ -22,7 +22,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Edits how a server is launched. */
+/**
+ * Edits how a server is launched.
+ */
 public class SettingsController {
 
     private static final long SYSTEM_RAM_MB = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean.class)
@@ -39,20 +41,34 @@ public class SettingsController {
     private boolean loading;
     private boolean deleting;
 
-    @FXML private MFXTextField name;
-    @FXML private MFXTextField minRam;
-    @FXML private MFXTextField maxRam;
-    @FXML private Label ramHint;
-    @FXML private MFXTextField jar;
-    @FXML private MFXTextField java;
-    @FXML private MFXTextField javaArguments;
-    @FXML private MFXTextField serverArguments;
-    @FXML private MFXToggleButton autoRestart;
-    @FXML private MFXToggleButton skipOutdated;
-    @FXML private MFXToggleButton serverWindow;
-    @FXML private Label status;
-    @FXML private MFXButton saveButton;
-    @FXML private MFXButton removeButton;
+    @FXML
+    private MFXTextField name;
+    @FXML
+    private MFXTextField minRam;
+    @FXML
+    private MFXTextField maxRam;
+    @FXML
+    private Label ramHint;
+    @FXML
+    private MFXTextField jar;
+    @FXML
+    private MFXTextField java;
+    @FXML
+    private MFXTextField javaArguments;
+    @FXML
+    private MFXTextField serverArguments;
+    @FXML
+    private MFXToggleButton autoRestart;
+    @FXML
+    private MFXToggleButton skipOutdated;
+    @FXML
+    private MFXToggleButton serverWindow;
+    @FXML
+    private Label status;
+    @FXML
+    private MFXButton saveButton;
+    @FXML
+    private MFXButton removeButton;
 
     public SettingsController(UiContext context) {
         this.context = context;
@@ -63,10 +79,12 @@ public class SettingsController {
     void initialize() {
         ramHint.setText(texts.get("settings.ram.hint", SYSTEM_RAM_MB));
         java.setPromptText(texts.get("settings.java.prompt", LaunchCommand.defaultJava()));
-        List<ObservableValue<?>> inputs = List.of(name.textProperty(), minRam.textProperty(), maxRam.textProperty(),
+        List<ObservableValue<?>> inputs = List.of(
+                name.textProperty(), minRam.textProperty(), maxRam.textProperty(),
                 jar.textProperty(), java.textProperty(), javaArguments.textProperty(),
                 serverArguments.textProperty(), autoRestart.selectedProperty(), skipOutdated.selectedProperty(),
-                serverWindow.selectedProperty());
+                serverWindow.selectedProperty()
+        );
         inputs.forEach(input -> input.addListener((observable, old, value) -> {
             if (!loading) {
                 setChanged(true);
@@ -78,7 +96,9 @@ public class SettingsController {
         onSaved = action;
     }
 
-    /** Sets the changes to ask about before the server is removed. */
+    /**
+     * Sets the changes to ask about before the server is removed.
+     */
     void setUnsavedChanges(UnsavedChanges changes) {
         unsavedChanges = changes;
     }
@@ -170,8 +190,10 @@ public class SettingsController {
 
     @FXML
     void remove() {
-        if (!context.dialogs().confirm(texts.get("settings.remove.confirm", server.profile().name()),
-                texts.get("settings.remove")) || !unsavedChanges.canLeave()) {
+        if (!context.dialogs().confirm(
+                texts.get("settings.remove.confirm", server.profile().name()),
+                texts.get("settings.remove")
+        ) || !unsavedChanges.canLeave()) {
             return;
         }
         try {
@@ -182,39 +204,45 @@ public class SettingsController {
         }
     }
 
-    /** Deletes the server with its files. {@link MainController} notices when it has left the list. */
+    /**
+     * Deletes the server with its files. {@link MainController} notices when it has left the list.
+     */
     void delete() {
         if (deleting) {
             return;
         }
         deleting = true;
         Server target = server;
-        context.background().run(() -> context.manager().inspectFiles(target), contents -> {
-            if (context.dialogs().confirmIrreversible(describe(target, contents), texts.get("delete.action"))) {
-                delete(target, contents);
-            } else {
-                deleting = false;
-            }
-        }, error -> {
-            deleting = false;
-            context.dialogs().error(error);
-        });
+        context.background().run(
+                () -> context.manager().inspectFiles(target), contents -> {
+                    if (context.dialogs().confirmIrreversible(describe(target, contents), texts.get("delete.action"))) {
+                        delete(target, contents);
+                    } else {
+                        deleting = false;
+                    }
+                }, error -> {
+                    deleting = false;
+                    context.dialogs().error(error);
+                }
+        );
     }
 
     private void delete(Server target, ServerFiles.Contents contents) {
         if (server == target) {
             status.setText(texts.get("delete.running"));
         }
-        context.background().run(() -> {
-            context.manager().delete(target, contents);
-            return null;
-        }, result -> deleting = false, error -> {
-            deleting = false;
-            if (server == target) {
-                status.setText("");
-            }
-            context.dialogs().error(error);
-        });
+        context.background().run(
+                () -> {
+                    context.manager().delete(target, contents);
+                    return null;
+                }, result -> deleting = false, error -> {
+                    deleting = false;
+                    if (server == target) {
+                        status.setText("");
+                    }
+                    context.dialogs().error(error);
+                }
+        );
     }
 
     private String describe(Server target, ServerFiles.Contents contents) {
@@ -248,9 +276,11 @@ public class SettingsController {
             throw new UserException("error.ram.high", SYSTEM_RAM_MB);
         }
         ServerProfile current = server.profile();
-        return new ServerProfile(current.id(), name.getText().trim(), current.directory(), jar.getText(), min, max,
+        return new ServerProfile(
+                current.id(), name.getText().trim(), current.directory(), jar.getText(), min, max,
                 java.getText(), javaArguments.getText(), serverArguments.getText(),
-                serverWindow.isSelected(), skipOutdated.isSelected(), autoRestart.isSelected());
+                serverWindow.isSelected(), skipOutdated.isSelected(), autoRestart.isSelected()
+        );
     }
 
     private File existingDirectory() {
@@ -262,5 +292,4 @@ public class SettingsController {
         saveButton.setDisable(!changed);
         status.setText(changed ? texts.get("unsaved") : "");
     }
-
 }

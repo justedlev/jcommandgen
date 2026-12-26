@@ -21,13 +21,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
 
-/** Reads which game and mod loader a server runs. What is not certain stays unknown. */
+/**
+ * Reads which game and mod loader a server runs. What is not certain stays unknown.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ServerSetup {
 
     private static final Pattern FORGE_JAR = Pattern.compile("forge-(\\d[\\w.]*)-\\d[\\w.-]*\\.jar");
     private static final Pattern FORGE_LIBRARY = Pattern.compile("(\\d[\\w.]*)-\\d.*");
-    /** Forge adds the date of its own files to the version. */
+    /**
+     * Forge adds the date of its own files to the version.
+     */
     private static final Pattern FORGE_DATE = Pattern.compile("-\\d{8}\\.\\d{6}$");
 
     public static GameSetup detect(ServerProfile profile) {
@@ -45,7 +49,9 @@ public final class ServerSetup {
         return ForgeFiles.isRunScript(profile.jarName()) ? fromRunScript(profile) : fromJar(profile);
     }
 
-    /** After an update, only the run script tells which of the versions in the libraries is installed. */
+    /**
+     * After an update, only the run script tells which of the versions in the libraries is installed.
+     */
     private static GameSetup fromRunScript(ServerProfile profile) {
         return Try.of(() -> ForgeFiles.installedVersion(profile.directoryPath(), profile.jarName()))
                 .recover(IOException.class, e -> Optional.empty())
@@ -60,7 +66,9 @@ public final class ServerSetup {
                 ? new GameSetup(Loader.NEOFORGE, NeoForgeVersion.minecraft(version).orElse("")) : forge(version);
     }
 
-    /** NeoForge for Minecraft 1.20.1 is also called {@code forge}, and still runs mods for Forge. */
+    /**
+     * NeoForge for Minecraft 1.20.1 is also called {@code forge}, and still runs mods for Forge.
+     */
     private static GameSetup forge(String version) {
         Matcher matcher = FORGE_LIBRARY.matcher(version);
         return new GameSetup(Loader.FORGE, matcher.matches() ? matcher.group(1) : "");
@@ -86,8 +94,10 @@ public final class ServerSetup {
             if (mainClass.startsWith("org.quiltmc.loader.")) {
                 return new GameSetup(Loader.QUILT, startedGameVersion(profile, "quilt-server-launcher.properties"));
             }
-            return new GameSetup(mainClass.startsWith("net.minecraft.") ? Loader.NONE : Loader.UNKNOWN,
-                    gameVersion(jar));
+            return new GameSetup(
+                    mainClass.startsWith("net.minecraft.") ? Loader.NONE : Loader.UNKNOWN,
+                    gameVersion(jar)
+            );
         } catch (IOException | IllegalArgumentException e) {
             return GameSetup.UNKNOWN;
         }
@@ -116,7 +126,9 @@ public final class ServerSetup {
         }
     }
 
-    /** Servers from Minecraft 1.14 on contain their version. */
+    /**
+     * Servers from Minecraft 1.14 on contain their version.
+     */
     private static String gameVersion(ZipFile jar) throws IOException {
         Optional<byte[]> version = Archives.read(jar, "version.json");
         return version.isEmpty() ? "" : new ObjectMapper().readTree(version.get()).path("id").asText();
@@ -156,5 +168,4 @@ public final class ServerSetup {
                 .recover(IOException.class, e -> List.of())
                 .get();
     }
-
 }

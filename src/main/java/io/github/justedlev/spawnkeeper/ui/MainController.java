@@ -56,68 +56,124 @@ public class MainController {
     private final ExitSteps exit;
     private List<ServerState> shownStates = List.of();
     private List<Boolean> shownBackupProblems = List.of();
-    /** The server in the forms. The selection in the list can differ until the user decides about unsaved changes. */
+    /**
+     * The server in the forms. The selection in the list can differ until the user decides about unsaved changes.
+     */
     private Server shown;
     private boolean reloading;
     private UnsavedChanges unsavedChanges;
     private TextEditing editing;
     private Shortcuts shortcuts;
-    /** When the items of the Server menu are possible. Items that are not here are always possible. */
+    /**
+     * When the items of the Server menu are possible. Items that are not here are always possible.
+     */
     private Map<MenuItem, Predicate<Server>> rules;
     private ServerContextMenu contextMenu;
 
-    @FXML private ListView<Server> serverList;
-    @FXML private MenuButton appMenu;
-    @FXML private MenuItem saveItem;
-    @FXML private Menu editMenu;
-    @FXML private MenuItem undoItem;
-    @FXML private MenuItem redoItem;
-    @FXML private MenuItem cutItem;
-    @FXML private MenuItem copyItem;
-    @FXML private MenuItem pasteItem;
-    @FXML private MenuItem selectAllItem;
-    @FXML private MenuItem findItem;
-    @FXML private MenuItem findNextItem;
-    @FXML private MenuItem findPreviousItem;
-    @FXML private Menu viewMenu;
-    @FXML private MenuItem dashboardItem;
-    @FXML private Menu serverMenu;
-    @FXML private MenuItem startItem;
-    @FXML private MenuItem stopItem;
-    @FXML private MenuItem restartItem;
-    @FXML private MenuItem killItem;
-    @FXML private MenuItem backupItem;
-    @FXML private MenuItem addModsItem;
-    @FXML private MenuItem removeItem;
-    @FXML private MenuItem deleteItem;
-    @FXML private Menu languageMenu;
-    @FXML private Menu themeMenu;
-    @FXML private CheckMenuItem checkReleasesItem;
-    @FXML private Hyperlink newVersionLink;
-    @FXML private VBox emptyPane;
-    @FXML private VBox serverPane;
-    @FXML private Label serverName;
-    @FXML private Label stateLabel;
-    @FXML private MFXButton startButton;
-    @FXML private MFXButton stopButton;
-    @FXML private MFXButton restartButton;
-    @FXML private MFXButton killButton;
-    @FXML private MFXButton deleteServerButton;
-    @FXML private RadioButton dashboardButton;
-    @FXML private RadioButton manageButton;
-    @FXML private Node overview;
-    @FXML private TabPane tabs;
-    @FXML private Tab consoleTab;
-    @FXML private Tab propertiesTab;
-    @FXML private Tab settingsTab;
-    @FXML private Tab backupsTab;
-    @FXML private Tab modsTab;
-    @FXML private OverviewController overviewController;
-    @FXML private ConsoleController consoleController;
-    @FXML private PropertiesController propertiesController;
-    @FXML private SettingsController settingsController;
-    @FXML private BackupsController backupsController;
-    @FXML private ModsController modsController;
+    @FXML
+    private ListView<Server> serverList;
+    @FXML
+    private MenuButton appMenu;
+    @FXML
+    private MenuItem saveItem;
+    @FXML
+    private Menu editMenu;
+    @FXML
+    private MenuItem undoItem;
+    @FXML
+    private MenuItem redoItem;
+    @FXML
+    private MenuItem cutItem;
+    @FXML
+    private MenuItem copyItem;
+    @FXML
+    private MenuItem pasteItem;
+    @FXML
+    private MenuItem selectAllItem;
+    @FXML
+    private MenuItem findItem;
+    @FXML
+    private MenuItem findNextItem;
+    @FXML
+    private MenuItem findPreviousItem;
+    @FXML
+    private Menu viewMenu;
+    @FXML
+    private MenuItem dashboardItem;
+    @FXML
+    private Menu serverMenu;
+    @FXML
+    private MenuItem startItem;
+    @FXML
+    private MenuItem stopItem;
+    @FXML
+    private MenuItem restartItem;
+    @FXML
+    private MenuItem killItem;
+    @FXML
+    private MenuItem backupItem;
+    @FXML
+    private MenuItem addModsItem;
+    @FXML
+    private MenuItem removeItem;
+    @FXML
+    private MenuItem deleteItem;
+    @FXML
+    private Menu languageMenu;
+    @FXML
+    private Menu themeMenu;
+    @FXML
+    private CheckMenuItem checkReleasesItem;
+    @FXML
+    private Hyperlink newVersionLink;
+    @FXML
+    private VBox emptyPane;
+    @FXML
+    private VBox serverPane;
+    @FXML
+    private Label serverName;
+    @FXML
+    private Label stateLabel;
+    @FXML
+    private MFXButton startButton;
+    @FXML
+    private MFXButton stopButton;
+    @FXML
+    private MFXButton restartButton;
+    @FXML
+    private MFXButton killButton;
+    @FXML
+    private MFXButton deleteServerButton;
+    @FXML
+    private RadioButton dashboardButton;
+    @FXML
+    private RadioButton manageButton;
+    @FXML
+    private Node overview;
+    @FXML
+    private TabPane tabs;
+    @FXML
+    private Tab consoleTab;
+    @FXML
+    private Tab propertiesTab;
+    @FXML
+    private Tab settingsTab;
+    @FXML
+    private Tab backupsTab;
+    @FXML
+    private Tab modsTab;
+    @FXML
+    private OverviewController overviewController;
+    @FXML
+    private ConsoleController consoleController;
+    @FXML
+    private PropertiesController propertiesController;
+    @FXML
+    private SettingsController settingsController;
+    @FXML
+    private BackupsController backupsController;
+    @FXML
+    private ModsController modsController;
 
     public MainController(UiContext context) {
         this.context = context;
@@ -156,10 +212,13 @@ public class MainController {
                 backupItem, server -> !server.isBusy(),
                 addModsItem, MainController::isIdle,
                 removeItem, MainController::isIdle,
-                deleteItem, MainController::isIdle);
+                deleteItem, MainController::isIdle
+        );
         contextMenu = new ServerContextMenu(serverList, this::isPossible, this::leaveFor);
-        contextMenu.setItems(serverMenu.getItems(), texts.get("menu.open"),
-                viewMenu.getItems().subList(0, tabs.getTabs().size() + 1));
+        contextMenu.setItems(
+                serverMenu.getItems(), texts.get("menu.open"),
+                viewMenu.getItems().subList(0, tabs.getTabs().size() + 1)
+        );
 
         showNewVersion();
         serverList.setCellFactory(list -> new ServerCell(texts, contextMenu::server));
@@ -168,10 +227,12 @@ public class MainController {
         tabs.visibleProperty().bind(manageButton.selectedProperty());
         tabs.getSelectionModel().selectedItemProperty().addListener((property, old, tab) -> refreshOpenTab());
         tabs.visibleProperty().addListener((property, old, visible) -> refreshOpenTab());
-        unsavedChanges = new UnsavedChanges(names -> context.dialogs().askToSave(
-                texts.get("unsaved.confirm", shown.profile().name(), String.join(", ", names))),
+        unsavedChanges = new UnsavedChanges(
+                names -> context.dialogs().askToSave(
+                        texts.get("unsaved.confirm", shown.profile().name(), String.join(", ", names))),
                 form(propertiesTab, propertiesController::canSave, propertiesController::save),
-                form(settingsTab, settingsController::canSave, settingsController::save));
+                form(settingsTab, settingsController::canSave, settingsController::save)
+        );
         settingsController.onSaved(this::refreshProfile);
         propertiesController.onLoaded(overviewController::showProperties);
         settingsController.setUnsavedChanges(unsavedChanges);
@@ -184,7 +245,9 @@ public class MainController {
         refresh.play();
     }
 
-    /** Reads again what can have changed while another tab or the dashboard was shown. */
+    /**
+     * Reads again what can have changed while another tab or the dashboard was shown.
+     */
     private void refreshOpenTab() {
         if (isOpen(propertiesTab)) {
             propertiesController.refresh();
@@ -195,7 +258,9 @@ public class MainController {
         }
     }
 
-    /** Also leaves the dashboard, which hides the tabs. */
+    /**
+     * Also leaves the dashboard, which hides the tabs.
+     */
     private void openTab(Tab tab) {
         tabs.getSelectionModel().select(tab);
         manageButton.setSelected(true);
@@ -252,7 +317,9 @@ public class MainController {
         themeMenu.getItems().add(item);
     }
 
-    /** Stops updating this window. Called before it is replaced by one in another language. */
+    /**
+     * Stops updating this window. Called before it is replaced by one in another language.
+     */
     public void dispose() {
         refresh.stop();
     }
@@ -329,10 +396,13 @@ public class MainController {
     @FXML
     void openFolder() {
         Path folder = selected().profile().directoryPath();
-        context.background().run(() -> {
-            FolderOpener.open(folder, context.configuration().folderTimeout());
-            return null;
-        }, done -> { }, context.dialogs()::error);
+        context.background().run(
+                () -> {
+                    FolderOpener.open(folder, context.configuration().folderTimeout());
+                    return null;
+                }, done -> {
+                }, context.dialogs()::error
+        );
     }
 
     @FXML
@@ -493,7 +563,9 @@ public class MainController {
         context.dialogs().show(texts.get("help.about"), InfoPanes.about(context, PROJECT, this::showThirdParty));
     }
 
-    /** Exits, after finishing backup work and stopping the running servers if the user agrees. */
+    /**
+     * Exits, after finishing backup work and stopping the running servers if the user agrees.
+     */
     public void exit() {
         if ((exit.isAccepted() || unsavedChanges.canLeave()) && exit.request()) {
             // The regular refresh stops the servers and exits when everything has finished.
@@ -502,15 +574,23 @@ public class MainController {
         }
     }
 
-    /** Asks before a start that is likely to fail. It may still work: some programs do not use server.properties. */
+    /**
+     * Asks before a start that is likely to fail. It may still work: some programs do not use server.properties.
+     */
     private boolean confirmPort(Server server, String action) {
         return ServerPorts.findConflict(server, context.manager().servers())
-                .map(conflict -> context.dialogs().confirm(texts.get("port.confirm", conflict.server().profile().name(),
-                        conflict.port(), server.profile().name()), texts.get(action)))
+                .map(conflict -> context.dialogs().confirm(
+                        texts.get(
+                                "port.confirm", conflict.server().profile().name(),
+                                conflict.port(), server.profile().name()
+                        ), texts.get(action)
+                ))
                 .orElse(true);
     }
 
-    /** Adds a server that was just created, and gives it a port of its own. */
+    /**
+     * Adds a server that was just created, and gives it a port of its own.
+     */
     private void add(ServerProfile profile) {
         add(profile, true);
     }
@@ -592,7 +672,9 @@ public class MainController {
         leaveFor(target);
     }
 
-    /** Shows another server, unless the user wants to keep editing this one. Returns whether it is shown. */
+    /**
+     * Shows another server, unless the user wants to keep editing this one. Returns whether it is shown.
+     */
     private boolean leaveFor(Server target) {
         if (target == shown) {
             return true;
@@ -617,7 +699,8 @@ public class MainController {
     private UnsavedChanges.Form form(Tab tab, BooleanSupplier canSave, Runnable save) {
         // Without a server, the forms are hidden and can still have the discarded changes of a removed one.
         BooleanSupplier changed = () -> shown != null && canSave.getAsBoolean();
-        return new UnsavedChanges.Form(tab.getText(), changed, () -> {
+        return new UnsavedChanges.Form(
+                tab.getText(), changed, () -> {
             // A form can only point to a wrong value while it is visible.
             Tab previous = tabs.getSelectionModel().getSelectedItem();
             boolean dashboard = dashboardButton.isSelected();
@@ -627,10 +710,13 @@ public class MainController {
                 dashboardButton.setSelected(dashboard);
                 tabs.getSelectionModel().select(previous);
             }
-        });
+        }
+        );
     }
 
-    /** Discards changes and prevents new ones, which would be lost when the application exits by itself. */
+    /**
+     * Discards changes and prevents new ones, which would be lost when the application exits by itself.
+     */
     private void closeForms() {
         if (shown != null) {
             propertiesController.show(shown, isOpen(propertiesTab));
@@ -652,7 +738,9 @@ public class MainController {
         show(serverList.getSelectionModel().getSelectedItem());
     }
 
-    /** A deletion ends in the background, possibly after this window has replaced the one where it began. */
+    /**
+     * A deletion ends in the background, possibly after this window has replaced the one where it began.
+     */
     private void dropDeletedServers() {
         List<Server> servers = context.manager().servers();
         if (servers.containsAll(serverList.getItems())) {
@@ -729,5 +817,4 @@ public class MainController {
         button.setVisible(shown);
         button.setManaged(shown);
     }
-
 }

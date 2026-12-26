@@ -41,13 +41,17 @@ import java.util.Locale;
 import java.util.concurrent.Future;
 import java.util.stream.Stream;
 
-/** Downloads a server into a new directory, and installs it there if it needs that. */
+/**
+ * Downloads a server into a new directory, and installs it there if it needs that.
+ */
 final class NewServerDialog extends Dialog<ServerProfile> {
 
     private static final AppLog LOG = AppLog.of(NewServerDialog.class);
 
-    /** The names are part of the text keys. */
-    private enum Type { VANILLA, PAPER, FOLIA, PURPUR, FABRIC, QUILT, FORGE, NEOFORGE }
+    /**
+     * The names are part of the text keys.
+     */
+    private enum Type {VANILLA, PAPER, FOLIA, PURPUR, FABRIC, QUILT, FORGE, NEOFORGE}
 
     private final UiContext context;
     private final Texts texts;
@@ -73,16 +77,20 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         setTitle(texts.get("create.title"));
         setHeaderText(null);
         getDialogPane().setContent(content());
-        getDialogPane().getButtonTypes().setAll(createType,
-                new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE));
+        getDialogPane().getButtonTypes().setAll(
+                createType,
+                new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE)
+        );
         context.dialogs().style(this);
         createButton = (Button) getDialogPane().lookupButton(createType);
         createButton.getStyleClass().add("primary");
-        createButton.addEventFilter(ActionEvent.ACTION, event -> {
-            // The dialog stays open until the download finishes.
-            event.consume();
-            create();
-        });
+        createButton.addEventFilter(
+                ActionEvent.ACTION, event -> {
+                    // The dialog stays open until the download finishes.
+                    event.consume();
+                    create();
+                }
+        );
         // Only a finished download sets a result. Without a converter, canceling would return the button itself.
         setResultConverter(button -> null);
         setOnHidden(event -> work.cancel(true));
@@ -133,7 +141,6 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         return grid;
     }
 
-
     private String text(String key, Type item) {
         return texts.get(key + "." + item.name().toLowerCase(Locale.ROOT));
     }
@@ -158,11 +165,13 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         note.setText(text("create.note", type.getValue()));
         snapshots.setText(text("create.unstable", type.getValue()));
         setBusy(true, texts.get("create.loading"));
-        work = context.background().run(source()::versions, loaded -> {
-            versions = loaded;
-            showVersions();
-            setBusy(false, "");
-        }, this::fail);
+        work = context.background().run(
+                source()::versions, loaded -> {
+                    versions = loaded;
+                    showVersions();
+                    setBusy(false, "");
+                }, this::fail
+        );
     }
 
     private void showVersions() {
@@ -205,7 +214,8 @@ final class NewServerDialog extends Dialog<ServerProfile> {
                     return download;
                 },
                 download -> finish(serverName, download),
-                this::fail);
+                this::fail
+        );
     }
 
     private Path directory(String serverName, Version selected) throws UserException, IOException {
@@ -287,7 +297,5 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         public void installing() {
             Platform.runLater(() -> setBusy(true, texts.get("create.installing")));
         }
-
     }
-
 }

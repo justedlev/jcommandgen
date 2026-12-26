@@ -26,7 +26,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.stream.Collectors;
 
-/** Imitates the parts of Modrinth that Spawnkeeper uses, on a local web server. */
+/**
+ * Imitates the parts of Modrinth that Spawnkeeper uses, on a local web server.
+ */
 final class FakeModrinth implements AutoCloseable {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -36,11 +38,15 @@ final class FakeModrinth implements AutoCloseable {
     private final Map<String, Map<String, Object>> versions = new LinkedHashMap<>();
     private final Map<String, byte[]> files = new HashMap<>();
     final List<String> requests = new CopyOnWriteArrayList<>();
-    /** The decoded query of each search. */
+    /**
+     * The decoded query of each search.
+     */
     final List<Map<String, String>> searches = new CopyOnWriteArrayList<>();
     final List<String> userAgents = new CopyOnWriteArrayList<>();
     int status = 200;
-    /** Answers whose path starts with this stop after their first byte, until this server is closed. */
+    /**
+     * Answers whose path starts with this stop after their first byte, until this server is closed.
+     */
     volatile String stalled;
     private final CountDownLatch closed = new CountDownLatch(1);
 
@@ -56,11 +62,15 @@ final class FakeModrinth implements AutoCloseable {
     }
 
     ModCatalog catalog(Duration stallTimeout) {
-        return new ModCatalog(URI.create(base + "v2/"), URI.create(base),
-                new Downloader(ModCatalog.USER_AGENT, stallTimeout));
+        return new ModCatalog(
+                URI.create(base + "v2/"), URI.create(base),
+                new Downloader(ModCatalog.USER_AGENT, stallTimeout)
+        );
     }
 
-    /** A version for Fabric and Minecraft 1.21.1. Later calls are published later. */
+    /**
+     * A version for Fabric and Minecraft 1.21.1. Later calls are published later.
+     */
     Version version(String id, String project) {
         return new Version(id, project);
     }
@@ -116,7 +126,6 @@ final class FakeModrinth implements AutoCloseable {
             dependencies.add(read(dependency(type, project, version)));
             return this;
         }
-
     }
 
     static String checksum(byte[] content) {
@@ -164,11 +173,13 @@ final class FakeModrinth implements AutoCloseable {
         Map<String, String> query = query(exchange);
         if (path.equals("/v2/search")) {
             searches.add(query);
-            return Map.of("hits", versions.values().stream()
-                    .map(version -> version.get("project_id"))
-                    .distinct()
-                    .map(id -> Map.of("project_id", id, "title", "Mod\n" + id, "author", "A", "downloads", 5))
-                    .toList());
+            return Map.of(
+                    "hits", versions.values().stream()
+                            .map(version -> version.get("project_id"))
+                            .distinct()
+                            .map(id -> Map.of("project_id", id, "title", "Mod\n" + id, "author", "A", "downloads", 5))
+                            .toList()
+            );
         } else if (path.equals("/v2/projects")) {
             return ids(query).stream().map(id -> Map.of("id", id, "title", "Mod " + id)).toList();
         } else if (path.equals("/v2/versions")) {
@@ -224,5 +235,4 @@ final class FakeModrinth implements AutoCloseable {
         closed.countDown();
         http.stop(0);
     }
-
 }

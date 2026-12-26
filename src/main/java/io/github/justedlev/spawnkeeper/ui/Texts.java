@@ -25,7 +25,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** User interface texts in the selected language. */
+/**
+ * User interface texts in the selected language.
+ */
 public final class Texts {
 
     private static final AppLog LOG = AppLog.of(Texts.class);
@@ -38,15 +40,21 @@ public final class Texts {
     @Getter
     private final ResourceBundle bundle;
 
-    /** Uses the closest available language, or English if there is none. */
+    /**
+     * Uses the closest available language, or English if there is none.
+     */
     public Texts(String language) {
         this.language = closest(language);
         // Without this control, English would fall back to the language of the operating system.
-        bundle = ResourceBundle.getBundle("i18n.messages", Locale.forLanguageTag(this.language),
-                ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
+        bundle = ResourceBundle.getBundle(
+                "i18n.messages", Locale.forLanguageTag(this.language),
+                ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES)
+        );
     }
 
-    /** The codes of the languages that have a text file, with their names in that language. */
+    /**
+     * The codes of the languages that have a text file, with their names in that language.
+     */
     public static SortedMap<String, String> languages() {
         return LANGUAGES;
     }
@@ -55,13 +63,17 @@ public final class Texts {
         return arguments.length == 0 ? bundle.getString(key) : String.format(bundle.getString(key), arguments);
     }
 
-    /** Returns a short date and time in the time zone of the computer. */
+    /**
+     * Returns a short date and time in the time zone of the computer.
+     */
     String dateAndTime(Instant instant) {
         return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(Locale.forLanguageTag(language))
                 .format(instant.atZone(ZoneId.systemDefault()));
     }
 
-    /** Returns the message to show for an error, and logs the error because the message has no stack trace. */
+    /**
+     * Returns the message to show for an error, and logs the error because the message has no stack trace.
+     */
     public String describe(Throwable error) {
         LOG.error(error);
         if (error instanceof UserException user) {
@@ -94,7 +106,9 @@ public final class Texts {
         return Collections.unmodifiableSortedMap(languages);
     }
 
-    /** The files are in a jar file, or in a folder when the application is started from an IDE or a test. */
+    /**
+     * The files are in a jar file, or in a folder when the application is started from an IDE or a test.
+     */
     private static List<String> textFiles() {
         URL english = Texts.class.getResource("/i18n/messages.properties");
         try {
@@ -112,5 +126,4 @@ public final class Texts {
             throw new UncheckedIOException(e);
         }
     }
-
 }

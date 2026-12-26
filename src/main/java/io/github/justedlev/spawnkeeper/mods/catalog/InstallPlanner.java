@@ -16,7 +16,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** Adds the required dependencies to the chosen mods, and refuses combinations that cannot work. */
+/**
+ * Adds the required dependencies to the chosen mods, and refuses combinations that cannot work.
+ */
 final class InstallPlanner {
 
     private final ModCatalog catalog;
@@ -33,7 +35,9 @@ final class InstallPlanner {
         lookup.know(installed);
     }
 
-    /** Plans the best version of each mod. */
+    /**
+     * Plans the best version of each mod.
+     */
     InstallPlan install(List<ModProject> projects) throws IOException, InterruptedException, UserException {
         List<ModVersion> versions = new ArrayList<>();
         for (ModProject project : projects) {
@@ -44,8 +48,10 @@ final class InstallPlanner {
             versions.add(catalog.versions(project.id(), target).stream()
                     .filter(version -> version.side().worksOnServer())
                     .findFirst()
-                    .orElseThrow(() -> new UserException("error.catalog.no-version", project.title(),
-                            target.loader().title(), target.gameVersion())));
+                    .orElseThrow(() -> new UserException(
+                            "error.catalog.no-version", project.title(),
+                            target.loader().title(), target.gameVersion()
+                    )));
         }
         return plan(versions);
     }
@@ -72,13 +78,17 @@ final class InstallPlanner {
         lookup.loadTitles(planned.keySet());
         List<Change> changes = new ArrayList<>();
         for (ModVersion version : planned.values()) {
-            changes.add(new Change(version, lookup.title(version.projectId()), replaced(version),
-                    !requested.contains(version.projectId())));
+            changes.add(new Change(
+                    version, lookup.title(version.projectId()), replaced(version),
+                    !requested.contains(version.projectId())
+            ));
         }
         return new InstallPlan(target, List.copyOf(changes), lookup.notices());
     }
 
-    /** Returns the version to add for a dependency, or nothing if none has to be added. */
+    /**
+     * Returns the version to add for a dependency, or nothing if none has to be added.
+     */
     private Optional<ModVersion> resolve(ModVersion parent, Dependency dependency)
             throws IOException, InterruptedException, UserException {
         Optional<String> known = lookup.project(dependency);
@@ -93,8 +103,10 @@ final class InstallPlanner {
         }
         List<ModVersion> candidates = lookup.candidates(project, dependency);
         if (candidates.isEmpty()) {
-            throw new UserException("error.catalog.dependency", lookup.title(parent.projectId()), lookup.title(project),
-                    target.loader().title(), target.gameVersion());
+            throw new UserException(
+                    "error.catalog.dependency", lookup.title(parent.projectId()), lookup.title(project),
+                    target.loader().title(), target.gameVersion()
+            );
         }
         Optional<ModVersion> added = candidates.stream()
                 .filter(candidate -> candidate.side().worksOnServer())
@@ -107,10 +119,12 @@ final class InstallPlanner {
 
     private boolean isPresent(String project) {
         // An installed version for another Minecraft version does not help, so it is replaced.
-        return Stream.concat(planned.values().stream(), installed.stream()
-                        .filter(InstalledMod::isKnown)
-                        .map(InstalledMod::version)
-                        .filter(version -> version.fits(target)))
+        return Stream.concat(
+                        planned.values().stream(), installed.stream()
+                                .filter(InstalledMod::isKnown)
+                                .map(InstalledMod::version)
+                                .filter(version -> version.fits(target))
+                )
                 .map(ModVersion::projectId)
                 .anyMatch(id -> id.equals(project) || QuiltLibraries.replaces(target, id, project));
     }
@@ -123,8 +137,10 @@ final class InstallPlanner {
             for (ModVersion other : all) {
                 boolean isNew = planned.containsValue(version) || planned.containsValue(other);
                 if (isNew && other != version && excludes(version, other)) {
-                    throw new UserException("error.catalog.incompatible", lookup.title(version.projectId()),
-                            lookup.title(other.projectId()));
+                    throw new UserException(
+                            "error.catalog.incompatible", lookup.title(version.projectId()),
+                            lookup.title(other.projectId())
+                    );
                 }
             }
         }
@@ -146,5 +162,4 @@ final class InstallPlanner {
                 // For another Minecraft version, it can no longer do its job.
                 || !mod.version().fits(target) && QuiltLibraries.replaces(target, project, version.projectId());
     }
-
 }

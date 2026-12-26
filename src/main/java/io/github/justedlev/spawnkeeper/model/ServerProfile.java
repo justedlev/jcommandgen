@@ -38,7 +38,9 @@ public record ServerProfile(
 
     public static final int LOWEST_RAM_MB = 512;
     private static final int LOGGED_ID_LENGTH = 8;
-    /** Java options that set the same memory limits as {@link #minRamMb} and {@link #maxRamMb}. */
+    /**
+     * Java options that set the same memory limits as {@link #minRamMb} and {@link #maxRamMb}.
+     */
     private static final List<String> MEMORY_OPTIONS =
             List.of("-Xms", "-Xmx", "-ms", "-mx", "-XX:InitialHeapSize=", "-XX:MaxHeapSize=");
 
@@ -49,7 +51,9 @@ public record ServerProfile(
         serverArguments = serverArguments == null ? "" : serverArguments.trim();
     }
 
-    /** Describes a server that was not in the list before. Forge and NeoForge servers keep their memory limits. */
+    /**
+     * Describes a server that was not in the list before. Forge and NeoForge servers keep their memory limits.
+     */
     public static ServerProfile create(String name, Path jar) {
         Path absolute = jar.toAbsolutePath().normalize();
         int min = 1024;
@@ -61,8 +65,10 @@ public record ServerProfile(
                     : Math.max(max, memory.min() == null ? 0 : memory.min());
             min = Math.min(max, Math.max(LOWEST_RAM_MB, memory.min() == null ? min : memory.min()));
         }
-        return new ServerProfile(UUID.randomUUID().toString(), name, absolute.getParent().toString(),
-                absolute.getFileName().toString(), min, max, "", "", "", false, false, false);
+        return new ServerProfile(
+                UUID.randomUUID().toString(), name, absolute.getParent().toString(),
+                absolute.getFileName().toString(), min, max, "", "", "", false, false, false
+        );
     }
 
     private static ForgeFiles.Memory forgeMemory(Path directory) {
@@ -73,11 +79,15 @@ public record ServerProfile(
     }
 
     public ServerProfile withPaths(String newDirectory, String newJavaPath) {
-        return new ServerProfile(id, name, newDirectory, jarName, minRamMb, maxRamMb, newJavaPath,
-                javaArguments, serverArguments, serverWindow, skipOutdatedWarning, autoRestart);
+        return new ServerProfile(
+                id, name, newDirectory, jarName, minRamMb, maxRamMb, newJavaPath,
+                javaArguments, serverArguments, serverWindow, skipOutdatedWarning, autoRestart
+        );
     }
 
-    /** Identifies the server in the log file, which can become public. The name and the folder can be private. */
+    /**
+     * Identifies the server in the log file, which can become public. The name and the folder can be private.
+     */
     public String logName() {
         String text = String.valueOf(id);
         return "Server " + text.substring(0, Math.min(LOGGED_ID_LENGTH, text.length()));
@@ -119,5 +129,4 @@ public record ServerProfile(
                 .recover(InvalidPathException.class, e -> false)
                 .get();
     }
-
 }

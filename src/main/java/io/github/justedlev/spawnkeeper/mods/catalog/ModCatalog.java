@@ -37,18 +37,26 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** Finds and downloads mods on Modrinth. Its answers are untrusted: ids, names, and addresses are checked. */
+/**
+ * Finds and downloads mods on Modrinth. Its answers are untrusted: ids, names, and addresses are checked.
+ */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ModCatalog {
 
-    /** Not configurable, so that a changed address of the service cannot add other sources of files. */
+    /**
+     * Not configurable, so that a changed address of the service cannot add other sources of files.
+     */
     private static final URI FILES = URI.create("https://cdn.modrinth.com/");
-    /** Modrinth requires a name that identifies the application. It must not say anything about the user. */
+    /**
+     * Modrinth requires a name that identifies the application. It must not say anything about the user.
+     */
     static final String USER_AGENT = "Spawnkeeper";
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9]{1,64}");
     private static final Pattern SHA512 = Pattern.compile("[0-9a-f]{128}");
-    /** Keeps the addresses of requests with many ids short enough. */
+    /**
+     * Keeps the addresses of requests with many ids short enough.
+     */
     private static final int BATCH = 100;
 
     private final URI api;
@@ -59,18 +67,26 @@ public final class ModCatalog {
         this(configuration.modrinth(), FILES, new Downloader(USER_AGENT, configuration.stallTimeout()));
     }
 
-    /** Returns the most relevant mods that run on the server, or the most popular ones for an empty query. */
+    /**
+     * Returns the most relevant mods that run on the server, or the most popular ones for an empty query.
+     */
     public List<ModProject> search(ModTarget target, String query)
             throws IOException, InterruptedException, UserException {
-        List<List<String>> facets = List.of(List.of("project_type:mod"),
+        List<List<String>> facets = List.of(
+                List.of("project_type:mod"),
                 target.loaderIds().stream().map(loader -> "categories:" + loader).toList(),
                 List.of("versions:" + target.gameVersion()),
                 Stream.of(ModSide.values())
                         .filter(ModSide::worksOnServer)
                         .map(side -> "environment:" + side.id())
-                        .toList());
-        JsonNode result = get("search", Map.of("query", query.trim(), "facets", MAPPER.writeValueAsString(facets),
-                "index", query.isBlank() ? "downloads" : "relevance", "limit", "50"));
+                        .toList()
+        );
+        JsonNode result = get(
+                "search", Map.of(
+                        "query", query.trim(), "facets", MAPPER.writeValueAsString(facets),
+                        "index", query.isBlank() ? "downloads" : "relevance", "limit", "50"
+                )
+        );
         return result.path("hits").valueStream()
                 .filter(node -> isId(node.path("project_id")))
                 .map(node -> project(node, "project_id"))
@@ -89,16 +105,21 @@ public final class ModCatalog {
         return projects;
     }
 
-    /** Returns the versions of a mod that fit the server and can be installed, best first. */
+    /**
+     * Returns the versions of a mod that fit the server and can be installed, best first.
+     */
     List<ModVersion> versions(String projectId, ModTarget target)
             throws IOException, InterruptedException, UserException {
         if (!ID.matcher(projectId).matches()) {
             throw new IOException("Invalid project id");
         }
-        JsonNode result = get("project/" + projectId + "/version", Map.of(
-                "loaders", MAPPER.writeValueAsString(target.loaderIds()),
-                "game_versions", MAPPER.writeValueAsString(List.of(target.gameVersion())),
-                "include_changelog", "false"));
+        JsonNode result = get(
+                "project/" + projectId + "/version", Map.of(
+                        "loaders", MAPPER.writeValueAsString(target.loaderIds()),
+                        "game_versions", MAPPER.writeValueAsString(List.of(target.gameVersion())),
+                        "include_changelog", "false"
+                )
+        );
         return result.valueStream()
                 .map(this::version)
                 .flatMap(Optional::stream)
@@ -107,7 +128,9 @@ public final class ModCatalog {
                 .toList();
     }
 
-    /** Releases first, then versions made for the loader itself, then the newest. */
+    /**
+     * Releases first, then versions made for the loader itself, then the newest.
+     */
     private static Comparator<ModVersion> bestFirst(ModTarget target) {
         return Comparator.comparing(ModVersion::release)
                 .thenComparing((ModVersion version) -> version.isPreferred(target))
@@ -124,7 +147,9 @@ public final class ModCatalog {
         return versions;
     }
 
-    /** Recognizes files by their SHA-512 checksums. Unknown files are missing in the result. */
+    /**
+     * Recognizes files by their SHA-512 checksums. Unknown files are missing in the result.
+     */
     Map<String, ModVersion> identify(Collection<String> checksums)
             throws IOException, InterruptedException, UserException {
         return byChecksum("version_files", checksums, Map.of());
@@ -137,8 +162,10 @@ public final class ModCatalog {
      */
     Map<String, ModVersion> latest(Collection<String> checksums, ModTarget target, String loader, boolean onlyReleases)
             throws IOException, InterruptedException, UserException {
-        Map<String, Object> options = new HashMap<>(Map.of("loaders", List.of(loader),
-                "game_versions", List.of(target.gameVersion())));
+        Map<String, Object> options = new HashMap<>(Map.of(
+                "loaders", List.of(loader),
+                "game_versions", List.of(target.gameVersion())
+        ));
         if (onlyReleases) {
             options.put("version_types", List.of("release"));
         }
@@ -163,7 +190,9 @@ public final class ModCatalog {
         return versions;
     }
 
-    /** Downloads a mod and verifies its checksum. The target is deleted if this fails. */
+    /**
+     * Downloads a mod and verifies its checksum. The target is deleted if this fails.
+     */
     void download(ModVersion.File file, Path target, LongConsumer onReceived)
             throws IOException, InterruptedException, UserException {
         MessageDigest digest = Checksums.digest(ModFolder.ALGORITHM);
@@ -171,14 +200,16 @@ public final class ModCatalog {
         AtomicLong received = new AtomicLong();
         try (OutputStream output = Files.newOutputStream(target)) {
             send(() -> {
-                downloader.fetch(file.uri(), part -> {
-                    if (received.addAndGet(part.length) > file.size()) {
-                        throw new UserException("error.download.checksum");
-                    }
-                    output.write(part);
-                    digest.update(part);
-                    onReceived.accept(part.length);
-                });
+                downloader.fetch(
+                        file.uri(), part -> {
+                            if (received.addAndGet(part.length) > file.size()) {
+                                throw new UserException("error.download.checksum");
+                            }
+                            output.write(part);
+                            digest.update(part);
+                            onReceived.accept(part.length);
+                        }
+                );
                 return null;
             });
             if (!Checksums.finish(digest).equals(file.sha512())) {
@@ -210,16 +241,22 @@ public final class ModCatalog {
     }
 
     private static ModProject project(JsonNode node, String idField) {
-        return new ModProject(node.path(idField).asText(), line(node.path("title")), line(node.path("description")),
-                line(node.path("author")), node.path("downloads").asLong());
+        return new ModProject(
+                node.path(idField).asText(), line(node.path("title")), line(node.path("description")),
+                line(node.path("author")), node.path("downloads").asLong()
+        );
     }
 
-    /** Titles are shown in one line, so line breaks could imitate other texts of the interface. */
+    /**
+     * Titles are shown in one line, so line breaks could imitate other texts of the interface.
+     */
     private static String line(JsonNode node) {
         return node.asText("").replaceAll("[\\p{Cntrl}\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]+", " ").trim();
     }
 
-    /** Returns nothing if the version or its mod has no valid id. */
+    /**
+     * Returns nothing if the version or its mod has no valid id.
+     */
     private Optional<ModVersion> version(JsonNode node) {
         if (!isId(node.path("id")) || !isId(node.path("project_id"))) {
             return Optional.empty();
@@ -228,10 +265,12 @@ public final class ModCatalog {
         Instant published = Try.of(() -> Instant.parse(node.path("date_published").asText()))
                 .recover(DateTimeParseException.class, e -> Instant.EPOCH)
                 .get();
-        return Optional.of(new ModVersion(node.path("id").asText(), node.path("project_id").asText(),
+        return Optional.of(new ModVersion(
+                node.path("id").asText(), node.path("project_id").asText(),
                 line(node.path("version_number")), strings(node.path("game_versions")), strings(node.path("loaders")),
                 ModSide.of(node.path("environment").asText()), node.path("version_type").asText().equals("release"),
-                published, dependencies, file(node.path("files")).orElse(null)));
+                published, dependencies, file(node.path("files")).orElse(null)
+        ));
     }
 
     private static Dependency dependency(JsonNode node) {
@@ -267,8 +306,10 @@ public final class ModCatalog {
                 .get()
                 .filter(this::isTrusted)
                 .filter(uri -> SHA512.matcher(checksum).matches())
-                .map(uri -> new ModVersion.File(selected.path("filename").asText(), uri, checksum,
-                        selected.path("size").asLong()));
+                .map(uri -> new ModVersion.File(
+                        selected.path("filename").asText(), uri, checksum,
+                        selected.path("size").asLong()
+                ));
     }
 
     private boolean isTrusted(URI uri) {
@@ -287,7 +328,9 @@ public final class ModCatalog {
         T send() throws IOException, InterruptedException, UserException;
     }
 
-    /** Explains errors of Modrinth. Only the host is named, because the address can contain many ids. */
+    /**
+     * Explains errors of Modrinth. Only the host is named, because the address can contain many ids.
+     */
     private <T> T send(Request<T> request) throws IOException, InterruptedException, UserException {
         try {
             return request.send();
@@ -298,5 +341,4 @@ public final class ModCatalog {
             throw new IOException("HTTP " + e.status() + ": " + e.uri().getHost());
         }
     }
-
 }

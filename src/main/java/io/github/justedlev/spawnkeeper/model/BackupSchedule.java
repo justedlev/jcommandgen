@@ -58,7 +58,9 @@ public record BackupSchedule(int intervalHours, LocalTime time, Set<DayOfWeek> d
         keep = keep < 1 ? DEFAULT_KEEP : keep;
     }
 
-    /** Backups at an interval, or none if it is 0. */
+    /**
+     * Backups at an interval, or none if it is 0.
+     */
     public BackupSchedule(int intervalHours, int keep) {
         this(intervalHours, null, null, keep, null);
     }
@@ -79,12 +81,12 @@ public record BackupSchedule(int intervalHours, LocalTime time, Set<DayOfWeek> d
     static BackupSchedule fromJson(JsonNode json) {
         LocalTime time = json.hasNonNull("time")
                 ? Try.of(() -> LocalTime.parse(json.get("time").asText()))
-                        .getOrElse(DEFAULT_TIME)
+                .getOrElse(DEFAULT_TIME)
                 : null;
         Set<DayOfWeek> days = json.hasNonNull("days")
                 ? StreamSupport.stream(json.get("days").spliterator(), false)
-                        .flatMap(day -> Try.of(() -> DayOfWeek.valueOf(day.asText())).toJavaStream())
-                        .collect(Collectors.toSet())
+                .flatMap(day -> Try.of(() -> DayOfWeek.valueOf(day.asText())).toJavaStream())
+                .collect(Collectors.toSet())
                 : null;
         Instant since = Try.of(() -> Instant.parse(json.path("since").asText()))
                 .filter(instant -> instant.isAfter(Instant.EPOCH))
@@ -92,7 +94,9 @@ public record BackupSchedule(int intervalHours, LocalTime time, Set<DayOfWeek> d
         return new BackupSchedule(number(json.path("intervalHours")), time, days, number(json.path("keep")), since);
     }
 
-    /** Returns 0 if this is not a number. A number that is too large must not turn into a small one. */
+    /**
+     * Returns 0 if this is not a number. A number that is too large must not turn into a small one.
+     */
     private static int number(JsonNode json) {
         return Try.of(() -> new BigDecimal(json.asText().strip()))
                 .map(value -> value.max(BigDecimal.ZERO).min(BigDecimal.valueOf(Integer.MAX_VALUE)).intValue())
@@ -152,5 +156,4 @@ public record BackupSchedule(int intervalHours, LocalTime time, Set<DayOfWeek> d
                 .findFirst()
                 .orElseThrow();
     }
-
 }

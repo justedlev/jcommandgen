@@ -20,13 +20,17 @@ import javafx.stage.StageStyle;
  */
 public final class TitleBars {
 
-    /** Fits the menu button of the main window with a small margin. */
+    /**
+     * Fits the menu button of the main window with a small margin.
+     */
     private static final double MAIN_HEIGHT = 40;
 
     private TitleBars() {
     }
 
-    /** The content of the window must have a {@link HeaderBar} at the top. Otherwise users cannot move the window. */
+    /**
+     * The content of the window must have a {@link HeaderBar} at the top. Otherwise users cannot move the window.
+     */
     public static void extend(Stage stage) {
         stage.initStyle(StageStyle.EXTENDED);
         HeaderBar.setSystemButtonHeight(stage, MAIN_HEIGHT);
@@ -51,9 +55,10 @@ public final class TitleBars {
         dialog.getDialogPane().setHeaderBar(bar);
     }
 
-    /** Otherwise the buttons follow the system, and are hard to see if the theme of the application is different. */
+    /**
+     * Otherwise the buttons follow the system, and are hard to see if the theme of the application is different.
+     */
     static void setColorScheme(Stage stage, ColorScheme scheme) {
         HeaderBar.setSystemColorScheme(stage, scheme);
     }
-
 }

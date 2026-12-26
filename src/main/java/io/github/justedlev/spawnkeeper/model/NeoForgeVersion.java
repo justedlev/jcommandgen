@@ -22,7 +22,9 @@ public final class NeoForgeVersion {
     private static final Pattern VERSION = Pattern.compile(
             "(?:(?<old>2[01]\\.\\d+)|(?<full>(?:2[6-9]|[3-9]\\d)\\.\\d+\\.\\d+))\\.\\d+(?:-beta)?");
 
-    /** Returns nothing for a version that does not certainly belong to a release of Minecraft. */
+    /**
+     * Returns nothing for a version that does not certainly belong to a release of Minecraft.
+     */
     public static Optional<String> minecraft(String neoForge) {
         return Optional.of(VERSION.matcher(neoForge))
                 .filter(Matcher::matches)
@@ -30,5 +32,4 @@ public final class NeoForgeVersion {
                 // Minecraft leaves out a patch number of zero.
                 .map(version -> version.replaceFirst("^(\\d+\\.\\d+)\\.0$", "$1"));
     }
-
 }

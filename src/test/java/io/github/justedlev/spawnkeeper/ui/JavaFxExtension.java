@@ -45,21 +45,27 @@ class JavaFxExtension implements ExecutionCondition, BeforeAllCallback {
         return ConditionEvaluationResult.disabled(reason);
     }
 
-    /** JavaFX can only be started once in a process, so all test classes share it. */
+    /**
+     * JavaFX can only be started once in a process, so all test classes share it.
+     */
     @Override
     public void beforeAll(ExtensionContext context) {
         context.getRoot().getStore(ExtensionContext.Namespace.GLOBAL)
                 .computeIfAbsent(Toolkit.class, key -> new Toolkit(), Toolkit.class);
     }
 
-    /** Returns the exceptions that nothing caught on the JavaFX thread since the last call. */
+    /**
+     * Returns the exceptions that nothing caught on the JavaFX thread since the last call.
+     */
     static List<Throwable> takeUncaught() {
         List<Throwable> errors = List.copyOf(UNCAUGHT);
         UNCAUGHT.clear();
         return errors;
     }
 
-    /** JUnit closes it after the last test. */
+    /**
+     * JUnit closes it after the last test.
+     */
     private static final class Toolkit implements AutoCloseable {
 
         private final Thread thread;
@@ -75,13 +81,13 @@ class JavaFxExtension implements ExecutionCondition, BeforeAllCallback {
             Platform.setImplicitExit(false);
         }
 
-        /** Without this, JavaFX leaves its copies of the fonts in the temporary folder. */
+        /**
+         * Without this, JavaFX leaves its copies of the fonts in the temporary folder.
+         */
         @Override
         public void close() throws InterruptedException {
             Platform.exit();
             thread.join(TestWindow.TIMEOUT.toMillis());
         }
-
     }
-
 }

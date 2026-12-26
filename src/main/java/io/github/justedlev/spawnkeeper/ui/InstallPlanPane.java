@@ -7,7 +7,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.stream.Collectors;
 
-/** Shows what an installation will change, so the user can check it first. */
+/**
+ * Shows what an installation will change, so the user can check it first.
+ */
 final class InstallPlanPane extends VBox {
 
     InstallPlanPane(Texts texts, InstallPlan plan) {
@@ -33,8 +35,12 @@ final class InstallPlanPane extends VBox {
         for (InstallPlan.Notice notice : plan.notices()) {
             getChildren().add(wrapped(texts.get(notice.key(), notice.arguments().toArray()), "notice"));
         }
-        getChildren().add(wrapped(texts.get("catalog.confirm.hint",
-                String.format("%.1f", plan.size() / (1024.0 * 1024.0))), "muted"));
+        getChildren().add(wrapped(
+                texts.get(
+                        "catalog.confirm.hint",
+                        String.format("%.1f", plan.size() / (1024.0 * 1024.0))
+                ), "muted"
+        ));
     }
 
     static Label wrapped(String text, String style) {
@@ -45,5 +51,4 @@ final class InstallPlanPane extends VBox {
         label.getStyleClass().add(style);
         return label;
     }
-
 }

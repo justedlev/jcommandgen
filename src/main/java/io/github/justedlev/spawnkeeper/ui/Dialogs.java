@@ -46,7 +46,9 @@ public final class Dialogs {
         alert(Alert.AlertType.INFORMATION, "Spawnkeeper", message, close()).showAndWait();
     }
 
-    /** Asks what to do with unsaved changes. Closing the dialog keeps them. */
+    /**
+     * Asks what to do with unsaved changes. Closing the dialog keeps them.
+     */
     UnsavedChanges.Choice askToSave(String message) {
         ButtonType save = new ButtonType(texts.get("action.save"), ButtonBar.ButtonData.OK_DONE);
         ButtonType discard = new ButtonType(texts.get("unsaved.discard"), ButtonBar.ButtonData.NO);
@@ -60,7 +62,9 @@ public final class Dialogs {
         return answer == discard ? UnsavedChanges.Choice.DISCARD : UnsavedChanges.Choice.STAY;
     }
 
-    /** Shows a dialog with a button to close it. */
+    /**
+     * Shows a dialog with a button to close it.
+     */
     void show(String title, Node content) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle(title);
@@ -72,7 +76,9 @@ public final class Dialogs {
         dialog.showAndWait();
     }
 
-    /** Asks before an action. Closing the dialog cancels it. */
+    /**
+     * Asks before an action. Closing the dialog cancels it.
+     */
     public boolean confirm(String message, String action) {
         return confirm(message, action, texts.get("action.cancel"));
     }
@@ -86,7 +92,9 @@ public final class Dialogs {
                 .isPresent();
     }
 
-    /** Asks before an action that cannot be undone. Pressing Enter cancels it. */
+    /**
+     * Asks before an action that cannot be undone. Pressing Enter cancels it.
+     */
     public boolean confirmIrreversible(String message, String action) {
         ButtonType accept = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
         ButtonType reject = new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -123,8 +131,10 @@ public final class Dialogs {
         dialog.setHeaderText(null);
         dialog.setResizable(true);
         dialog.getDialogPane().setContent(content);
-        dialog.getDialogPane().getButtonTypes().setAll(accept,
-                new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE));
+        dialog.getDialogPane().getButtonTypes().setAll(
+                accept,
+                new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE)
+        );
         style(dialog);
         Node button = dialog.getDialogPane().lookupButton(accept);
         button.getStyleClass().add("primary");
@@ -152,5 +162,4 @@ public final class Dialogs {
         style(alert);
         return alert;
     }
-
 }

@@ -1,6 +1,6 @@
 ---
 name: spawnkeeper-java-style
-description: Code style cheat sheet for Spawnkeeper's Java code, covering Optional, Stream, and Vavr Try chains, record layout, Lombok, and loops. Use when writing, refactoring, or reviewing Java code in this repository.
+description: Code style cheat sheet for Spawnkeeper's Java code, covering Optional, Stream, and Vavr Try chains, record and call layout, imports, Lombok, and loops. Use when writing, refactoring, or reviewing Java code in this repository.
 ---
 
 # Spawnkeeper Java style
@@ -98,6 +98,16 @@ public record CopyPlan(
 ) {
 ```
 
+## Layout
+
+The layout is that of IntelliJ IDEA's formatter:
+
+- If arguments, parameters, or `try` resources do not fit into 120 characters, start them on a new line and put the
+  closing parenthesis on its own line.
+- Write Javadoc on several lines, also for a single sentence: `/**`, ` * Text.`, ` */`.
+- Do not use wildcard imports, also not static ones. Order: all others, blank line, `java` and `javax`, blank line,
+  static.
+
 ## Lombok
 
 - `@RequiredArgsConstructor` for constructors that only assign fields, and `@Getter` for accessors without logic.
@@ -107,4 +117,4 @@ public record CopyPlan(
 ## Before you finish
 
 - Remove imports that are no longer used.
-- Run `./mvnw -B verify`. There is no formatter or linter that checks this style.
+- Run `./mvnw -B verify`. It does not check this style.

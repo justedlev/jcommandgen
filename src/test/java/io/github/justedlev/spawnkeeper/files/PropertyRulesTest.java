@@ -3,7 +3,9 @@ package io.github.justedlev.spawnkeeper.files;
 import io.github.justedlev.spawnkeeper.UserException;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PropertyRulesTest {
 
@@ -53,5 +55,4 @@ class PropertyRulesTest {
             assertArrayEquals(new Object[]{min, max}, error.arguments());
         }
     }
-
 }

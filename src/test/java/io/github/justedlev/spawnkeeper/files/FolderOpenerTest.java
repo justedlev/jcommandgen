@@ -11,7 +11,11 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FolderOpenerTest {
 
@@ -29,14 +33,18 @@ class FolderOpenerTest {
         assertArrayEquals(new Object[]{missing}, error.arguments());
 
         Path file = Files.createFile(directory.resolve("file"));
-        assertEquals("error.folder.missing",
-                assertThrows(UserException.class, () -> FolderOpener.open(file, WAIT)).key());
+        assertEquals(
+                "error.folder.missing",
+                assertThrows(UserException.class, () -> FolderOpener.open(file, WAIT)).key()
+        );
     }
 
     @Test
     void quotesWindowsPaths() {
-        assertEquals(List.of("explorer.exe", "\"C:\\Мои серверы, 2\""),
-                FolderOpener.windowsCommand("C:\\Мои серверы, 2"));
+        assertEquals(
+                List.of("explorer.exe", "\"C:\\Мои серверы, 2\""),
+                FolderOpener.windowsCommand("C:\\Мои серверы, 2")
+        );
         assertEquals(List.of("explorer.exe", "D:\\"), FolderOpener.windowsCommand("D:\\"));
     }
 
@@ -66,5 +74,4 @@ class FolderOpenerTest {
     private static String java() {
         return Path.of(System.getProperty("java.home"), "bin", "java").toString();
     }
-
 }

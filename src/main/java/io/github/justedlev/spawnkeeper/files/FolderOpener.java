@@ -51,7 +51,9 @@ public final class FolderOpener {
         return List.of("explorer.exe", folder.endsWith("\\") ? folder : '"' + folder + '"');
     }
 
-    /** Not every desktop has xdg-open, and gio comes with GTK desktops. */
+    /**
+     * Not every desktop has xdg-open, and gio comes with GTK desktops.
+     */
     static List<List<String>> linuxCommands(String folder) {
         return List.of(List.of("xdg-open", folder), List.of("gio", "open", folder));
     }
@@ -78,5 +80,4 @@ public final class FolderOpener {
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start();
     }
-
 }

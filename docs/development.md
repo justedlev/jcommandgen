@@ -96,6 +96,20 @@ public record CopyPlan(
 ) {
 ```
 
+**Layout.** The code is formatted with IntelliJ IDEA. Lines have up to 120 characters. If the arguments of a call, the
+parameters of a method, or the resources of a `try` do not fit, they start on a new line, and the closing parenthesis
+has its own line:
+
+```java
+return new Loaded(
+        defaults(),
+        List.of(FILE + " cannot be read, so the defaults are used: " + e.getClass().getSimpleName())
+);
+```
+
+Javadoc comments always have several lines, also for a single sentence. Imports never use wildcards. Their order is all
+others, then `java` and `javax`, then static ones, with a blank line between these groups.
+
 **Lombok.** `@NoArgsConstructor(access = AccessLevel.PRIVATE)` is for classes with only static methods, and
 `@RequiredArgsConstructor` for constructors that only assign fields. `@Getter` creates accessors with names like those
 of records, such as `title()`, because of `lombok.config`. That file also forbids `@SneakyThrows`. Do not use

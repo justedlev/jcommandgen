@@ -18,7 +18,8 @@ public record ResourceUsage(
         OptionalDouble computerUpload
 ) {
 
-    public static final ResourceUsage UNKNOWN = new ResourceUsage(OptionalDouble.empty(), OptionalLong.empty(),
-            OptionalDouble.empty(), OptionalDouble.empty());
-
+    public static final ResourceUsage UNKNOWN = new ResourceUsage(
+            OptionalDouble.empty(), OptionalLong.empty(),
+            OptionalDouble.empty(), OptionalDouble.empty()
+    );
 }

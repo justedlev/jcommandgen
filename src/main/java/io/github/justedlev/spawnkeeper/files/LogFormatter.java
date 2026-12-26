@@ -34,13 +34,19 @@ final class LogFormatter extends Formatter {
     private static final int THREAD_LENGTH = 15;
     private static final int LOGGER_LENGTH = 40;
 
-    /** The status of a service, or the number that the system gives when a program cannot be started. */
+    /**
+     * The status of a service, or the number that the system gives when a program cannot be started.
+     */
     private static final Pattern CODE = Pattern.compile(
             "(?:HTTP \\d{3}|(?:CreateProcess |Exec failed, )?error(?:=|: )\\d{1,5})\\b");
-    /** Frequent messages of the operating system. */
-    private static final Set<String> SYSTEM = Set.of("No space left on device",
+    /**
+     * Frequent messages of the operating system.
+     */
+    private static final Set<String> SYSTEM = Set.of(
+            "No space left on device",
             "There is not enough space on the disk", "Input/output error", "Read-only file system",
-            "Too many open files", "Connection reset", "Broken pipe");
+            "Too many open files", "Connection reset", "Broken pipe"
+    );
 
     private final long processId = ProcessHandle.current().pid();
 
@@ -48,11 +54,13 @@ final class LogFormatter extends Formatter {
     public String format(LogRecord entry) {
         // The record knows only the number of the thread. Handlers are called on the thread that logs.
         String thread = Thread.currentThread().getName();
-        String line = String.format(Locale.ROOT, "%s %5s %d --- [%s] [%15s] %-40s : %s%n",
+        String line = String.format(
+                Locale.ROOT, "%s %5s %d --- [%s] [%15s] %-40s : %s%n",
                 TIME.format(entry.getInstant().atZone(ZoneId.systemDefault())), level(entry.getLevel()), processId,
                 APPLICATION, end(thread, THREAD_LENGTH),
                 end(abbreviate(entry.getLoggerName(), LOGGER_LENGTH - 1), LOGGER_LENGTH),
-                clean(entry.getMessage()));
+                clean(entry.getMessage())
+        );
         return entry.getThrown() == null ? line : line + trace(entry.getThrown());
     }
 
@@ -62,7 +70,9 @@ final class LogFormatter extends Formatter {
                 : value >= Level.INFO.intValue() ? "INFO" : "DEBUG";
     }
 
-    /** Text that is too long loses its beginning, as in Logback. */
+    /**
+     * Text that is too long loses its beginning, as in Logback.
+     */
     private static String end(String text, int length) {
         return text.substring(Math.max(0, text.length() - length));
     }
@@ -90,13 +100,17 @@ final class LogFormatter extends Formatter {
         return result.toString();
     }
 
-    /** Further lines are indented, so that no text can look like an entry of its own. */
+    /**
+     * Further lines are indented, so that no text can look like an entry of its own.
+     */
     private static String clean(String message) {
         return String.valueOf(message).replaceAll("\\R", "\n").replaceAll("[\\p{Cntrl}&&[^\n\t]]", "")
                 .replace("\n", System.lineSeparator() + "\t");
     }
 
-    /** Spring Boot puts an empty line before and after the stack trace. */
+    /**
+     * Spring Boot puts an empty line before and after the stack trace.
+     */
     private static String trace(Throwable error) {
         StringWriter text = new StringWriter();
         PrintWriter writer = new PrintWriter(text);
@@ -123,7 +137,9 @@ final class LogFormatter extends Formatter {
         return copy;
     }
 
-    /** Returns the type of the error, and its message only if that cannot contain private data. */
+    /**
+     * Returns the type of the error, and its message only if that cannot contain private data.
+     */
     static String describe(Throwable error) {
         String type = error.getClass().getName();
         String message = error.getMessage();
@@ -153,7 +169,9 @@ final class LogFormatter extends Formatter {
         };
     }
 
-    /** Has the same stack trace as an error, but another description. Java prints the trace in its usual form. */
+    /**
+     * Has the same stack trace as an error, but another description. Java prints the trace in its usual form.
+     */
     private static final class Trace extends Throwable {
 
         private final String description;
@@ -171,7 +189,5 @@ final class LogFormatter extends Formatter {
         public String toString() {
             return description;
         }
-
     }
-
 }

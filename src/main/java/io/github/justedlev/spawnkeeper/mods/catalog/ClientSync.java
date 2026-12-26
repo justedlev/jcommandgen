@@ -30,7 +30,9 @@ import java.util.Set;
 import java.util.function.DoubleConsumer;
 import java.util.stream.Collectors;
 
-/** Copies the mods that players need from a server to a Minecraft client folder. */
+/**
+ * Copies the mods that players need from a server to a Minecraft client folder.
+ */
 @RequiredArgsConstructor
 public final class ClientSync {
 
@@ -38,11 +40,17 @@ public final class ClientSync {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
     public enum State {
-        /** The client does not have the mod. */
+        /**
+         * The client does not have the mod.
+         */
         NEW,
-        /** The client has another version of the mod, or another file with the same name. */
+        /**
+         * The client has another version of the mod, or another file with the same name.
+         */
         CONFLICT,
-        /** The client already has the same file. */
+        /**
+         * The client already has the same file.
+         */
         PRESENT
     }
 
@@ -69,7 +77,6 @@ public final class ClientSync {
         public String fileName() {
             return source != null ? source.fileName() : version.file().name();
         }
-
     }
 
     /**
@@ -87,7 +94,9 @@ public final class ClientSync {
     ) {
     }
 
-    /** The parts of an item that are still changing while dependencies are followed. */
+    /**
+     * The parts of an item that are still changing while dependencies are followed.
+     */
     @AllArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class Draft {
 
@@ -96,12 +105,13 @@ public final class ClientSync {
         private final ModVersion version;
         private final Set<String> requires = new LinkedHashSet<>();
         private ClientNeed need;
-
     }
 
     private final ModCatalog catalog;
 
-    /** Compares the server with the client folder, without changing either of them. */
+    /**
+     * Compares the server with the client folder, without changing either of them.
+     */
     public Plan plan(Server server, Path clientFolder) throws IOException, InterruptedException, UserException {
         Path folder = modsFolder(server, clientFolder);
         ModTarget target = ModTarget.detect(server.profile());
@@ -152,9 +162,13 @@ public final class ClientSync {
         return ClientFolder.expectedMods(real);
     }
 
-    /** Adds mods that are needed only in the game, so the server does not have them. */
-    private void addDependencies(Map<String, Draft> drafts, Set<String> settled, ModTarget target,
-                                 ModLookup lookup)
+    /**
+     * Adds mods that are needed only in the game, so the server does not have them.
+     */
+    private void addDependencies(
+            Map<String, Draft> drafts, Set<String> settled, ModTarget target,
+            ModLookup lookup
+    )
             throws IOException, InterruptedException, UserException {
         Deque<Draft> open = new ArrayDeque<>(drafts.values());
         while (!open.isEmpty()) {
@@ -195,7 +209,9 @@ public final class ClientSync {
         }
     }
 
-    /** What a needed mod requires is needed too, even if it is optional by itself. */
+    /**
+     * What a needed mod requires is needed too, even if it is optional by itself.
+     */
     private static void requireDependencies(Map<String, Draft> drafts) {
         Deque<Draft> open = new ArrayDeque<>(drafts.values().stream()
                 .filter(draft -> draft.need == ClientNeed.REQUIRED)
@@ -221,12 +237,16 @@ public final class ClientSync {
                         || mod.entry().fileName().equalsIgnoreCase(name))
                 .toList();
         State state = present ? State.PRESENT : replaced.isEmpty() ? State.NEW : State.CONFLICT;
-        return new Item(key, draft.title, draft.source, draft.version, draft.need, state, replaced,
-                Set.copyOf(draft.requires));
+        return new Item(
+                key, draft.title, draft.source, draft.version, draft.need, state, replaced,
+                Set.copyOf(draft.requires)
+        );
     }
 
-    private static void addWarnings(List<Item> items, List<InstalledMod> clientMods, ModTarget target,
-                                    ModLookup lookup) {
+    private static void addWarnings(
+            List<Item> items, List<InstalledMod> clientMods, ModTarget target,
+            ModLookup lookup
+    ) {
         Set<InstalledMod> replaced = items.stream()
                 .flatMap(item -> item.replaced().stream())
                 .collect(Collectors.toSet());
@@ -297,5 +317,4 @@ public final class ClientSync {
         }
         return new ModFolder.Addition(target, entry.fileName());
     }
-
 }

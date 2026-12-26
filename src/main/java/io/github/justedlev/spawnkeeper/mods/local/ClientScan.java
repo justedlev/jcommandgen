@@ -32,19 +32,22 @@ public record ClientScan(
         List<ModFile> serverMods
 ) {
 
-    /** A mod on both sides, possibly in different versions. */
+    /**
+     * A mod on both sides, possibly in different versions.
+     */
     public record Existing(ModFile mod, ModFile onServer) {
 
         public boolean sameVersion() {
             return mod.version().equals(onServer.version());
         }
-
     }
 
     record Folder(List<ModFile> mods, List<String> damaged) {
     }
 
-    /** Reads the mods in a client folder. This can take a while. */
+    /**
+     * Reads the mods in a client folder. This can take a while.
+     */
     public static ClientScan of(Path chosenFolder, ServerProfile profile)
             throws UserException, IOException, InterruptedException {
         Path directory = ClientFolder.modsDirectory(chosenFolder);
@@ -59,14 +62,20 @@ public record ClientScan(
         List<ModFile> missing = new ArrayList<>();
         List<Existing> existing = new ArrayList<>();
         for (ModFile mod : found.mods()) {
-            onServer(mod, serverMods).ifPresentOrElse(other -> existing.add(new Existing(mod, other)),
-                    () -> missing.add(mod));
+            onServer(mod, serverMods).ifPresentOrElse(
+                    other -> existing.add(new Existing(mod, other)),
+                    () -> missing.add(mod)
+            );
         }
-        return new ClientScan(client, server, missing, existing, found.damaged(),
-                GameSetup.compare(client, server), serverMods);
+        return new ClientScan(
+                client, server, missing, existing, found.damaged(),
+                GameSetup.compare(client, server), serverMods
+        );
     }
 
-    /** The mods that should be selected at first. Of several files with the same mod, the user has to choose one. */
+    /**
+     * The mods that should be selected at first. Of several files with the same mod, the user has to choose one.
+     */
     public List<ModFile> recommended() {
         return mods.stream().filter(mod -> mod.side() == Side.BOTH && !isDuplicate(mod) && fitsServer(mod)).toList();
     }
@@ -75,7 +84,9 @@ public record ClientScan(
         return mods.stream().anyMatch(other -> other != mod && other.sharesIdWith(mod));
     }
 
-    /** Whether the mod is made for the loader of the server, as far as both are known. */
+    /**
+     * Whether the mod is made for the loader of the server, as far as both are known.
+     */
     public boolean fitsServer(ModFile mod) {
         return server.loader() == Loader.UNKNOWN || server.loader() == Loader.NONE
                 || canLoad(server.loader(), mod);
@@ -85,7 +96,9 @@ public record ClientScan(
         return mod.loaders().isEmpty() || mod.loaders().stream().anyMatch(loader::loads);
     }
 
-    /** Both can be the same folder, for example through a link. Then copying would change the client. */
+    /**
+     * Both can be the same folder, for example through a link. Then copying would change the client.
+     */
     static void checkSeparate(Path clientMods, Path serverMods) throws UserException, IOException {
         if (Files.exists(serverMods) && Files.isSameFile(clientMods, serverMods)) {
             throw new UserException("error.mods.same-folder");
@@ -96,7 +109,9 @@ public record ClientScan(
         return serverMods.stream().filter(mod::sharesIdWith).findFirst();
     }
 
-    /** Reads all mods in a folder. Damaged files do not stop it. */
+    /**
+     * Reads all mods in a folder. Damaged files do not stop it.
+     */
     static Folder read(Path directory, Loader loader) throws IOException, InterruptedException {
         List<ModFile> mods = new ArrayList<>();
         List<String> damaged = new ArrayList<>();
@@ -124,7 +139,9 @@ public record ClientScan(
         return new Folder(mods, damaged);
     }
 
-    /** The only loader that can run all of these mods. */
+    /**
+     * The only loader that can run all of these mods.
+     */
     private static Loader commonLoader(List<ModFile> mods) {
         List<Loader> common = Stream.of(Loader.FABRIC, Loader.FORGE, Loader.NEOFORGE)
                 .filter(loader -> mods.stream().allMatch(mod -> canLoad(loader, mod)))
@@ -135,5 +152,4 @@ public record ClientScan(
         }
         return common.size() == 1 ? common.get(0) : Loader.UNKNOWN;
     }
-
 }

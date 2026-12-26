@@ -37,16 +37,22 @@ record ModMetadata(
     static final String FORGE_FILE = "META-INF/mods.toml";
     static final String NEOFORGE_FILE = "META-INF/neoforge.mods.toml";
 
-    /** Fabric Loader itself accepts line breaks in texts, so some mods have them. */
+    /**
+     * Fabric Loader itself accepts line breaks in texts, so some mods have them.
+     */
     private static final ObjectMapper JSON =
             JsonMapper.builder().enable(JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS).build();
     private static final ObjectMapper TOML = new TomlMapper();
 
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
     private static final int MAX_TEXT_LENGTH = 80;
-    /** Parts of the game and the loaders, which are not separate mod files. */
-    private static final Set<String> BUILT_IN = Set.of("minecraft", "java", "fabricloader", "fabric-loader",
-            "quilt_loader",            "mixinextras", "forge", "neoforge", "fml", "mcp");
+    /**
+     * Parts of the game and the loaders, which are not separate mod files.
+     */
+    private static final Set<String> BUILT_IN = Set.of(
+            "minecraft", "java", "fabricloader", "fabric-loader",
+            "quilt_loader", "mixinextras", "forge", "neoforge", "fml", "mcp"
+    );
     private static final Set<String> BUILT_IN_LANGUAGES = Set.of("javafml", "lowcodefml", "minecraft");
     private static final Set<String> PLATFORM = Set.of("minecraft", "forge", "neoforge");
 
@@ -63,8 +69,10 @@ record ModMetadata(
         Set<String> bundled = mod.path("jars").valueStream()
                 .map(jar -> jar.path("file").asText())
                 .collect(Collectors.toSet());
-        return new ModMetadata(Loader.FABRIC, clean(mod.path("name").asText()), clean(mod.path("version").asText()),
-                environment(mod.path("environment")), ids, dependencies, bundled);
+        return new ModMetadata(
+                Loader.FABRIC, clean(mod.path("name").asText()), clean(mod.path("version").asText()),
+                environment(mod.path("environment")), ids, dependencies, bundled
+        );
     }
 
     static ModMetadata quilt(byte[] content) throws IOException {
@@ -87,17 +95,23 @@ record ModMetadata(
             case "dedicated_server" -> Side.SERVER;
             default -> Side.UNKNOWN;
         };
-        return new ModMetadata(Loader.QUILT, clean(loader.path("metadata").path("name").asText()),
-                clean(loader.path("version").asText()), side, ids, dependencies, bundled);
+        return new ModMetadata(
+                Loader.QUILT, clean(loader.path("metadata").path("name").asText()),
+                clean(loader.path("version").asText()), side, ids, dependencies, bundled
+        );
     }
 
-    /** An id is a text or a field of an object, and can start with the group of the mod and a colon. */
+    /**
+     * An id is a text or a field of an object, and can start with the group of the mod and a colon.
+     */
     private static String quiltId(JsonNode node) {
         String id = node.isObject() ? node.path("id").asText() : node.asText();
         return id.substring(id.indexOf(':') + 1);
     }
 
-    /** A missing environment allows both sides, but often only means that the author did not think about it. */
+    /**
+     * A missing environment allows both sides, but often only means that the author did not think about it.
+     */
     private static Side environment(JsonNode environment) {
         Set<String> values = new LinkedHashSet<>();
         if (environment.isTextual()) {
@@ -113,7 +127,9 @@ record ModMetadata(
         return values.equals(Set.of("server")) ? Side.SERVER : Side.UNKNOWN;
     }
 
-    /** Reads {@code mods.toml} or {@code neoforge.mods.toml}. */
+    /**
+     * Reads {@code mods.toml} or {@code neoforge.mods.toml}.
+     */
     static ModMetadata forge(byte[] content, boolean neoForgeFile, String jarVersion) throws IOException {
         JsonNode root = TOML.readTree(content);
         String name = "";
@@ -151,8 +167,10 @@ record ModMetadata(
         Side side = root.path("clientSideOnly").asBoolean() ? Side.CLIENT : Side.of(sides);
         // The first versions of NeoForge used the same file name as Forge.
         Loader loader = needsNeoForge && !needsForge ? Loader.NEOFORGE : Loader.FORGE;
-        return new ModMetadata(neoForgeFile ? Loader.NEOFORGE : loader, name, version, side, ids, dependencies,
-                Set.of());
+        return new ModMetadata(
+                neoForgeFile ? Loader.NEOFORGE : loader, name, version, side, ids, dependencies,
+                Set.of()
+        );
     }
 
     private static boolean isRequired(JsonNode dependency) {
@@ -171,7 +189,8 @@ record ModMetadata(
             case "MATCH_VERSION" -> hints.add(Side.BOTH);
             case "IGNORE_SERVER_VERSION" -> hints.add(Side.SERVER);
             case "IGNORE_ALL_VERSION" -> hints.add(Side.CLIENT);
-            default -> { }
+            default -> {
+            }
         }
         Set<String> platform = dependencies.valueStream()
                 .filter(dependency -> PLATFORM.contains(dependency.path("modId").asText()))
@@ -200,10 +219,11 @@ record ModMetadata(
         return ID.matcher(text).matches();
     }
 
-    /** Keeps texts from mods from filling the window or breaking lines. */
+    /**
+     * Keeps texts from mods from filling the window or breaking lines.
+     */
     private static String clean(String text) {
         String line = text.replaceAll("[\\p{Cntrl}\\p{Cf}\\s]+", " ").trim();
         return line.length() > MAX_TEXT_LENGTH ? line.substring(0, MAX_TEXT_LENGTH) + "..." : line;
     }
-
 }

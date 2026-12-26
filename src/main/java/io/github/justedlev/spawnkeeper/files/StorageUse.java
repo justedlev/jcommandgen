@@ -19,8 +19,10 @@ import java.util.Set;
  */
 public record StorageUse(OptionalLong worlds, OptionalLong backups, OptionalLong total, OptionalLong free) {
 
-    public static final StorageUse UNKNOWN = new StorageUse(OptionalLong.empty(), OptionalLong.empty(),
-            OptionalLong.empty(), OptionalLong.empty());
+    public static final StorageUse UNKNOWN = new StorageUse(
+            OptionalLong.empty(), OptionalLong.empty(),
+            OptionalLong.empty(), OptionalLong.empty()
+    );
 
     /**
      * Measures the folder of a server, which can take long. Files that disappear meanwhile are left out. Interrupting
@@ -67,8 +69,10 @@ public record StorageUse(OptionalLong worlds, OptionalLong backups, OptionalLong
             }
         }
         // Without a world, the server has not created it yet, or it is in a place that is not recognized.
-        return new StorageUse(worldFound && !worldLinked ? OptionalLong.of(worlds) : OptionalLong.empty(),
-                backupsLinked ? OptionalLong.empty() : OptionalLong.of(backups), OptionalLong.of(total), free(folder));
+        return new StorageUse(
+                worldFound && !worldLinked ? OptionalLong.of(worlds) : OptionalLong.empty(),
+                backupsLinked ? OptionalLong.empty() : OptionalLong.of(backups), OptionalLong.of(total), free(folder)
+        );
     }
 
     static OptionalLong free(Path folder) {
@@ -79,5 +83,4 @@ public record StorageUse(OptionalLong worlds, OptionalLong backups, OptionalLong
             return OptionalLong.empty();
         }
     }
-
 }

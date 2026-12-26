@@ -17,16 +17,22 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** Creates a server in an empty directory with an official installer, which runs as a separate process. */
+/**
+ * Creates a server in an empty directory with an official installer, which runs as a separate process.
+ */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class Installation {
 
     private static final AppLog LOG = AppLog.of(Installation.class);
     private static final String INSTALLER = "installer.jar";
-    /** The installer of Forge and NeoForge writes this file itself, with the same content as its output. */
+    /**
+     * The installer of Forge and NeoForge writes this file itself, with the same content as its output.
+     */
     private static final String INSTALLER_LOG = INSTALLER + ".log";
     private static final String OUTPUT = "installer-output.txt";
-    /** Installers do not always delete their temporary files, so they must not be in the folder of the system. */
+    /**
+     * Installers do not always delete their temporary files, so they must not be in the folder of the system.
+     */
     private static final String TEMPORARY = "installer-tmp";
     private static final String README = "README.txt";
     private static final int DELETION_ATTEMPTS = 20;
@@ -34,12 +40,16 @@ final class Installation {
     private static final int SHOWN_LINES = 3;
     private static final int SHOWN_LENGTH = 200;
 
-    /** Downloads the files and runs the installer. */
+    /**
+     * Downloads the files and runs the installer.
+     */
     interface Steps<T> {
         T run(Installation installation) throws IOException, InterruptedException, UserException;
     }
 
-    /** Finds the file that starts the installed server. */
+    /**
+     * Finds the file that starts the installed server.
+     */
     interface Finder {
         Optional<Path> find() throws IOException;
     }
@@ -71,7 +81,9 @@ final class Installation {
         }
     }
 
-    /** Where the installer has to be before it runs. */
+    /**
+     * Where the installer has to be before it runs.
+     */
     Path installer() {
         return directory.resolve(INSTALLER);
     }
@@ -85,9 +97,13 @@ final class Installation {
     Path run(List<String> arguments, Finder server) throws IOException, InterruptedException, UserException {
         Path output = directory.resolve(OUTPUT);
         Path temporary = Files.createDirectory(directory.resolve(TEMPORARY));
-        List<String> command = Stream.concat(Stream.of(LaunchCommand.defaultJava(), "-Djava.awt.headless=true",
-                "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Djava.io.tmpdir=" + TEMPORARY,
-                "-jar", INSTALLER), arguments.stream()).toList();
+        List<String> command = Stream.concat(
+                Stream.of(
+                        LaunchCommand.defaultJava(), "-Djava.awt.headless=true",
+                        "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Djava.io.tmpdir=" + TEMPORARY,
+                        "-jar", INSTALLER
+                ), arguments.stream()
+        ).toList();
         // Written to a file, because reading from a process cannot be interrupted.
         Process process = new ProcessBuilder(command)
                 .directory(directory.toFile())
@@ -117,7 +133,9 @@ final class Installation {
         return start;
     }
 
-    /** Waits until the process has ended, because it could still create files. */
+    /**
+     * Waits until the process has ended, because it could still create files.
+     */
     private static void stop(Process process) {
         if (process.isAlive()) {
             process.descendants().forEach(ProcessHandle::destroyForcibly);
@@ -139,7 +157,9 @@ final class Installation {
                 .collect(Collectors.joining("\n"));
     }
 
-    /** The reason of the failure is more useful than a problem here, so that one is only logged. */
+    /**
+     * The reason of the failure is more useful than a problem here, so that one is only logged.
+     */
     private static void discard(Path directory, boolean created) {
         try {
             retry(() -> {
@@ -159,7 +179,9 @@ final class Installation {
         void run() throws IOException;
     }
 
-    /** Windows can keep the files of a process in use for a moment after it has ended. */
+    /**
+     * Windows can keep the files of a process in use for a moment after it has ended.
+     */
     private static void retry(Deletion deletion) throws IOException, InterruptedException {
         for (int attempt = 1; ; attempt++) {
             try {
@@ -173,5 +195,4 @@ final class Installation {
             }
         }
     }
-
 }

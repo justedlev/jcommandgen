@@ -37,7 +37,9 @@ final class ServerContextMenu {
     private final BiPredicate<MenuItem, Server> available;
     private final Predicate<Server> show;
     private final ContextMenu menu = new ContextMenu();
-    /** The items of the Server menu by their copies in this menu. */
+    /**
+     * The items of the Server menu by their copies in this menu.
+     */
     private final Map<MenuItem, MenuItem> actions = new LinkedHashMap<>();
     private Server server;
 
@@ -51,11 +53,13 @@ final class ServerContextMenu {
         this.show = show;
         menu.setOnHidden(event -> setServer(null));
         // Selecting could ask about unsaved changes, and that question would appear together with the menu.
-        list.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-            if (event.getButton() == MouseButton.SECONDARY) {
-                event.consume();
-            }
-        });
+        list.addEventFilter(
+                MouseEvent.MOUSE_PRESSED, event -> {
+                    if (event.getButton() == MouseButton.SECONDARY) {
+                        event.consume();
+                    }
+                }
+        );
         list.setOnContextMenuRequested(this::open);
         list.addEventHandler(KeyEvent.KEY_PRESSED, this::open);
     }
@@ -88,12 +92,16 @@ final class ServerContextMenu {
         menu.getItems().setAll(items);
     }
 
-    /** The server whose menu is open, or null. */
+    /**
+     * The server whose menu is open, or null.
+     */
     Server server() {
         return server;
     }
 
-    /** Follows the state of the server while the menu is open. */
+    /**
+     * Follows the state of the server while the menu is open.
+     */
     void refresh() {
         if (server == null) {
             return;
@@ -134,7 +142,9 @@ final class ServerContextMenu {
         event.consume();
     }
 
-    /** Not every system reports these keys as a request for a menu. */
+    /**
+     * Not every system reports these keys as a request for a menu.
+     */
     private void open(KeyEvent event) {
         if (event.getCode() == KeyCode.CONTEXT_MENU || event.getCode() == KeyCode.F10 && event.isShiftDown()) {
             openForSelected();
@@ -178,7 +188,9 @@ final class ServerContextMenu {
                 .findFirst();
     }
 
-    /** The server at the target of a click, unless it is in the empty part of the list. */
+    /**
+     * The server at the target of a click, unless it is in the empty part of the list.
+     */
     private static Optional<Server> clicked(EventTarget target) {
         return Stream.iterate(target instanceof Node node ? node : null, node -> node != null, Node::getParent)
                 .filter(ServerCell.class::isInstance)
@@ -187,5 +199,4 @@ final class ServerContextMenu {
                 .map(ServerCell::getItem)
                 .findFirst();
     }
-
 }

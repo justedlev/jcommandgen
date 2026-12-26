@@ -23,11 +23,15 @@ public record ModVersion(
         File file
 ) {
 
-    /** The name comes from the internet, so it is only used through {@link ModFolder}. */
+    /**
+     * The name comes from the internet, so it is only used through {@link ModFolder}.
+     */
     public record File(String name, URI uri, String sha512, long size) {
     }
 
-    /** At least one of the ids can be null. */
+    /**
+     * At least one of the ids can be null.
+     */
     public record Dependency(String projectId, String versionId, Type type) {
 
         public enum Type {
@@ -37,14 +41,15 @@ public record ModVersion(
         boolean matches(ModVersion version) {
             return versionId != null ? versionId.equals(version.id()) : version.projectId().equals(projectId);
         }
-
     }
 
     boolean fits(ModTarget target) {
         return target.loaderIds().stream().anyMatch(loaders::contains) && gameVersions.contains(target.gameVersion());
     }
 
-    /** Whether the author made this version for the loader of the server itself, not only for one it also supports. */
+    /**
+     * Whether the author made this version for the loader of the server itself, not only for one it also supports.
+     */
     boolean isPreferred(ModTarget target) {
         return loaders.contains(target.loaderIds().get(0));
     }
@@ -52,5 +57,4 @@ public record ModVersion(
     List<Dependency> dependencies(Dependency.Type type) {
         return dependencies.stream().filter(dependency -> dependency.type() == type).toList();
     }
-
 }

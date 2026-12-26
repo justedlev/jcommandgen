@@ -19,35 +19,48 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** Finds the addresses at which other computers can reach this one. */
+/**
+ * Finds the addresses at which other computers can reach this one.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class LocalNetwork {
 
-    /** Names of adapters that belong to a VPN, a container, or a virtual machine, on Linux and on Windows. */
+    /**
+     * Names of adapters that belong to a VPN, a container, or a virtual machine, on Linux and on Windows.
+     */
     private static final Pattern VIRTUAL = Pattern.compile(
             "^(docker|podman|cni|br-|veth|virbr|lxc|lxd|vmnet|vboxnet|tun|tap|wg|zt|tailscale|ham\\d)"
                     + "|virtual|vethernet|vmware|hyper-v|vpn|tap-windows|wireguard|wintun|tailscale|zerotier|hamachi",
-            Pattern.CASE_INSENSITIVE);
+            Pattern.CASE_INSENSITIVE
+    );
 
-    /** @param adapter the name of the network adapter, as the system shows it */
+    /**
+     * @param adapter the name of the network adapter, as the system shows it
+     */
     public record Address(String adapter, InetAddress ip) {
     }
 
-    /** @param virtual whether it probably does not lead to the network of the computer itself */
+    /**
+     * @param virtual whether it probably does not lead to the network of the computer itself
+     */
     record Adapter(String name, boolean virtual, List<InetAddress> addresses) {
     }
 
     private record Candidate(Adapter adapter, InetAddress ip) {
     }
 
-    /** Returns the most useful address first. This can take a while, above all on Windows. */
+    /**
+     * Returns the most useful address first. This can take a while, above all on Windows.
+     */
     public static List<Address> find() throws SocketException {
         List<Adapter> adapters = new ArrayList<>();
         for (NetworkInterface adapter : Collections.list(NetworkInterface.getNetworkInterfaces())) {
             if (adapter.isUp() && !adapter.isLoopback()) {
                 String title = Optional.ofNullable(adapter.getDisplayName()).orElse(adapter.getName());
-                adapters.add(new Adapter(title, adapter.isPointToPoint() || isVirtual(adapter.getName(), title),
-                        adapter.getInterfaceAddresses().stream().map(InterfaceAddress::getAddress).toList()));
+                adapters.add(new Adapter(
+                        title, adapter.isPointToPoint() || isVirtual(adapter.getName(), title),
+                        adapter.getInterfaceAddresses().stream().map(InterfaceAddress::getAddress).toList()
+                ));
             }
         }
         return sort(adapters, defaultAddress());
@@ -74,7 +87,9 @@ public final class LocalNetwork {
                 .toList();
     }
 
-    /** An adapter usually has several IPv6 addresses, which change. One is enough, and only if there is no IPv4. */
+    /**
+     * An adapter usually has several IPv6 addresses, which change. One is enough, and only if there is no IPv4.
+     */
     private static Stream<InetAddress> usable(Adapter adapter) {
         // Players cannot use link-local addresses: IPv6 ones need the name of an adapter on the player's own computer,
         // and IPv4 ones mean that the network did not assign an address.
@@ -91,12 +106,11 @@ public final class LocalNetwork {
      */
     private static InetAddress defaultAddress() {
         try (DatagramSocket socket = new DatagramSocket()) {
-            socket.connect(new InetSocketAddress(InetAddress.getByAddress(new byte[] {(byte) 192, 0, 2, 1}), 9));
+            socket.connect(new InetSocketAddress(InetAddress.getByAddress(new byte[]{(byte) 192, 0, 2, 1}), 9));
             return socket.getLocalAddress();
         } catch (IOException e) {
             // There is no connection to other networks, but a local one is still possible.
             return null;
         }
     }
-
 }

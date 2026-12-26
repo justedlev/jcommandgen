@@ -20,24 +20,34 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** A {@code mods} folder of a server or a client. */
+/**
+ * A {@code mods} folder of a server or a client.
+ */
 public record ModFolder(Path directory) {
 
-    /** Modrinth finds versions by this checksum. */
+    /**
+     * Modrinth finds versions by this checksum.
+     */
     static final String ALGORITHM = "SHA-512";
 
     private static final Pattern FORBIDDEN = Pattern.compile("[\\p{Cntrl}/\\\\:*?\"<>|]");
-    /** Windows opens a device instead of a file for these names, whatever the extension is. */
+    /**
+     * Windows opens a device instead of a file for these names, whatever the extension is.
+     */
     private static final Pattern DEVICE = Pattern.compile("(?i)(con|prn|aux|nul|com\\d|lpt\\d) *\\..*");
 
     public record Entry(String fileName, String sha512) {
     }
 
-    /** A checked file outside the folder, and the name it gets inside. */
+    /**
+     * A checked file outside the folder, and the name it gets inside.
+     */
     record Addition(Path source, String fileName) {
     }
 
-    /** Returns the mods in the folder. Disabled mods, which have another extension, are left out. */
+    /**
+     * Returns the mods in the folder. Disabled mods, which have another extension, are left out.
+     */
     List<Entry> list() throws IOException {
         if (!Files.isDirectory(directory)) {
             return List.of();
@@ -59,7 +69,9 @@ public record ModFolder(Path directory) {
         return !name.startsWith(".") && name.toLowerCase(Locale.ROOT).endsWith(".jar");
     }
 
-    /** Refuses names that could write outside the folder, or that not every system can store. */
+    /**
+     * Refuses names that could write outside the folder, or that not every system can store.
+     */
     static void checkName(String name) throws UserException {
         if (!isMod(name) || name.length() > 200 || FORBIDDEN.matcher(name).find() || DEVICE.matcher(name).matches()) {
             throw new UserException("error.catalog.file-name", FORBIDDEN.matcher(name).replaceAll("_"));
@@ -134,7 +146,9 @@ public record ModFolder(Path directory) {
         }
     }
 
-    /** The user or another program may have replaced the file after it was shown. */
+    /**
+     * The user or another program may have replaced the file after it was shown.
+     */
     private void checkUnchanged(Entry entry) throws IOException, UserException {
         Path file = directory.resolve(entry.fileName());
         if (!Files.isRegularFile(file) || !checksum(file).equals(entry.sha512())) {
@@ -164,5 +178,4 @@ public record ModFolder(Path directory) {
     static String checksum(Path file) throws IOException {
         return Checksums.of(file, ALGORITHM);
     }
-
 }

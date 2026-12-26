@@ -20,7 +20,9 @@ import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Asks GitHub whether a newer version of Spawnkeeper was released. It never downloads one. */
+/**
+ * Asks GitHub whether a newer version of Spawnkeeper was released. It never downloads one.
+ */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ReleaseCheck {
 
@@ -28,7 +30,9 @@ public final class ReleaseCheck {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
-    /** Not "releases/latest": it leaves out prereleases, and all beta versions are marked as prereleases. */
+    /**
+     * Not "releases/latest": it leaves out prereleases, and all beta versions are marked as prereleases.
+     */
     private final URI releases;
     private final Duration timeLimit;
 
@@ -36,12 +40,16 @@ public final class ReleaseCheck {
         this(configuration.releases(), configuration.releaseCheckTimeout());
     }
 
-    /** Whether this is the version of a release, and not of a development build, whose version is null. */
+    /**
+     * Whether this is the version of a release, and not of a development build, whose version is null.
+     */
     public static boolean isRelease(String version) {
         return version != null && VERSION.matcher(version).matches();
     }
 
-    /** Returns the newest released version if it is newer than the given one. Sends nothing for other builds. */
+    /**
+     * Returns the newest released version if it is newer than the given one. Sends nothing for other builds.
+     */
     public Optional<String> newerThan(String current) throws IOException, InterruptedException {
         if (!isRelease(current)) {
             return Optional.empty();
@@ -89,8 +97,7 @@ public final class ReleaseCheck {
         if (!matcher.matches()) {
             throw new IllegalArgumentException(version);
         }
-        return new int[] {Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)),
+        return new int[]{Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)),
                 Integer.parseInt(matcher.group(3))};
     }
-
 }

@@ -20,7 +20,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(30)
 class PlayerAddressTest {
@@ -48,8 +50,10 @@ class PlayerAddressTest {
     }
 
     private static List<String> texts(String serverIp, int port, String... network) {
-        return PlayerAddress.of(new ServerAddress(serverIp, port),
-                        Stream.of(network).map(address -> new Address("LAN", ip(address))).toList())
+        return PlayerAddress.of(
+                        new ServerAddress(serverIp, port),
+                        Stream.of(network).map(address -> new Address("LAN", ip(address))).toList()
+                )
                 .stream()
                 .map(PlayerAddress::text)
                 .toList();
@@ -63,9 +67,13 @@ class PlayerAddressTest {
 
     @Test
     void tellsWhereAddressesWork() {
-        assertEquals(List.of(new PlayerAddress(Kind.NETWORK, "192.168.1.5", 25565, "LAN"),
-                        new PlayerAddress(Kind.COMPUTER, "localhost", 25565, "")),
-                PlayerAddress.of(new ServerAddress("", 25565), List.of(new Address("LAN", ip("192.168.1.5")))));
+        assertEquals(
+                List.of(
+                        new PlayerAddress(Kind.NETWORK, "192.168.1.5", 25565, "LAN"),
+                        new PlayerAddress(Kind.COMPUTER, "localhost", 25565, "")
+                ),
+                PlayerAddress.of(new ServerAddress("", 25565), List.of(new Address("LAN", ip("192.168.1.5"))))
+        );
     }
 
     @Test
@@ -75,19 +83,23 @@ class PlayerAddressTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "10.0.0.7, 25565, 10.0.0.7, SERVER_IP",
-            "10.0.0.7, 25570, 10.0.0.7:25570, SERVER_IP",
-            "mc.invalid, 25570, mc.invalid:25570, SERVER_IP",
-            "fd00::7, 25565, fd00::7, SERVER_IP",
-            "fd00::7, 25570, [fd00::7]:25570, SERVER_IP",
-            "[fd00::7], 25570, [fd00::7]:25570, SERVER_IP",
-            "127.0.0.1, 25570, 127.0.0.1:25570, COMPUTER",
-            "localhost, 25565, localhost, COMPUTER",
-            "::1, 25570, [::1]:25570, COMPUTER"})
+    @CsvSource(
+            {
+                    "10.0.0.7, 25565, 10.0.0.7, SERVER_IP",
+                    "10.0.0.7, 25570, 10.0.0.7:25570, SERVER_IP",
+                    "mc.invalid, 25570, mc.invalid:25570, SERVER_IP",
+                    "fd00::7, 25565, fd00::7, SERVER_IP",
+                    "fd00::7, 25570, [fd00::7]:25570, SERVER_IP",
+                    "[fd00::7], 25570, [fd00::7]:25570, SERVER_IP",
+                    "127.0.0.1, 25570, 127.0.0.1:25570, COMPUTER",
+                    "localhost, 25565, localhost, COMPUTER",
+                    "::1, 25570, [::1]:25570, COMPUTER"}
+    )
     void usesOnlyServerIp(String serverIp, int port, String text, Kind kind) {
-        List<PlayerAddress> addresses = PlayerAddress.of(new ServerAddress(serverIp, port),
-                List.of(new Address("LAN", ip("192.168.1.5"))));
+        List<PlayerAddress> addresses = PlayerAddress.of(
+                new ServerAddress(serverIp, port),
+                List.of(new Address("LAN", ip("192.168.1.5")))
+        );
         assertEquals(1, addresses.size());
         assertEquals(text, addresses.getFirst().text());
         assertEquals(kind, addresses.getFirst().kind());
@@ -96,16 +108,22 @@ class PlayerAddressTest {
     @Test
     void serverIpCanMeanAllAddresses() {
         assertEquals(List.of("192.168.1.5", "localhost"), texts("0.0.0.0", 25565, "192.168.1.5", "fd00::5"));
-        assertEquals(List.of("192.168.1.5", "fd00:0:0:0:0:0:0:5", "localhost"),
-                texts("::", 25565, "192.168.1.5", "fd00::5"));
+        assertEquals(
+                List.of("192.168.1.5", "fd00:0:0:0:0:0:0:5", "localhost"),
+                texts("::", 25565, "192.168.1.5", "fd00::5")
+        );
     }
 
     @Test
     void writesIpv6AddressesForOtherComputers() throws Exception {
         assertEquals("[fd00:0:0:0:0:0:0:5]:25566", texts("", 25566, "fd00::5").getFirst());
         InetAddress scoped = Inet6Address.getByAddress(null, ip("fd00::5").getAddress(), 3);
-        assertEquals("fd00:0:0:0:0:0:0:5", PlayerAddress.of(new ServerAddress("", 25565),
-                List.of(new Address("LAN", scoped))).getFirst().text());
+        assertEquals(
+                "fd00:0:0:0:0:0:0:5", PlayerAddress.of(
+                        new ServerAddress("", 25565),
+                        List.of(new Address("LAN", scoped))
+                ).getFirst().text()
+        );
     }
 
     @ParameterizedTest
@@ -117,35 +135,53 @@ class PlayerAddressTest {
 
     @Test
     void prefersTheDefaultConnection() {
-        assertEquals(List.of("192.168.1.5", "10.0.0.7"),
-                sorted("192.168.1.5", adapter("eth0", "10.0.0.7"), adapter("wlan0", "192.168.1.5")));
-        assertEquals(List.of("10.0.0.7", "192.168.1.5"),
-                sorted(null, adapter("eth0", "10.0.0.7"), adapter("wlan0", "192.168.1.5")));
+        assertEquals(
+                List.of("192.168.1.5", "10.0.0.7"),
+                sorted("192.168.1.5", adapter("eth0", "10.0.0.7"), adapter("wlan0", "192.168.1.5"))
+        );
+        assertEquals(
+                List.of("10.0.0.7", "192.168.1.5"),
+                sorted(null, adapter("eth0", "10.0.0.7"), adapter("wlan0", "192.168.1.5"))
+        );
     }
 
     @Test
     void prefersRealAdaptersToVpnThatIsTheDefaultConnection() {
-        assertEquals(List.of("192.168.1.5", "10.8.0.2", "172.17.0.1"), sorted("10.8.0.2",
-                virtual("docker0", "172.17.0.1"), virtual("tun0", "10.8.0.2"), adapter("wlan0", "192.168.1.5")));
+        assertEquals(
+                List.of("192.168.1.5", "10.8.0.2", "172.17.0.1"), sorted(
+                        "10.8.0.2",
+                        virtual("docker0", "172.17.0.1"), virtual("tun0", "10.8.0.2"), adapter("wlan0", "192.168.1.5")
+                )
+        );
     }
 
-    /** With a virtual switch of Hyper-V, even the address of the real network belongs to a virtual adapter. */
+    /**
+     * With a virtual switch of Hyper-V, even the address of the real network belongs to a virtual adapter.
+     */
     @Test
     void prefersTheDefaultConnectionAmongVirtualAdapters() {
-        assertEquals(List.of("192.168.1.5", "172.20.0.1"),
-                sorted("192.168.1.5", virtual("WSL", "172.20.0.1"), virtual("External", "192.168.1.5")));
+        assertEquals(
+                List.of("192.168.1.5", "172.20.0.1"),
+                sorted("192.168.1.5", virtual("WSL", "172.20.0.1"), virtual("External", "192.168.1.5"))
+        );
     }
 
     @Test
     void prefersPrivateAddresses() {
-        assertEquals(List.of("192.168.1.5", "203.0.113.5"),
-                sorted(null, adapter("eth0", "203.0.113.5"), adapter("eth1", "192.168.1.5")));
+        assertEquals(
+                List.of("192.168.1.5", "203.0.113.5"),
+                sorted(null, adapter("eth0", "203.0.113.5"), adapter("eth1", "192.168.1.5"))
+        );
     }
 
     @Test
     void usesIpv6OnlyWithoutIpv4() {
-        assertEquals(List.of("10.0.0.7", "fd00:0:0:0:0:0:0:5"), sorted(null,
-                adapter("eth0", "fe80::5", "fd00::5", "fd00::6"), adapter("eth1", "fd00::7", "10.0.0.7")));
+        assertEquals(
+                List.of("10.0.0.7", "fd00:0:0:0:0:0:0:5"), sorted(
+                        null,
+                        adapter("eth0", "fe80::5", "fd00::5", "fd00::6"), adapter("eth1", "fd00::7", "10.0.0.7")
+                )
+        );
     }
 
     @Test
@@ -154,24 +190,28 @@ class PlayerAddressTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "eth0, eth0, false",
-            "wlp3s0, wlp3s0, false",
-            "br0, br0, false",
-            "ethernet_32769, Intel(R) Ethernet Connection I219-V, false",
-            "wireless_32768, Realtek RTL8822CE 802.11ac PCIe Adapter, false",
-            "docker0, docker0, true",
-            "br-1f2e3d, br-1f2e3d, true",
-            "virbr0, virbr0, true",
-            "wg0, wg0, true",
-            "ethernet_32770, Hyper-V Virtual Ethernet Adapter, true",
-            "ethernet_32771, VirtualBox Host-Only Ethernet Adapter, true",
-            "ethernet_32772, TAP-Windows Adapter V9, true"})
+    @CsvSource(
+            {
+                    "eth0, eth0, false",
+                    "wlp3s0, wlp3s0, false",
+                    "br0, br0, false",
+                    "ethernet_32769, Intel(R) Ethernet Connection I219-V, false",
+                    "wireless_32768, Realtek RTL8822CE 802.11ac PCIe Adapter, false",
+                    "docker0, docker0, true",
+                    "br-1f2e3d, br-1f2e3d, true",
+                    "virbr0, virbr0, true",
+                    "wg0, wg0, true",
+                    "ethernet_32770, Hyper-V Virtual Ethernet Adapter, true",
+                    "ethernet_32771, VirtualBox Host-Only Ethernet Adapter, true",
+                    "ethernet_32772, TAP-Windows Adapter V9, true"}
+    )
     void recognizesVirtualAdapters(String name, String title, boolean virtual) {
         assertEquals(virtual, LocalNetwork.isVirtual(name, title));
     }
 
-    /** The result depends on the computer, so this only checks what is true on all of them. */
+    /**
+     * The result depends on the computer, so this only checks what is true on all of them.
+     */
     @Test
     void readsAdaptersOfThisComputer() throws Exception {
         for (Address address : LocalNetwork.find()) {
@@ -190,19 +230,22 @@ class PlayerAddressTest {
         process.start(ServerProfile.create("Test", FakeServer.createJar(directory)));
         try {
             Files.writeString(file, "server-port=25580\n");
-            assertEquals(List.of("127.0.0.1:25570"),
+            assertEquals(
+                    List.of("127.0.0.1:25570"),
                     PlayerAddress.of(process.address().orElseThrow(), List.of()).stream()
                             .map(PlayerAddress::text)
-                            .toList());
+                            .toList()
+            );
         } finally {
             process.kill();
             while (process.state().isActive()) {
                 Thread.sleep(20);
             }
         }
-        assertEquals(List.of("localhost:25580"), PlayerAddress.of(ServerAddress.of(directory), List.of()).stream()
-                .map(PlayerAddress::text)
-                .toList());
+        assertEquals(
+                List.of("localhost:25580"), PlayerAddress.of(ServerAddress.of(directory), List.of()).stream()
+                        .map(PlayerAddress::text)
+                        .toList()
+        );
     }
-
 }

@@ -10,18 +10,28 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
-/** Imitates the installer of Forge, NeoForge, or Quilt. It is packed into a jar and run as a separate process. */
+/**
+ * Imitates the installer of Forge, NeoForge, or Quilt. It is packed into a jar and run as a separate process.
+ */
 public class FakeInstaller {
 
-    /** What the installer does. The name is part of its manifest. */
-    public enum Behavior { SUCCEED, FAIL, FORGET_FILES, WAIT }
+    /**
+     * What the installer does. The name is part of its manifest.
+     */
+    public enum Behavior {SUCCEED, FAIL, FORGET_FILES, WAIT}
 
-    /** The folder with the argument files of Forge, relative to the server's folder. */
+    /**
+     * The folder with the argument files of Forge, relative to the server's folder.
+     */
     public static final String FORGE = "libraries/net/minecraftforge/forge/1.20.1-47.4.0";
-    /** The same for NeoForge. */
+    /**
+     * The same for NeoForge.
+     */
     public static final String NEOFORGE = "libraries/net/neoforged/neoforge/21.1.268";
 
-    /** The folder of the Quilt loader. With it, the installer behaves like the one of Quilt. */
+    /**
+     * The folder of the Quilt loader. With it, the installer behaves like the one of Quilt.
+     */
     public static final String QUILT = "libraries/org/quiltmc/quilt-loader/0.30.2";
 
     public static void main(String[] args) throws Exception {
@@ -51,7 +61,8 @@ public class FakeInstaller {
                 System.exit(1);
             }
             case "WAIT" -> waitForever();
-            default -> { }
+            default -> {
+            }
         }
     }
 
@@ -66,7 +77,8 @@ public class FakeInstaller {
             // Like the real installer, this one ends with the exit code 0.
             case "FAIL" -> new IOException("Read timed out").printStackTrace();
             case "WAIT" -> waitForever();
-            default -> { }
+            default -> {
+            }
         }
     }
 
@@ -75,7 +87,9 @@ public class FakeInstaller {
         Thread.sleep(600_000);
     }
 
-    /** @param version the folder that the installer creates for the argument files, or {@link #QUILT} */
+    /**
+     * @param version the folder that the installer creates for the argument files, or {@link #QUILT}
+     */
     public static byte[] jar(Behavior behavior, String version) throws IOException {
         Manifest manifest = new Manifest();
         manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
@@ -94,5 +108,4 @@ public class FakeInstaller {
         }
         return content.toByteArray();
     }
-
 }

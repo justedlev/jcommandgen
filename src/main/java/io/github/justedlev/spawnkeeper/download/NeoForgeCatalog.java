@@ -28,7 +28,9 @@ public final class NeoForgeCatalog implements ServerSource {
     private final MavenInstallers installers;
     private final VersionCatalog minecraft;
 
-    /** @param minecraft tells which Java version the Minecraft server needs, because NeoForge does not */
+    /**
+     * @param minecraft tells which Java version the Minecraft server needs, because NeoForge does not
+     */
     public NeoForgeCatalog(Configuration configuration, VersionCatalog minecraft) {
         this(configuration.neoForge(), minecraft, configuration.stallTimeout());
     }
@@ -38,13 +40,17 @@ public final class NeoForgeCatalog implements ServerSource {
         this.minecraft = minecraft;
     }
 
-    /** Each version stands for its newest stable build, or for its newest beta build if none is stable. */
+    /**
+     * Each version stands for its newest stable build, or for its newest beta build if none is stable.
+     */
     @Override
     public List<Version> versions() throws IOException, InterruptedException, UserException {
         NavigableMap<String, List<String>> builds = installers.versions().stream()
                 .filter(build -> NeoForgeVersion.minecraft(build).isPresent())
-                .collect(Collectors.groupingBy(build -> NeoForgeVersion.minecraft(build).orElseThrow(),
-                        () -> new TreeMap<>(MavenInstallers.BY_NUMBER), Collectors.toList()));
+                .collect(Collectors.groupingBy(
+                        build -> NeoForgeVersion.minecraft(build).orElseThrow(),
+                        () -> new TreeMap<>(MavenInstallers.BY_NUMBER), Collectors.toList()
+                ));
         return builds.descendingMap().entrySet().stream()
                 .map(entry -> version(entry.getKey(), entry.getValue()))
                 .toList();
@@ -63,5 +69,4 @@ public final class NeoForgeCatalog implements ServerSource {
         int javaVersion = minecraft.javaVersion(version.id());
         return new Download(installers.install(version.details(), directory, javaVersion, progress), javaVersion);
     }
-
 }

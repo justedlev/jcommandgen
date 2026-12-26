@@ -23,16 +23,24 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** Finds Minecraft clients and reads which game they run. Never changes them. */
+/**
+ * Finds Minecraft clients and reads which game they run. Never changes them.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ClientFolder {
 
     private static final String MODS = "mods";
-    /** Some launchers keep the game in a folder inside the one of the instance. */
+    /**
+     * Some launchers keep the game in a folder inside the one of the instance.
+     */
     private static final List<String> GAME = List.of(".minecraft", "minecraft");
-    /** Folders of launchers that have one folder for each instance of the game. */
-    private static final List<String> INSTANCES = List.of("PrismLauncher/instances", "multimc/instances",
-            "ModrinthApp/profiles", "com.modrinth.theseus/profiles");
+    /**
+     * Folders of launchers that have one folder for each instance of the game.
+     */
+    private static final List<String> INSTANCES = List.of(
+            "PrismLauncher/instances", "multimc/instances",
+            "ModrinthApp/profiles", "com.modrinth.theseus/profiles"
+    );
 
     private static final int MAX_LOG_SIZE = 256 * 1024;
     private static final int MAX_INSTANCE_FILE_SIZE = 16 * 1024 * 1024;
@@ -40,25 +48,30 @@ public final class ClientFolder {
     private static final Pattern FORGE_LOG = Pattern.compile("--fml\\.(neoForge|forge)Version, ");
     private static final Pattern FORGE_LOG_MINECRAFT = Pattern.compile("--fml\\.mcVersion, ([^,\\]\\s]+)");
 
-    /** The clients with mods in the usual places. */
+    /**
+     * The clients with mods in the usual places.
+     */
     public static List<Path> suggestions() {
         return suggestions(Path.of(System.getProperty("user.home")), System.getenv());
     }
 
     static List<Path> suggestions(Path home, Map<String, String> environment) {
-        List<Path> data = Stream.of(folder(environment.get("APPDATA")), folder(environment.get("XDG_DATA_HOME")),
-                Optional.of(home.resolve(".local/share")),
-                Optional.of(home.resolve(".var/app/org.prismlauncher.PrismLauncher/data")))
+        List<Path> data = Stream.of(
+                        folder(environment.get("APPDATA")), folder(environment.get("XDG_DATA_HOME")),
+                        Optional.of(home.resolve(".local/share")),
+                        Optional.of(home.resolve(".var/app/org.prismlauncher.PrismLauncher/data"))
+                )
                 .flatMap(Optional::stream)
                 .toList();
         return Stream.of(
-                data.stream().map(folder -> folder.resolve(".minecraft")),
-                Stream.of(".minecraft", ".var/app/com.mojang.Minecraft/.minecraft").map(home::resolve),
-                data.stream()
-                        .flatMap(folder -> INSTANCES.stream().map(folder::resolve))
-                        .flatMap(instances -> children(instances).stream()),
-                Stream.of("curseforge/minecraft/Instances", "Documents/curseforge/minecraft/Instances")
-                        .flatMap(instances -> children(home.resolve(instances)).stream()))
+                        data.stream().map(folder -> folder.resolve(".minecraft")),
+                        Stream.of(".minecraft", ".var/app/com.mojang.Minecraft/.minecraft").map(home::resolve),
+                        data.stream()
+                                .flatMap(folder -> INSTANCES.stream().map(folder::resolve))
+                                .flatMap(instances -> children(instances).stream()),
+                        Stream.of("curseforge/minecraft/Instances", "Documents/curseforge/minecraft/Instances")
+                                .flatMap(instances -> children(home.resolve(instances)).stream())
+                )
                 .flatMap(Function.identity())
                 .distinct()
                 .filter(folder -> findMods(folder).isPresent())
@@ -87,12 +100,16 @@ public final class ClientFolder {
         return children;
     }
 
-    /** Accepts the game folder, the folder of a launcher instance around it, or the mods folder itself. */
+    /**
+     * Accepts the game folder, the folder of a launcher instance around it, or the mods folder itself.
+     */
     static Path modsDirectory(Path chosen) throws UserException {
         return findMods(chosen).orElseThrow(() -> new UserException("error.mods.folder", chosen));
     }
 
-    /** Like {@link #modsDirectory}, but if there is no mods folder yet, returns where it belongs. */
+    /**
+     * Like {@link #modsDirectory}, but if there is no mods folder yet, returns where it belongs.
+     */
     public static Path expectedMods(Path chosen) {
         return findMods(chosen).orElseGet(() -> GAME.stream()
                 .map(chosen::resolve)
@@ -113,7 +130,9 @@ public final class ClientFolder {
                 .findFirst();
     }
 
-    /** Reads the game version from the launcher's own files, or else from the log of the last start. */
+    /**
+     * Reads the game version from the launcher's own files, or else from the log of the last start.
+     */
     static GameSetup setup(Path modsDirectory) {
         Path game = modsDirectory.toAbsolutePath().normalize().getParent();
         if (game == null) {
@@ -130,14 +149,18 @@ public final class ClientFolder {
         JsonNode loader = instance.path("baseModLoader");
         String name = loader.path("name").asText();
         String version = instance.path("gameVersion").asText();
-        return new GameSetup(name.startsWith("fabric-") ? Loader.FABRIC
-                : name.startsWith("quilt-") ? Loader.QUILT
-                : name.startsWith("neoforge-") ? Loader.NEOFORGE
-                : name.startsWith("forge-") ? Loader.FORGE : Loader.UNKNOWN,
-                version.isEmpty() ? loader.path("minecraftVersion").asText() : version);
+        return new GameSetup(
+                name.startsWith("fabric-") ? Loader.FABRIC
+                        : name.startsWith("quilt-") ? Loader.QUILT
+                        : name.startsWith("neoforge-") ? Loader.NEOFORGE
+                        : name.startsWith("forge-") ? Loader.FORGE : Loader.UNKNOWN,
+                version.isEmpty() ? loader.path("minecraftVersion").asText() : version
+        );
     }
 
-    /** Prism Launcher and MultiMC. */
+    /**
+     * Prism Launcher and MultiMC.
+     */
     private static GameSetup prism(JsonNode instance) {
         Loader loader = Loader.UNKNOWN;
         String version = "";
@@ -148,7 +171,8 @@ public final class ClientFolder {
                 case "org.quiltmc.quilt-loader" -> loader = Loader.QUILT;
                 case "net.minecraftforge" -> loader = Loader.FORGE;
                 case "net.neoforged" -> loader = Loader.NEOFORGE;
-                default -> { }
+                default -> {
+                }
             }
         }
         return new GameSetup(loader, version);
@@ -163,9 +187,11 @@ public final class ClientFolder {
         }
         Matcher forge = FORGE_LOG.matcher(text);
         Matcher minecraft = FORGE_LOG_MINECRAFT.matcher(text);
-        return new GameSetup(!forge.find() ? Loader.UNKNOWN
-                : forge.group(1).equals("forge") ? Loader.FORGE : Loader.NEOFORGE,
-                minecraft.find() ? minecraft.group(1) : "");
+        return new GameSetup(
+                !forge.find() ? Loader.UNKNOWN
+                        : forge.group(1).equals("forge") ? Loader.FORGE : Loader.NEOFORGE,
+                minecraft.find() ? minecraft.group(1) : ""
+        );
     }
 
     private static JsonNode readJson(Path file) {
@@ -177,7 +203,9 @@ public final class ClientFolder {
                 .get();
     }
 
-    /** Returns the start of the file, or nothing if it cannot be read. */
+    /**
+     * Returns the start of the file, or nothing if it cannot be read.
+     */
     private static byte[] read(Path file, int limit) {
         if (!Files.isRegularFile(file)) {
             return new byte[0];
@@ -187,5 +215,4 @@ public final class ClientFolder {
                 .recover(IOException.class, e -> new byte[0])
                 .get();
     }
-
 }

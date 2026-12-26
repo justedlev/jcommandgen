@@ -8,11 +8,15 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class BackgroundTest {
 
-    /** Stands in for the JavaFX thread, which the tests do not start. */
+    /**
+     * Stands in for the JavaFX thread, which the tests do not start.
+     */
     private final BlockingQueue<Runnable> interfaceThread = new LinkedBlockingQueue<>();
     private final Background background = new Background(interfaceThread::add);
 
@@ -25,12 +29,14 @@ class BackgroundTest {
     void reportsEveryFailure() throws InterruptedException {
         for (Throwable failure : new Throwable[]{
                 new IOException(), new IllegalStateException(), new OutOfMemoryError(), new NoClassDefFoundError()}) {
-            assertSame(failure, outcome(() -> {
-                if (failure instanceof Error error) {
-                    throw error;
-                }
-                throw (Exception) failure;
-            }));
+            assertSame(
+                    failure, outcome(() -> {
+                        if (failure instanceof Error error) {
+                            throw error;
+                        }
+                        throw (Exception) failure;
+                    })
+            );
         }
     }
 
@@ -42,5 +48,4 @@ class BackgroundTest {
         report.run();
         return outcome[0];
     }
-
 }

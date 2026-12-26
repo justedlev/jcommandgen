@@ -21,7 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Lists the actions of the application menu with their shortcuts, and lets the user change them. */
+/**
+ * Lists the actions of the application menu with their shortcuts, and lets the user change them.
+ */
 final class ShortcutsPane extends VBox {
 
     private final UiContext context;
@@ -29,7 +31,9 @@ final class ShortcutsPane extends VBox {
     private final Shortcuts shortcuts;
     private final Map<MenuItem, MFXButton> buttons = new HashMap<>();
     private final Label status = new Label();
-    /** The item that waits for its new keys, or null. */
+    /**
+     * The item that waits for its new keys, or null.
+     */
     private MenuItem waiting;
 
     ShortcutsPane(UiContext context, List<MenuItem> menu, Shortcuts shortcuts) {
@@ -71,12 +75,14 @@ final class ShortcutsPane extends VBox {
         footer.setAlignment(Pos.CENTER_LEFT);
         getChildren().addAll(hint, scroll, footer);
         // As a filter, so the pressed keys do not click buttons or close the dialog.
-        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (waiting != null) {
-                event.consume();
-                receive(event);
-            }
-        });
+        addEventFilter(
+                KeyEvent.KEY_PRESSED, event -> {
+                    if (waiting != null) {
+                        event.consume();
+                        receive(event);
+                    }
+                }
+        );
         update();
     }
 
@@ -123,8 +129,10 @@ final class ShortcutsPane extends VBox {
             // A plain letter would run the action while the user types.
             status.setText(texts.get("shortcuts.invalid"));
         } else {
-            assign(new KeyCodeCombination(code, modifier(event.isShiftDown()), ModifierValue.UP,
-                    modifier(event.isAltDown()), ModifierValue.UP, modifier(event.isShortcutDown())));
+            assign(new KeyCodeCombination(
+                    code, modifier(event.isShiftDown()), ModifierValue.UP,
+                    modifier(event.isAltDown()), ModifierValue.UP, modifier(event.isShortcutDown())
+            ));
         }
     }
 
@@ -134,7 +142,8 @@ final class ShortcutsPane extends VBox {
                 () -> {
                     waiting = null;
                     saved();
-                });
+                }
+        );
     }
 
     private void saved() {
@@ -155,5 +164,4 @@ final class ShortcutsPane extends VBox {
     private static ModifierValue modifier(boolean down) {
         return down ? ModifierValue.DOWN : ModifierValue.UP;
     }
-
 }

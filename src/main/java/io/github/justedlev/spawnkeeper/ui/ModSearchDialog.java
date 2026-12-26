@@ -29,7 +29,9 @@ import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
-/** Finds mods for a server. The result is what the user wants to install. */
+/**
+ * Finds mods for a server. The result is what the user wants to install.
+ */
 final class ModSearchDialog extends Dialog<List<ModProject>> {
 
     private final UiContext context;
@@ -55,8 +57,10 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
         setHeaderText(null);
         setResizable(true);
         getDialogPane().setContent(content());
-        getDialogPane().getButtonTypes().setAll(install,
-                new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE));
+        getDialogPane().getButtonTypes().setAll(
+                install,
+                new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE)
+        );
         context.dialogs().style(this);
         Node button = getDialogPane().lookupButton(install);
         button.getStyleClass().add("primary");
@@ -80,12 +84,14 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
         query.setPromptText(texts.get("catalog.search.prompt"));
         query.setMaxWidth(Double.MAX_VALUE);
         // Enter searches here. Without the filter, it would also press the default button of the dialog.
-        query.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ENTER) {
-                search();
-                event.consume();
-            }
-        });
+        query.addEventFilter(
+                KeyEvent.KEY_PRESSED, event -> {
+                    if (event.getCode() == KeyCode.ENTER) {
+                        search();
+                        event.consume();
+                    }
+                }
+        );
         search.setText(texts.get("catalog.search"));
         search.setMinWidth(MFXButton.USE_PREF_SIZE);
         search.addEventHandler(ActionEvent.ACTION, event -> search());
@@ -119,18 +125,20 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
         status.setText(texts.get("catalog.search.running"));
         String text = query.getText();
         Future<?>[] started = new Future<?>[1];
-        started[0] = context.background().run(() -> context.mods().catalog().search(overview.target(), text), found -> {
-            // An earlier search may end later.
-            if (work == started[0]) {
-                results.getItems().setAll(found);
-                results.scrollTo(0);
-                status.setText(found.isEmpty() ? texts.get("catalog.search.none") : "");
-            }
-        }, error -> {
-            if (work == started[0]) {
-                status.setText(texts.describe(error));
-            }
-        });
+        started[0] = context.background().run(
+                () -> context.mods().catalog().search(overview.target(), text), found -> {
+                    // An earlier search may end later.
+                    if (work == started[0]) {
+                        results.getItems().setAll(found);
+                        results.scrollTo(0);
+                        status.setText(found.isEmpty() ? texts.get("catalog.search.none") : "");
+                    }
+                }, error -> {
+                    if (work == started[0]) {
+                        status.setText(texts.describe(error));
+                    }
+                }
+        );
         work = started[0];
     }
 
@@ -162,7 +170,5 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
                 mark.setVisible(installed.contains(project.id()));
             }
         }
-
     }
-
 }

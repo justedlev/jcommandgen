@@ -27,7 +27,9 @@ public final class Themes implements AutoCloseable {
     private final ObservableValue<ColorScheme> system;
     private final Consumer<Theme> save;
     private final Subscription subscription;
-    /** The choice of the user. */
+    /**
+     * The choice of the user.
+     */
     @Getter
     private Theme theme;
 
@@ -48,7 +50,9 @@ public final class Themes implements AutoCloseable {
         save.accept(chosen);
     }
 
-    /** Call it for each new window after its content is set, and again if the content is replaced. */
+    /**
+     * Call it for each new window after its content is set, and again if the content is replaced.
+     */
     public void apply(Stage stage) {
         Parent content = stage.getScene().getRoot();
         ColorScheme scheme = scheme();
@@ -56,7 +60,8 @@ public final class Themes implements AutoCloseable {
         // Changed in one step, so the content never has no colors at all.
         content.getStylesheets().setAll(Stream.concat(
                 content.getStylesheets().stream().filter(other -> !List.of(LIGHT, DARK).contains(other)),
-                Stream.of(stylesheet)).toList());
+                Stream.of(stylesheet)
+        ).toList());
         // Otherwise a menu that opens before the next frame takes the old colors and keeps them until it is closed.
         content.applyCss();
         TitleBars.setColorScheme(stage, scheme);
@@ -74,7 +79,9 @@ public final class Themes implements AutoCloseable {
         Window.getWindows().stream().filter(Stage.class::isInstance).map(Stage.class::cast).forEach(this::apply);
     }
 
-    /** Stops following the operating system. */
+    /**
+     * Stops following the operating system.
+     */
     @Override
     public void close() {
         subscription.unsubscribe();
@@ -83,5 +90,4 @@ public final class Themes implements AutoCloseable {
     private static String stylesheet(String name) {
         return Themes.class.getResource("/gui/" + name).toExternalForm();
     }
-
 }

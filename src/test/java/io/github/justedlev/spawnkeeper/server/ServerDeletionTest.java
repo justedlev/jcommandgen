@@ -28,7 +28,12 @@ import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.abort;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
@@ -124,10 +129,14 @@ class ServerDeletionTest {
         write(folder.resolve("libraries/net/" + version + "/unix_args.txt"));
         write(folder.resolve("forge-1.21.1-52.1.22-shim.jar"));
         write(folder.resolve("user_jvm_args.txt"));
-        Files.writeString(folder.resolve("run.sh"),
-                "#!/usr/bin/env sh\njava @user_jvm_args.txt @libraries/net/" + version + "/unix_args.txt \"$@\"\n");
-        Files.writeString(folder.resolve("run.bat"),
-                "java @user_jvm_args.txt @libraries/net/" + version + "/win_args.txt %*\r\npause\r\n");
+        Files.writeString(
+                folder.resolve("run.sh"),
+                "#!/usr/bin/env sh\njava @user_jvm_args.txt @libraries/net/" + version + "/unix_args.txt \"$@\"\n"
+        );
+        Files.writeString(
+                folder.resolve("run.bat"),
+                "java @user_jvm_args.txt @libraries/net/" + version + "/win_args.txt %*\r\npause\r\n"
+        );
         Server server = add(folder);
         manager.delete(server, manager.inspectFiles(server));
         assertFalse(Files.exists(folder));
@@ -213,8 +222,10 @@ class ServerDeletionTest {
         Path lockFile = folder.resolve("world/session.lock");
         write(lockFile);
         Server server = add(folder);
-        try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.WRITE);
-             FileLock lock = channel.lock()) {
+        try (
+                FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.WRITE);
+                FileLock lock = channel.lock()
+        ) {
             assertTrue(lock.isValid());
             assertRefused("error.delete.in-use", server);
         }
@@ -369,8 +380,10 @@ class ServerDeletionTest {
 
     private Path createFiles(String name) throws IOException {
         Path folder = temporary.resolve(name).normalize();
-        for (String file : List.of("server.jar", "server.properties", "eula.txt", "ops.json", "world/level.dat",
-                "world_nether/DIM-1/region/r.0.0.mca", "backups/world.zip", "logs/latest.log")) {
+        for (String file : List.of(
+                "server.jar", "server.properties", "eula.txt", "ops.json", "world/level.dat",
+                "world_nether/DIM-1/region/r.0.0.mca", "backups/world.zip", "logs/latest.log"
+        )) {
             write(folder.resolve(file));
         }
         return folder;
@@ -436,5 +449,4 @@ class ServerDeletionTest {
     private static void assertKey(String key, Executable action) {
         assertEquals(key, assertThrows(UserException.class, action).key());
     }
-
 }
