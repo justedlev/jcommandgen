@@ -47,7 +47,7 @@ public class SpawnkeeperApplication extends Application {
     /**
      * Mistakes in the file have already been logged at the start of the program.
      */
-    private final Configuration configuration = Configuration.load(storage.configurationFile()).configuration();
+    private final Configuration configuration = Configuration.load(storage.configurationFiles()).configuration();
     private final VersionCatalog catalog = new VersionCatalog(configuration);
     private final ServerMods mods = new ServerMods(new ModCatalog(configuration));
     private final Background background = new Background();
@@ -225,7 +225,7 @@ public class SpawnkeeperApplication extends Application {
     }
 
     static void startLog(AppStorage storage) {
-        Configuration.Loaded loaded = Configuration.load(storage.configurationFile());
+        Configuration.Loaded loaded = Configuration.load(storage.configurationFiles());
         LogSystem.start(storage.logDirectory(), loaded.configuration());
         // Only the packaged jar file knows its version.
         String version = SpawnkeeperApplication.class.getPackage().getImplementationVersion();

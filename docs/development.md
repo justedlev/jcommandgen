@@ -53,8 +53,18 @@ and the texts are in `src/main/resources/i18n`.
 ## Technical settings
 
 `Configuration` contains the technical settings, such as time limits and the addresses of the services. The defaults and
-the explanation of each value are in `src/main/resources/spawnkeeper.properties`. A file with the same name in the data
-folder can change single values. It is only read, never written.
+the explanation of each value are in `src/main/resources/spawnkeeper.properties`. A file in the data folder can change
+single values: `spawnkeeper.properties`, `spawnkeeper.yml`, or `spawnkeeper.yaml`. Only the first one that exists is
+used, in this order, and the log gets a warning about the others. The files are only read, never written.
+
+`YamlSettings` turns the nested names of a YAML file into names with dots, so `Configuration` checks both formats in the
+same way. It reads the file piece by piece with the YAML module of Jackson. A tree would hide names that appear twice.
+
+- A list, an alias, or nested names in place of a value count as a wrong value. Aliases are never expanded.
+- A setting that appears twice uses its default. A section may appear twice, if its settings are different.
+- An empty section is not a mistake, because all its lines may be comments.
+- A file with more than one document counts as damaged.
+- The old names `log.*` work only in `spawnkeeper.properties`.
 
 Classes receive `Configuration`, or the values they need, through their constructor. A wrong value or an unknown name
 must not prevent the start: the default is used, and the log gets a warning. The warning does not contain the value,
@@ -326,7 +336,7 @@ their technical message.
 **Application log.** It is set up as in Spring Boot. Classes with `@Slf4j` get the field `LOG` from Lombok. SLF4J passes
 the messages to [Log4j](https://logging.apache.org/log4j/2.x/), which writes them to `spawnkeeper.0.log` in the data
 folder and keeps one older file. `log4j2-spawnkeeper.xml` contains the pattern of the lines and the files. `LogSystem`
-passes it the values of `spawnkeeper.properties` as system properties, and starts it. The shutdown hook of Log4j is
+passes it the values of `Configuration` as system properties, and starts it. The shutdown hook of Log4j is
 turned off in `log4j2.component.properties`, so that stopping the servers at the end is still logged. Messages of
 libraries only go to the standard error stream.
 

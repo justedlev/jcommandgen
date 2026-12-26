@@ -583,9 +583,29 @@ Some network drives do not support this check. If your data is on one, do not op
 Some values that rarely need a change are not in the window. To change them:
 
 1. In the folder with the list of servers, shown in [Where your data is](#where-your-data-is), create a text file with
-   the name `spawnkeeper.properties`.
-2. Add a line for each value you want to change, for example `backup.save-timeout-seconds=300`.
+   the name `spawnkeeper.properties`, or `spawnkeeper.yml` if you prefer YAML.
+2. Add only the values you want to change, as in the examples below.
 3. Restart Spawnkeeper.
+
+In `spawnkeeper.properties`, each setting is one line:
+
+```properties
+backup.save-timeout-seconds=300
+console.lines=10000
+```
+
+In `spawnkeeper.yml`, the parts of a name can be on separate lines. Indent them with spaces, not tabs:
+
+```yaml
+backup:
+  save-timeout-seconds: 300
+console:
+  lines: 10000
+```
+
+Names with dots, such as `console.lines: 10000`, also work in YAML. The file can also have the name `spawnkeeper.yaml`.
+Use only one file. If there are several, Spawnkeeper uses `spawnkeeper.properties` first, then `spawnkeeper.yml`, and
+writes a warning about the others to its log file.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -612,9 +632,11 @@ Some values that rarely need a change are not in the window. To change them:
 | `logging.files` | 2 | Number of log files |
 | `logging.level` | `INFO` | The lowest level that is written to the log file: `ERROR`, `WARN`, `INFO`, or `DEBUG`. `DEBUG` writes the most |
 
-If a name is wrong or a value cannot be used, Spawnkeeper uses the default and writes a warning to its log file. The
+If a name is wrong, a value cannot be used, or a setting appears more than once in a YAML file, Spawnkeeper uses the
+default and writes a warning to its log file. If the whole file is damaged, it uses all defaults. The
 [default file](../src/main/resources/spawnkeeper.properties) shows which values are allowed. The names `log.level`,
-`log.files`, and `log.file-size-kb` from version 1.1.0 and earlier still work.
+`log.files`, and `log.file-size-kb` from version 1.1.0 and earlier still work in `spawnkeeper.properties`, but not in
+YAML.
 
 **Only enter addresses you trust.** The services decide which server files are downloaded, and these programs run on
 your computer. Addresses must start with `https://`. Mod files always come from Modrinth's own file server.
