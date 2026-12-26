@@ -295,7 +295,7 @@ its first start, because the server creates the rest itself.
 
 | Setting | What it does |
 |---|---|
-| Starting and maximum memory | How much memory the server gets. Drag the left handle for the starting memory and the right one for the maximum, or select a handle and use the arrow keys. For an exact value, type it next to the slider, for example `3000 MB` or `2.5 GB`. A number without a unit is in megabytes. The marked part at the end leaves less than 2 GB for your system. If you also play on this computer, leave more. |
+| Memory | How much memory the server gets. Drag the left handle for the starting memory and the right one for the maximum, or select a handle and use the arrow keys. For an exact value, type it next to the slider, for example `3000 MB` or `2.5 GB`. A number without a unit is in megabytes. The marked part at the end leaves less than 2 GB for your system. If you also play on this computer, leave more. |
 | Server file | The `.jar` file to run. To update a server, back up the world, put the new file in the server's folder, and choose it here. For Forge and NeoForge, this is `run.sh` or `run.bat`: run the new installer in the same folder, and Spawnkeeper starts the new version. |
 | Java program | The Java that runs this server. Leave it empty to use the same one as Spawnkeeper. |
 | Java arguments | Additional options for Java, for example `-XX:+UseZGC` or `-Dname=value`. Set the memory with the slider above, not here. |
