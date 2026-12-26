@@ -4,6 +4,8 @@ target/
 
 ### IntelliJ IDEA ###
 .idea/*
+# Shared code style.
+!.idea/codeStyles/
 # Shared run configuration. The others are personal.
 !.idea/runConfigurations/
 .idea/runConfigurations/*

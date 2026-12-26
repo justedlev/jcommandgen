@@ -67,6 +67,8 @@ mod files may come from, checksums, limits for archives, and the `User-Agent`.
 
 ## Code style
 
+IntelliJ IDEA finds the shared formatting settings in `.idea/codeStyles` and uses them for this project.
+
 The code uses a functional style where it makes the code clearer, not everywhere. `AGENTS.md` has the short form of
 these rules, so update both together.
 
