@@ -264,6 +264,10 @@ The console follows new lines while it shows the newest one. If you scroll up to
 Select **Go to end**, scroll back, or send a command to follow new lines again. A line that you found also stays in view
 until you do this or close the search.
 
+The players online are listed next to the console. To give the console more space, click the arrow button above the list.
+Then only the number of players is shown. Click the button again to expand the list. The choice applies to all servers
+and stays after a restart.
+
 Before Minecraft 1.6, a player whom you kick or ban stays in the list until the server stops or they join and leave
 again.
 

@@ -52,6 +52,7 @@ public final class AppStorage {
      * @param checkReleases whether to look for a newer version of the application at the start
      * @param theme         the look of the application. One from a newer version counts as not chosen
      * @param wrapLines     whether long lines in the console continue on the next row
+     * @param showPlayers   whether the list of players next to the console is open
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Settings(
@@ -59,7 +60,8 @@ public final class AppStorage {
             Map<String, String> shortcuts,
             Boolean checkReleases,
             @JsonFormat(with = JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL) Theme theme,
-            Boolean wrapLines
+            Boolean wrapLines,
+            Boolean showPlayers
     ) {
 
         public Settings {
@@ -68,26 +70,31 @@ public final class AppStorage {
             checkReleases = checkReleases == null || checkReleases;
             theme = theme == null ? Theme.DARK : theme;
             wrapLines = wrapLines == null || wrapLines;
+            showPlayers = showPlayers == null || showPlayers;
         }
 
         public Settings withLanguage(String language) {
-            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines, showPlayers);
         }
 
         public Settings withShortcuts(Map<String, String> shortcuts) {
-            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines, showPlayers);
         }
 
         public Settings withCheckReleases(boolean checkReleases) {
-            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines, showPlayers);
         }
 
         public Settings withTheme(Theme theme) {
-            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines, showPlayers);
         }
 
         public Settings withWrapLines(boolean wrapLines) {
-            return new Settings(language, shortcuts, checkReleases, theme, wrapLines);
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines, showPlayers);
+        }
+
+        public Settings withShowPlayers(boolean showPlayers) {
+            return new Settings(language, shortcuts, checkReleases, theme, wrapLines, showPlayers);
         }
     }
 
@@ -251,7 +258,7 @@ public final class AppStorage {
         Path file = directory.resolve(SETTINGS);
         return Files.exists(file)
                 ? MAPPER.readValue(file.toFile(), Settings.class)
-                : new Settings(Locale.getDefault().toLanguageTag(), Map.of(), true, Theme.DARK, true);
+                : new Settings(Locale.getDefault().toLanguageTag(), Map.of(), true, Theme.DARK, true, true);
     }
 
     public void saveSettings(Settings settings) throws IOException {

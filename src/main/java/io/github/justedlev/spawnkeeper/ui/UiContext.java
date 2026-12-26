@@ -16,6 +16,7 @@ import java.util.function.Consumer;
  * @param serversDirectory where new servers are created by default
  * @param shortcuts        changed keyboard shortcuts by menu item
  * @param wrapLines        whether long lines in the console wrap
+ * @param showPlayers      whether the list of players next to the console is open
  * @param themes           the look of the windows
  * @param releaseNotice    tells about a newer version of the application
  */
@@ -34,6 +35,8 @@ public record UiContext(
         Consumer<Map<String, String>> saveShortcuts,
         boolean wrapLines,
         Consumer<Boolean> saveWrapLines,
+        boolean showPlayers,
+        Consumer<Boolean> saveShowPlayers,
         Themes themes,
         ReleaseNotice releaseNotice
 ) {
