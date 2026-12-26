@@ -21,6 +21,8 @@ import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ComboBox;
@@ -1877,6 +1879,87 @@ class InterfaceTest {
             window.await("mode", ComboBox.class, box -> !box.isDisabled());
             choose(window, "mode", Mode.INTERVAL);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void asksWhetherToKeepReplacedWorld(String language) throws Exception {
+        Texts texts = new Texts(language);
+        prepare(language, "First");
+        Path backups = servers.resolve("First").resolve("backups");
+        Path level = Files.createDirectory(servers.resolve("First").resolve("world")).resolve("level.dat");
+        Files.writeString(level, "old");
+        String title = texts.get("backups.restore.title");
+        String restore = texts.get("backups.restore");
+        String cancel = texts.get("action.cancel");
+        try (TestWindow window = TestWindow.open(home)) {
+            window.selectTab("backupsTab");
+            window.click("createButton");
+            window.await("backups", ListView.class, list -> list.getItems().size() == 1);
+            Files.writeString(level, "current");
+
+            openRestoreDialog(window);
+            TestWindow.answer(title, cancel);
+            TestWindow.awaitNoDialogs();
+
+            openRestoreDialog(window);
+            chooseOverwriting();
+            TestWindow.answer(title, restore);
+            TestWindow.awaitDialog("Spawnkeeper", texts.get("backups.overwrite"));
+            String question = TestWindow.onInterface(() -> dialog().getContentText());
+            assertTrue(question.contains("\"world\"") || question.contains("«world»"), question);
+            assertTrue(TestWindow.onInterface(() -> dialog().getButtonTypes().stream()
+                    .map(type -> (Button) dialog().lookupButton(type))
+                    .allMatch(button -> button.isDefaultButton() == button.getText().equals(cancel))));
+            TestWindow.answer("Spawnkeeper", cancel);
+            TestWindow.awaitNoDialogs();
+            assertEquals("current", Files.readString(level));
+
+            openRestoreDialog(window);
+            chooseOverwriting();
+            TestWindow.answer(title, restore);
+            TestWindow.answer("Spawnkeeper", texts.get("backups.overwrite"));
+            window.awaitText("status", texts.get("backups.overwritten"));
+            assertEquals("old", Files.readString(level));
+            try (Stream<Path> files = Files.list(backups)) {
+                assertEquals(1, files.count());
+            }
+
+            // The choice is not remembered.
+            Files.writeString(level, "current");
+            openRestoreDialog(window);
+            assertTrue(TestWindow.onInterface(
+                    () -> ((RadioButton) dialog().lookup("#keepCurrentWorld")).isSelected()));
+            TestWindow.answer(title, restore);
+            window.awaitText("status", texts.get("backups.restored"));
+            assertEquals("old", Files.readString(level));
+            window.await("backups", ListView.class, list -> list.getItems().size() == 2);
+        }
+    }
+
+    private static void openRestoreDialog(TestWindow window) throws Exception {
+        window.read("backups", ListView.class, list -> {
+            list.getSelectionModel().select(0);
+            return null;
+        });
+        window.await("restoreButton", ButtonBase.class, button -> !button.isDisabled());
+        ButtonBase button = window.read("restoreButton", ButtonBase.class, found -> found);
+        // Firing it only returns when the dialog is closed.
+        Platform.runLater(button::fire);
+        TestWindow.awaitTrue("The dialog does not open", () -> dialog() != null);
+    }
+
+    private static void chooseOverwriting() throws Exception {
+        TestWindow.onInterface(() -> {
+            ((RadioButton) dialog().lookup("#overwriteCurrentWorld")).fire();
+            return null;
+        });
+    }
+
+    /** Returns the open dialog, or null if there is none. */
+    private static DialogPane dialog() {
+        return Window.getWindows().stream().map(shown -> shown.getScene().getRoot())
+                .filter(DialogPane.class::isInstance).map(DialogPane.class::cast).findFirst().orElse(null);
     }
 
     @SuppressWarnings("unchecked")

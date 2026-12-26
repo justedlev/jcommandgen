@@ -71,7 +71,7 @@ public record StorageUse(OptionalLong worlds, OptionalLong backups, OptionalLong
                 backupsLinked ? OptionalLong.empty() : OptionalLong.of(backups), OptionalLong.of(total), free(folder));
     }
 
-    private static OptionalLong free(Path folder) {
+    static OptionalLong free(Path folder) {
         try {
             return OptionalLong.of(Files.getFileStore(folder).getUsableSpace());
         } catch (IOException e) {

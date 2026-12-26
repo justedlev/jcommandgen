@@ -126,6 +126,9 @@ class EventLogTest {
         Path renamed = Files.move(backup, backup.resolveSibling("World of Anna.zip"));
         WorldBackup.restore(server, renamed);
         assertLogged("INFO", "WorldBackup", "restored the backup (name chosen by the user)");
+        WorldBackup.restoreAndDeleteCurrent(server, renamed);
+        assertLogged("INFO", "WorldBackup",
+                "restored the backup (name chosen by the user) without keeping the replaced world");
         WorldBackup.delete(server, renamed);
         assertLogged("INFO", "WorldBackup", "deleted the backup (name chosen by the user)");
 

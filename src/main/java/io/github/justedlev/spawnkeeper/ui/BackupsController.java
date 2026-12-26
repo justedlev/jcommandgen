@@ -12,6 +12,7 @@ import io.github.justedlev.spawnkeeper.server.ServerState;
 import io.github.justedlev.spawnkeeper.server.WorldBackup;
 import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.mfxresources.fonts.MFXFontIcon;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
@@ -19,8 +20,11 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -36,6 +40,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -304,13 +309,52 @@ public class BackupsController {
     void restore() {
         Server target = server;
         Backup backup = backups.getSelectionModel().getSelectedItem();
-        if (context.dialogs().confirm(texts.get("backups.restore.confirm", backup.file().getFileName()),
-                texts.get("backups.restore"))) {
+        // Always starts with the safe choice, so nobody deletes a world out of habit.
+        ToggleGroup choices = new ToggleGroup();
+        RadioButton keepCurrent = choice("keepCurrentWorld", "backups.restore.keep", choices);
+        RadioButton overwrite = choice("overwriteCurrentWorld", "backups.restore.overwrite", choices);
+        keepCurrent.setSelected(true);
+        Label question = new Label(texts.get("backups.restore.question", backup.file().getFileName()));
+        question.setWrapText(true);
+        VBox content = new VBox(12, question, keepCurrent, overwrite);
+        content.setPrefWidth(440);
+        if (!context.dialogs().confirm(texts.get("backups.restore.title"), content, texts.get("backups.restore"),
+                new SimpleBooleanProperty(false))) {
+            return;
+        }
+        if (overwrite.isSelected()) {
+            confirmOverwriting(target, backup);
+        } else {
             run(target, "backups.restoring", () -> {
                 WorldBackup.restore(target, backup.file());
                 return null;
             }, result -> texts.get("backups.restored"));
         }
+    }
+
+    private RadioButton choice(String id, String key, ToggleGroup group) {
+        RadioButton button = new RadioButton(texts.get(key));
+        button.setId(id);
+        button.setWrapText(true);
+        button.setToggleGroup(group);
+        return button;
+    }
+
+    private void confirmOverwriting(Server target, Backup backup) {
+        context.background().run(() -> Backups.currentWorld(target.profile().directoryPath()), world -> {
+            if (context.dialogs().confirmIrreversible(
+                    texts.get("backups.overwrite.confirm", world, backup.file().getFileName()),
+                    texts.get("backups.overwrite"))) {
+                run(target, "backups.restoring", () -> WorldBackup.restoreAndDeleteCurrent(target, backup.file()),
+                        left -> texts.get(left.isEmpty() ? "backups.overwritten" : "backups.overwritten.partly"),
+                        left -> {
+                            if (!left.isEmpty()) {
+                                context.dialogs().info(
+                                        texts.get("backups.overwritten.left", left.size(), left.get(0)));
+                            }
+                        });
+            }
+        }, context.dialogs()::error);
     }
 
     @FXML
@@ -330,10 +374,19 @@ public class BackupsController {
     }
 
     private <T> void run(Server target, String progressKey, Callable<T> work, Function<T, String> message) {
+        run(target, progressKey, work, message, result -> { });
+    }
+
+    /** @param next what to do after the message is shown and the list is updated, such as opening a dialog */
+    private <T> void run(Server target, String progressKey, Callable<T> work, Function<T, String> message,
+                         Consumer<T> next) {
         status.setText(texts.get(progressKey));
         refreshState();
         context.background().run(work,
-                result -> finish(target, message.apply(result)),
+                result -> {
+                    finish(target, message.apply(result));
+                    next.accept(result);
+                },
                 error -> {
                     finish(target, "");
                     context.dialogs().error(error);
