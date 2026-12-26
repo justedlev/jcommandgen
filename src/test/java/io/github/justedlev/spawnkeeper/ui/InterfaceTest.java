@@ -67,11 +67,13 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -1440,6 +1442,58 @@ class InterfaceTest {
         }
     }
 
+    @Test
+    void resizingKeepsPlace() throws Exception {
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("consoleTab");
+            addLines(window, manyLines(0, 5000));
+            window.click("findButton");
+            for (String text : List.of("line 503", "line 4990", "line 2506")) {
+                window.type("findField", text);
+                awaitMarkInView(window);
+                drawnFrames(window, 8);
+                Object found = window.read("lines", ListView.class, list -> list.getSelectionModel().getSelectedItem());
+                double top = topOf(window, found);
+                for (int i = 0; i < 4; i++) {
+                    resize(window, i % 2 == 0 ? -200 : 200);
+                    drawnFrames(window, 8);
+                    TestWindow.awaitTrue("The text moved", () -> Math.abs(topOf(window, found) - top) <= 1.5);
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether each of the next frames shows the end of the console. Between the frames, the list can have a wrong
+     * position, which is corrected before anything is drawn.
+     */
+    private static List<Boolean> drawnFrames(TestWindow window, int count) throws Exception {
+        List<Boolean> frames = new ArrayList<>();
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        window.read("lines", ListView.class, list -> {
+            Scene scene = list.getScene();
+            // The console added its listener before, so it has already corrected the position.
+            scene.addPostLayoutPulseListener(new Runnable() {
+                @Override
+                public void run() {
+                    IndexedCell<?> last = flow(list).getVisibleCell(list.getItems().size() - 1);
+                    frames.add(last != null
+                            && last.getLayoutY() + last.getHeight() <= flow(list).getViewportLength() + 1);
+                    if (frames.size() < count) {
+                        Platform.requestNextPulse();
+                    } else {
+                        scene.removePostLayoutPulseListener(this);
+                        done.complete(null);
+                    }
+                }
+            });
+            Platform.requestNextPulse();
+            return null;
+        });
+        done.get(TestWindow.TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        return frames;
+    }
+
     /** The position that the list reports is an estimate, and depends on the size of the window and on its lines. */
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
@@ -1462,11 +1516,8 @@ class InterfaceTest {
                 } else {
                     scroll(window, 700);
                 }
-                // Longer than the corrections after a change.
-                for (int check = 0; check < 5; check++) {
-                    Thread.sleep(40);
-                    assertFalse(isAtEnd(window), "The console went back to the end at step " + i);
-                }
+                assertEquals(List.of(), drawnFrames(window, 8).stream().filter(atEnd -> atEnd).toList(),
+                        "The console went back to the end at step " + i);
                 window.click("endButton");
             }
         }
