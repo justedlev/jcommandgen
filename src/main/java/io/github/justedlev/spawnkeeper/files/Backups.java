@@ -27,11 +27,15 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
@@ -47,6 +51,7 @@ public final class Backups {
     public static final String DIRECTORY = "backups";
     /** Bukkit-based servers keep the other dimensions in separate directories. */
     private static final List<String> DIMENSION_SUFFIXES = List.of("", "_nether", "_the_end");
+    private static final long MEGABYTE = 1024 * 1024;
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
     private static final String MANUAL_PREFIX = "world-";
@@ -266,42 +271,138 @@ public final class Backups {
      * where they are, and the restored world becomes a normal directory of the server.
      */
     public static void restore(Path serverDirectory, Path backup) throws IOException, UserException {
+        replaceWorld(serverDirectory, backup, false);
+    }
+
+    /**
+     * Restores a backup like {@link #restore}, and then permanently deletes the world that it replaced. Refuses backups
+     * that are damaged or do not contain the current world, because nothing could undo restoring the wrong files.
+     *
+     * @return what could not be deleted of the replaced world. The backup is restored in any case.
+     */
+    public static List<Path> restoreAndDeleteCurrent(Path serverDirectory, Path backup)
+            throws IOException, UserException {
+        Path previous = replaceWorld(serverDirectory, backup, true);
+        List<Path> failed = new ArrayList<>();
+        FileTree.delete(previous, failed);
+        return failed;
+    }
+
+    /** Returns the name of the main world, which a restore replaces together with the other dimensions. */
+    public static String currentWorld(Path serverDirectory) throws IOException, UserException {
+        return mainWorld(serverDirectory).getFileName().toString();
+    }
+
+    /**
+     * Puts the world from a backup in the place of the current one. If this fails, the current world stays.
+     *
+     * @param strict whether the backup must be complete and contain the current world, and nothing else
+     * @return the directory with everything that was replaced
+     */
+    private static Path replaceWorld(Path serverDirectory, Path backup, boolean strict)
+            throws IOException, UserException {
         Path directory = serverDirectory.resolve(DIRECTORY);
         deleteLeftovers(directory);
+        // Some drives do not tell how much space is free, which is no reason to refuse.
+        OptionalInt entries = checkArchive(backup, StorageUse.free(directory).orElse(Long.MAX_VALUE));
+        if (strict && entries.isEmpty()) {
+            throw new UserException("error.backup.damaged");
+        }
         // Extract first, so a damaged archive leaves the current world untouched.
         Path extracted = Files.createTempDirectory(directory, EXTRACTED_PREFIX);
-        List<Path[]> moved = new ArrayList<>();
         try {
-            extract(backup, extracted);
-            List<Path> restored;
-            try (Stream<Path> files = Files.list(extracted)) {
-                restored = files.toList();
+            int count = extract(backup, extracted);
+            // Reading stops without an error where the next entry is damaged.
+            if (strict && count != entries.getAsInt()) {
+                throw new UserException("error.backup.damaged");
             }
             if (!containsFile(extracted)) {
                 throw new UserException("error.backup.empty");
             }
-            Path previous = Files.createDirectory(
-                    unused(directory, REPLACED_PREFIX + LocalDateTime.now().format(TIMESTAMP), ""));
-            List<Path> replaced = new ArrayList<>(existingWorlds(serverDirectory));
-            for (Path world : restored) {
-                Path current = serverDirectory.resolve(world.getFileName().toString());
-                if (Files.exists(current, LinkOption.NOFOLLOW_LINKS) && !replaced.contains(current)) {
-                    replaced.add(current);
-                }
+            List<Path> restored = FileTree.children(extracted);
+            if (strict) {
+                checkContainsOnlyCurrentWorld(serverDirectory, extracted, restored);
             }
+            return swap(serverDirectory, directory, restored);
+        } finally {
+            // What is left only takes up space, and the next backup or restore tries again. An error here would hide
+            // whether the restore was successful.
+            FileTree.delete(extracted, new ArrayList<>());
+        }
+    }
+
+    /** Moves the current world away and the restored one in its place, or undoes everything if a step fails. */
+    private static Path swap(Path serverDirectory, Path directory, List<Path> restored)
+            throws IOException, UserException {
+        List<Path> replaced = new ArrayList<>(existingWorlds(serverDirectory));
+        for (Path world : restored) {
+            Path current = serverDirectory.resolve(world.getFileName().toString());
+            if (Files.exists(current, LinkOption.NOFOLLOW_LINKS) && !replaced.contains(current)) {
+                replaced.add(current);
+            }
+        }
+        Path previous = Files.createDirectory(
+                unused(directory, REPLACED_PREFIX + LocalDateTime.now().format(TIMESTAMP), ""));
+        List<Path[]> moved = new ArrayList<>();
+        try {
             for (Path world : replaced) {
                 move(world, previous.resolve(world.getFileName()), moved);
             }
             for (Path world : restored) {
                 move(world, serverDirectory.resolve(world.getFileName().toString()), moved);
             }
-        } catch (IOException e) {
-            for (int i = moved.size() - 1; i >= 0; i--) {
-                Files.move(moved.get(i)[1], moved.get(i)[0]);
-            }
+            return previous;
+        } catch (IOException | RuntimeException e) {
+            undo(moved, previous, e);
             throw e;
-        } finally {
-            deleteRecursively(extracted);
+        }
+    }
+
+    /** Moves back as much as possible. A world that cannot be moved back stays in the directory of replaced worlds. */
+    private static void undo(List<Path[]> moved, Path previous, Exception failure) {
+        for (Path[] paths : moved.reversed()) {
+            try {
+                Files.move(paths[1], paths[0]);
+            } catch (IOException e) {
+                failure.addSuppressed(e);
+            }
+        }
+        try {
+            // Only deletes it if it is empty.
+            Files.deleteIfExists(previous);
+        } catch (IOException e) {
+            failure.addSuppressed(e);
+        }
+    }
+
+    /**
+     * Checks whether there is enough space to extract an archive.
+     *
+     * @return the number of entries, or empty if the list of them at the end of the archive is damaged or missing
+     */
+    static OptionalInt checkArchive(Path archive, long usableSpace) throws IOException, UserException {
+        try (ZipFile zip = new ZipFile(archive.toFile())) {
+            long size = zip.stream().mapToLong(entry -> Math.max(0, entry.getSize())).sum();
+            if (size > usableSpace) {
+                throw new UserException("error.backup.space",
+                        Math.ceilDiv(size, MEGABYTE), Math.floorDiv(usableSpace, MEGABYTE));
+            }
+            return OptionalInt.of(zip.size());
+        } catch (ZipException e) {
+            return OptionalInt.empty();
+        }
+    }
+
+    /** Any zip file can be in the directory. Overwriting must delete nothing but the world that takes its place. */
+    private static void checkContainsOnlyCurrentWorld(Path serverDirectory, Path extracted, List<Path> restored)
+            throws IOException, UserException {
+        String name = currentWorld(serverDirectory);
+        Set<String> worlds = DIMENSION_SUFFIXES.stream().map(suffix -> name + suffix).collect(Collectors.toSet());
+        Path main = extracted.resolve(name);
+        boolean onlyWorlds = restored.stream()
+                .allMatch(path -> worlds.contains(path.getFileName().toString()) && Files.isDirectory(path));
+        if (!onlyWorlds || !restored.contains(main) || !containsFile(main)) {
+            throw new UserException("error.backup.other-world", name);
         }
     }
 
@@ -310,8 +411,8 @@ public final class Backups {
         moved.add(new Path[]{source, target});
     }
 
-    /** Returns the world directories, including links to them and broken links in their place. */
-    private static List<Path> existingWorlds(Path serverDirectory) throws IOException, UserException {
+    /** Returns the directory of the main world, which may not exist. */
+    private static Path mainWorld(Path serverDirectory) throws IOException, UserException {
         String name = ServerLayout.worldName(serverDirectory);
         Path world;
         try {
@@ -323,6 +424,12 @@ public final class Backups {
         if (!serverDirectory.normalize().equals(world.getParent()) || world.endsWith(DIRECTORY)) {
             throw new UserException("error.backup.level-name", name);
         }
+        return world;
+    }
+
+    /** Returns the world directories, including links to them and broken links in their place. */
+    private static List<Path> existingWorlds(Path serverDirectory) throws IOException, UserException {
+        Path world = mainWorld(serverDirectory);
         return DIMENSION_SUFFIXES.stream()
                 .map(suffix -> world.resolveSibling(world.getFileName() + suffix))
                 .filter(path -> Files.isDirectory(path) || isBrokenLink(path))
@@ -448,7 +555,9 @@ public final class Backups {
         return root.relativize(path).toString().replace('\\', '/');
     }
 
-    private static void extract(Path archive, Path target) throws IOException {
+    /** Returns the number of entries. */
+    private static int extract(Path archive, Path target) throws IOException {
+        int count = 0;
         try (InputStream input = Files.newInputStream(archive); ZipInputStream zip = new ZipInputStream(input)) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
@@ -464,7 +573,9 @@ public final class Backups {
                         zip.transferTo(output);
                     }
                 }
+                count++;
             }
+            return count;
         }
     }
 

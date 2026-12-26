@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** Creates, restores, and deletes backups in coordination with the server process. */
 @CustomLog
@@ -117,11 +118,36 @@ public final class WorldBackup {
         }
     }
 
+    /** Replaces the world with a backup, and keeps the current world in the folder with the backups. */
     public static void restore(Server server, Path backup) throws IOException, UserException {
         server.process().reserve(true);
         try {
             Backups.restore(server.profile().directoryPath(), backup);
             LOG.info(server.profile().logName() + ": restored the backup " + Backups.logName(backup));
+        } catch (Throwable e) {
+            logFailure(server, "the backup was not restored", e);
+            throw e;
+        } finally {
+            server.process().release();
+        }
+    }
+
+    /**
+     * Replaces the world with a backup, and then permanently deletes the current world.
+     *
+     * @return what could not be deleted of the replaced world. The backup is restored in any case.
+     */
+    public static List<Path> restoreAndDeleteCurrent(Server server, Path backup) throws IOException, UserException {
+        server.process().reserve(true);
+        try {
+            List<Path> left = Backups.restoreAndDeleteCurrent(server.profile().directoryPath(), backup);
+            LOG.info(server.profile().logName() + ": restored the backup " + Backups.logName(backup)
+                    + " without keeping the replaced world");
+            if (!left.isEmpty()) {
+                LOG.warn(server.profile().logName() + ": files of the replaced world that were not deleted: "
+                        + left.size());
+            }
+            return left;
         } catch (Throwable e) {
             logFailure(server, "the backup was not restored", e);
             throw e;

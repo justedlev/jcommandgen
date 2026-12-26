@@ -231,6 +231,13 @@ because the file can be replaced while the server runs. A server of an unknown t
 broken links and loops. A restore moves links without following them, because their targets are outside the server's
 folder and may be used by something else. The restored world is therefore a normal folder.
 
+**Overwriting the world.** `Backups.restoreAndDeleteCurrent` restores a backup in the same way: it extracts the backup,
+moves the current world away, and puts the restored one in its place. Only then does it delete the old world, so a failure
+before that brings the old world back. Keep this order. Because nothing can undo it, it also refuses archives that are
+damaged or contain anything but the current world and its dimensions. `ZipInputStream` ends without an error at a
+damaged entry, so the number of extracted entries is compared with the list at the end of the archive. Files that cannot
+be deleted are returned and not thrown, because the restore was successful.
+
 **Deleting backups.** `Backups.delete` accepts only what `Backups.list` shows: `.zip` files and `before-restore-...`
 folders directly in the server's `backups` folder. It never follows links, including Windows junctions, which Java
 reports as directories. It refuses a folder that contains the current world. `WorldBackup.delete` reserves the server
