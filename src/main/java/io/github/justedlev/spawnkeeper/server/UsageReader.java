@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.OptionalLong;
 import java.util.stream.LongStream;
 
 /**
@@ -48,7 +47,7 @@ final class UsageReader {
             }
         }
         return new UsageSample(
-                nanos, cpu, memory > 0 ? OptionalLong.of(memory) : OptionalLong.empty(),
+                nanos, cpu, LongStream.of(memory).filter(bytes -> bytes > 0).findFirst(),
                 traffic.received(), traffic.sent()
         );
     }

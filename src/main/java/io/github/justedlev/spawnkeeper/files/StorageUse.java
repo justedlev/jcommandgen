@@ -70,9 +70,16 @@ public record StorageUse(OptionalLong worlds, OptionalLong backups, OptionalLong
         }
         // Without a world, the server has not created it yet, or it is in a place that is not recognized.
         return new StorageUse(
-                worldFound && !worldLinked ? OptionalLong.of(worlds) : OptionalLong.empty(),
-                backupsLinked ? OptionalLong.empty() : OptionalLong.of(backups), OptionalLong.of(total), free(folder)
+                sizeIf(worldFound && !worldLinked, worlds), sizeIf(!backupsLinked, backups),
+                OptionalLong.of(total), free(folder)
         );
+    }
+
+    private static OptionalLong sizeIf(boolean known, long size) {
+        if (!known) {
+            return OptionalLong.empty();
+        }
+        return OptionalLong.of(size);
     }
 
     static OptionalLong free(Path folder) {

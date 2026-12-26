@@ -73,8 +73,9 @@ final class LogEvents {
         if (joined.matches()) {
             return Optional.of(new PlayerChange(joined.group(1), true));
         }
-        Matcher left = OLD_LEFT.matcher(line);
-        return left.matches() ? Optional.of(new PlayerChange(left.group(1), false)) : Optional.empty();
+        return Optional.of(OLD_LEFT.matcher(line))
+                .filter(Matcher::matches)
+                .map(left -> new PlayerChange(left.group(1), false));
     }
 
     /**

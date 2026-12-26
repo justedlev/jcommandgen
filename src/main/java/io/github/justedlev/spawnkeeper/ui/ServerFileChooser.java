@@ -26,9 +26,11 @@ final class ServerFileChooser {
         patterns.add(0, "*.jar");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(context.texts().get("filter.jar"), patterns));
         File chosen = chooser.showOpenDialog(context.dialogs().owner());
+        if (chosen == null) {
+            return Optional.empty();
+        }
         try {
-            return chosen == null ? Optional.empty()
-                    : Optional.of(ForgeFiles.serverFile(chosen.toPath()).toFile());
+            return Optional.of(ForgeFiles.serverFile(chosen.toPath()).toFile());
         } catch (UserException | IOException e) {
             context.dialogs().error(e);
             return Optional.empty();

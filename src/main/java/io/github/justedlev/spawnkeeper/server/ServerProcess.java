@@ -66,7 +66,7 @@ public final class ServerProcess {
      * The address the server was started with, or empty if it is not active. The file may have changed since.
      */
     public synchronized Optional<ServerAddress> address() {
-        return state.isActive() ? Optional.of(address) : Optional.empty();
+        return Optional.ofNullable(address).filter(current -> state.isActive());
     }
 
     public synchronized Duration uptime() {
@@ -98,7 +98,7 @@ public final class ServerProcess {
      * The running process of the server, or empty if the server is not active.
      */
     synchronized Optional<ProcessHandle> handle() {
-        return state.isActive() ? Optional.of(process.toHandle()) : Optional.empty();
+        return Optional.ofNullable(process).filter(current -> state.isActive()).map(Process::toHandle);
     }
 
     /**

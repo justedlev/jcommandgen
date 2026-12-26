@@ -73,7 +73,8 @@ these rules, so update both together.
 **Optional.** A method returns `Optional` if it may find nothing. Fields, parameters, and record components do not use
 it: they can be null, and their comment says so. Use the result as one chain of methods, from the source to the final
 value: `filter` and `map` for the steps, then `orElse`, `orElseThrow`, or `ifPresentOrElse`. Do not store it in a
-variable only to call `isPresent` and `get`, unless the next step throws a checked exception. For a simple condition
+variable only to call `isPresent` and `get`, unless the next step throws a checked exception. Never choose between an
+empty and a filled `Optional` with a ternary: use `filter`, or an `if` with an early return. For a simple condition
 without an `Optional`, use `if`.
 
 **Streams.** They replace loops that only filter, map, or collect. Keep a loop if its body throws a checked exception,

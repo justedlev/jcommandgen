@@ -46,9 +46,10 @@ final class TextEditing {
     Optional<TextInputControl> field() {
         Scene scene = menu.getScene();
         Node owner = scene.getFocusOwner();
-        Node node = owner == menu ? previous : owner;
-        return node instanceof TextInputControl field && field.getScene() == scene && !field.isDisabled()
-                ? Optional.of(field) : Optional.empty();
+        return Optional.ofNullable(owner == menu ? previous : owner)
+                .filter(TextInputControl.class::isInstance)
+                .map(TextInputControl.class::cast)
+                .filter(field -> field.getScene() == scene && !field.isDisabled());
     }
 
     boolean hasSelection() {
