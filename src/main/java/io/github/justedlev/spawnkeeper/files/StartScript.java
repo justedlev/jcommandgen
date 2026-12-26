@@ -14,7 +14,9 @@ import java.util.Locale;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
-/** Creates a script that starts a server without this application. */
+/**
+ * Creates a script that starts a server without this application.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class StartScript {
 
@@ -29,19 +31,25 @@ public final class StartScript {
     }
 
     static String batch(ServerProfile profile) throws UserException, IOException {
-        return lines(List.of(
-                "@echo off",
-                "chcp 65001 >nul",
-                "cd /d " + batchQuote(profile.directory()),
-                join(profile, true, StartScript::batchArgument),
-                "pause"), "\r\n");
+        return lines(
+                List.of(
+                        "@echo off",
+                        "chcp 65001 >nul",
+                        "cd /d " + batchQuote(profile.directory()),
+                        join(profile, true, StartScript::batchArgument),
+                        "pause"
+                ), "\r\n"
+        );
     }
 
     static String shell(ServerProfile profile) throws UserException, IOException {
-        return lines(List.of(
-                "#!/bin/sh",
-                "cd " + shellQuote(profile.directory()) + " || exit 1",
-                "exec " + join(profile, false, StartScript::shellQuote)), "\n");
+        return lines(
+                List.of(
+                        "#!/bin/sh",
+                        "cd " + shellQuote(profile.directory()) + " || exit 1",
+                        "exec " + join(profile, false, StartScript::shellQuote)
+                ), "\n"
+        );
     }
 
     private static String join(ServerProfile profile, boolean windows, UnaryOperator<String> quote)
@@ -68,5 +76,4 @@ public final class StartScript {
     private static String shellQuote(String value) {
         return "'" + value.replace("'", "'\\''") + "'";
     }
-
 }

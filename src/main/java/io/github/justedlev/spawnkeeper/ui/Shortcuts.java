@@ -20,7 +20,9 @@ import java.util.TreeMap;
  */
 final class Shortcuts {
 
-    /** Text fields handle these keys themselves, so other ones would only work in a part of the application. */
+    /**
+     * Text fields handle these keys themselves, so other ones would only work in a part of the application.
+     */
     private static final Set<String> FIXED = Set.of("undo", "redo", "cut", "copy", "paste", "selectAll");
 
     private final Map<String, MenuItem> items = new LinkedHashMap<>();
@@ -37,7 +39,9 @@ final class Shortcuts {
         return FIXED.contains(id);
     }
 
-    /** The changed shortcuts, in the form in which they are saved. */
+    /**
+     * The changed shortcuts, in the form in which they are saved.
+     */
     Map<String, String> custom() {
         return Map.copyOf(custom);
     }
@@ -50,7 +54,8 @@ final class Shortcuts {
     Optional<MenuItem> assign(String id, KeyCombination combination) {
         if (combination != null) {
             Optional<MenuItem> user = items.values().stream()
-                    .filter(item -> !item.getId().equals(id) && combination.equals(item.getAccelerator())).findFirst();
+                    .filter(item -> !item.getId().equals(id) && combination.equals(item.getAccelerator()))
+                    .findFirst();
             if (user.isPresent()) {
                 return user;
             }
@@ -81,7 +86,9 @@ final class Shortcuts {
         }
     }
 
-    /** Fixed shortcuts come first, then changed ones, so a new default never takes over a key the user chose. */
+    /**
+     * Fixed shortcuts come first, then changed ones, so a new default never takes over a key the user chose.
+     */
     private void apply() {
         Map<String, KeyCombination> result = new HashMap<>();
         Set<KeyCombination> taken = new HashSet<>();
@@ -107,17 +114,22 @@ final class Shortcuts {
         items.forEach((id, item) -> item.setAccelerator(result.get(id)));
     }
 
-    private static void put(Map<String, KeyCombination> result, Set<KeyCombination> taken, String id,
-                            KeyCombination combination) {
+    private static void put(
+            Map<String, KeyCombination> result, Set<KeyCombination> taken, String id,
+            KeyCombination combination
+    ) {
         if (combination != null && taken.add(combination)) {
             result.put(id, combination);
         }
     }
 
-    /** The saved file can be edited by hand, so a combination may be wrong. */
+    /**
+     * The saved file can be edited by hand, so a combination may be wrong.
+     */
     private static Optional<KeyCombination> parse(String name) {
-        return Try.of(() -> Optional.of(KeyCombination.valueOf(name)))
-                .recover(IllegalArgumentException.class, e -> Optional.empty()).get();
+        return Try.of(() -> KeyCombination.valueOf(name))
+                .map(Optional::of)
+                .recover(IllegalArgumentException.class, e -> Optional.empty())
+                .get();
     }
-
 }

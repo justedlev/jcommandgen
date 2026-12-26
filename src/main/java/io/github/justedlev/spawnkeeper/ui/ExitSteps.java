@@ -3,7 +3,9 @@ package io.github.justedlev.spawnkeeper.ui;
 import io.github.justedlev.spawnkeeper.server.ServerManager;
 import lombok.RequiredArgsConstructor;
 
-/** Ends the application after the servers have stopped and backup work is finished, if the user agrees to that. */
+/**
+ * Ends the application after the servers have stopped and backup work is finished, if the user agrees to that.
+ */
 @RequiredArgsConstructor
 final class ExitSteps {
 
@@ -13,7 +15,9 @@ final class ExitSteps {
     private final Runnable end;
     private boolean accepted;
 
-    /** Whether the user has agreed, so that the application ends as soon as possible. */
+    /**
+     * Whether the user has agreed, so that the application ends as soon as possible.
+     */
     boolean isAccepted() {
         return accepted;
     }
@@ -29,21 +33,27 @@ final class ExitSteps {
         if (!manager.hasUnfinishedWork()) {
             end.run();
         } else if (!accepted) {
-            if (dialogs.confirm(texts.get(active ? "exit.confirm" : "exit.backup.confirm"),
-                    texts.get(active ? "exit.stop" : "exit.backup.finish"))) {
+            if (dialogs.confirm(
+                    texts.get(active ? "exit.confirm" : "exit.backup.confirm"),
+                    texts.get(active ? "exit.stop" : "exit.backup.finish")
+            )) {
                 accepted = true;
                 return true;
             }
         } else if (!active) {
             dialogs.info(texts.get("exit.backup.waiting"));
-        } else if (dialogs.confirm(texts.get("exit.waiting"), texts.get("exit.force"),
-                texts.get("exit.keep-waiting"))) {
+        } else if (dialogs.confirm(
+                texts.get("exit.waiting"), texts.get("exit.force"),
+                texts.get("exit.keep-waiting")
+        )) {
             manager.killAll();
         }
         return false;
     }
 
-    /** Stops the servers that are not being backed up. Returns true once everything is finished and the end begins. */
+    /**
+     * Stops the servers that are not being backed up. Returns true once everything is finished and the end begins.
+     */
     boolean proceed() {
         if (manager.hasUnfinishedWork()) {
             manager.stopIdle();
@@ -53,5 +63,4 @@ final class ExitSteps {
         }
         return false;
     }
-
 }

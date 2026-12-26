@@ -4,7 +4,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JavaFxExtensionTest {
 
@@ -21,5 +23,4 @@ class JavaFxExtensionTest {
         assertTrue(JavaFxExtension.evaluate("Linux", Map.of("DISPLAY", "")).isDisabled());
         assertThrows(IllegalStateException.class, () -> JavaFxExtension.evaluate("Linux", Map.of("CI", "true")));
     }
-
 }

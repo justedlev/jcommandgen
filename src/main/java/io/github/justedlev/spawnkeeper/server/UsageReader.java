@@ -11,7 +11,9 @@ import java.util.Map;
 import java.util.OptionalLong;
 import java.util.stream.LongStream;
 
-/** Reads the counters of a process and of the network adapters from the operating system. */
+/**
+ * Reads the counters of a process and of the network adapters from the operating system.
+ */
 final class UsageReader {
 
     private static final boolean LINUX = System.getProperty("os.name").startsWith("Linux");
@@ -19,7 +21,9 @@ final class UsageReader {
     private final SystemInfo system = new SystemInfo();
     private final int processors = system.getHardware().getProcessor().getLogicalProcessorCount();
 
-    /** Bytes by network adapter of the whole computer. */
+    /**
+     * Bytes by network adapter of the whole computer.
+     */
     record Traffic(Map<String, Long> received, Map<String, Long> sent) {
     }
 
@@ -31,8 +35,10 @@ final class UsageReader {
         Map<Long, Long> cpu = new HashMap<>();
         long memory = 0;
         // Some "java" programs on Windows only start the real one, and scripts can start others.
-        long[] ids = LongStream.concat(LongStream.of(process.pid()),
-                process.descendants().mapToLong(ProcessHandle::pid)).toArray();
+        long[] ids = LongStream.concat(
+                LongStream.of(process.pid()),
+                process.descendants().mapToLong(ProcessHandle::pid)
+        ).toArray();
         long nanos = System.nanoTime();
         for (long id : ids) {
             OSProcess details = system.getOperatingSystem().getProcess((int) id);
@@ -41,8 +47,10 @@ final class UsageReader {
                 memory += details.getResidentMemory();
             }
         }
-        return new UsageSample(nanos, cpu, memory > 0 ? OptionalLong.of(memory) : OptionalLong.empty(),
-                traffic.received(), traffic.sent());
+        return new UsageSample(
+                nanos, cpu, memory > 0 ? OptionalLong.of(memory) : OptionalLong.empty(),
+                traffic.received(), traffic.sent()
+        );
     }
 
     Traffic readTraffic() {
@@ -57,11 +65,12 @@ final class UsageReader {
         return new Traffic(received, sent);
     }
 
-    /** Traffic of virtual adapters, such as bridges and filters, also passes a physical one and would count twice. */
+    /**
+     * Traffic of virtual adapters, such as bridges and filters, also passes a physical one and would count twice.
+     */
     private static boolean isPhysical(NetworkIF adapter) {
         // On Linux, OSHI reports a connector for every adapter that is up.
         return LINUX ? Files.exists(Path.of("/sys/class/net", adapter.getName(), "device"))
                 : adapter.isConnectorPresent();
     }
-
 }

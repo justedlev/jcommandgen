@@ -16,7 +16,9 @@ import java.util.ArrayList;
 import java.util.Optional;
 import java.util.OptionalLong;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StorageUseTest {
 
@@ -93,7 +95,9 @@ class StorageUseTest {
         assertEquals(0, FileTree.size(server));
     }
 
-    /** Files come and go while a server runs. */
+    /**
+     * Files come and go while a server runs.
+     */
     @Test
     void survivesDisappearingFiles() throws Exception {
         write(server.resolve("world/level.dat"), 100);
@@ -163,5 +167,4 @@ class StorageUseTest {
             throw new TestAbortedException("This Windows account cannot create symbolic links", e);
         }
     }
-
 }

@@ -22,7 +22,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @Timeout(60)
 class LatestValueTest {
@@ -32,7 +33,9 @@ class LatestValueTest {
     @TempDir
     Path directory;
 
-    /** Stands in for the JavaFX thread, which the tests do not start. */
+    /**
+     * Stands in for the JavaFX thread, which the tests do not start.
+     */
     private final BlockingQueue<Runnable> interfaceThread = new LinkedBlockingQueue<>();
     private final Background background = new Background(interfaceThread::add);
     private final AtomicInteger readings = new AtomicInteger();
@@ -88,7 +91,8 @@ class LatestValueTest {
     void stopsReadingOfPreviousServer() throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch interrupted = new CountDownLatch(1);
-        LatestValue<String> value = new LatestValue<>(background, LONG, server -> {
+        LatestValue<String> value = new LatestValue<>(
+                background, LONG, server -> {
             if (server == second) {
                 return "second";
             }
@@ -99,7 +103,8 @@ class LatestValueTest {
                 interrupted.countDown();
             }
             return "first";
-        });
+        }
+        );
         value.refresh(first, true);
         started.await();
         value.refresh(second, true);
@@ -115,12 +120,14 @@ class LatestValueTest {
 
     @Test
     void forgetsValueAfterFailure() throws Exception {
-        LatestValue<Integer> value = new LatestValue<>(background, Duration.ZERO, server -> {
+        LatestValue<Integer> value = new LatestValue<>(
+                background, Duration.ZERO, server -> {
             if (readings.incrementAndGet() == 2) {
                 throw new IOException();
             }
             return readings.get();
-        });
+        }
+        );
         for (Optional<Integer> expected : List.of(Optional.of(1), Optional.<Integer>empty(), Optional.of(3))) {
             value.refresh(first, true);
             report();
@@ -137,5 +144,4 @@ class LatestValueTest {
         assertNotNull(report, "Nothing was reported");
         report.run();
     }
-
 }

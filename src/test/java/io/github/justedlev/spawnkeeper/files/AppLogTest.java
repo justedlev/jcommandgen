@@ -22,11 +22,17 @@ import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AppLogTest {
 
-    /** The parts of Spring Boot's pattern before the message. */
+    /**
+     * The parts of Spring Boot's pattern before the message.
+     */
     private static final String START = "\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}(?:Z|[+-]\\d\\d:\\d\\d) ";
     private static final AppLog LOG = AppLog.of(AppLogTest.class);
 
@@ -63,24 +69,32 @@ class AppLogTest {
         onThread("JavaFX Application Thread", () -> LOG.warn("Careful"));
         long process = ProcessHandle.current().pid();
         List<String> lines = log().lines().toList();
-        assertTrue(lines.get(0).matches(START + " INFO " + process + " --- \\[spawnkeeper] \\[           main] "
-                + "i\\.g\\.j\\.spawnkeeper\\.files\\.AppLogTest       : Ready"), lines.get(0));
+        assertTrue(
+                lines.get(0).matches(START + " INFO " + process + " --- \\[spawnkeeper] \\[           main] "
+                        + "i\\.g\\.j\\.spawnkeeper\\.files\\.AppLogTest       : Ready"), lines.get(0)
+        );
         // Names of threads that are too long lose their beginning.
-        assertTrue(lines.get(1).matches(START + " WARN " + process + " --- \\[spawnkeeper] \\[lication Thread] "
-                + "i\\.g\\.j\\.spawnkeeper\\.files\\.AppLogTest       : Careful"), lines.get(1));
+        assertTrue(
+                lines.get(1).matches(START + " WARN " + process + " --- \\[spawnkeeper] \\[lication Thread] "
+                        + "i\\.g\\.j\\.spawnkeeper\\.files\\.AppLogTest       : Careful"), lines.get(1)
+        );
         assertEquals(2, lines.size());
     }
 
-    /** Checked against the source code of Logback, which Spring Boot uses. */
+    /**
+     * Checked against the source code of Logback, which Spring Boot uses.
+     */
     @ParameterizedTest
-    @CsvSource({
-            "mainPackage.sub.sample.Bar, 5, m.s.s.Bar",
-            "mainPackage.sub.sample.Bar, 16, m.sub.sample.Bar",
-            "mainPackage.sub.sample.Bar, 26, m.sub.sample.Bar",
-            "mainPackage.sub.sample.Bar, 27, mainPackage.sub.sample.Bar",
-            "NameWithoutPackage, 5, NameWithoutPackage",
-            "io.github.justedlev.spawnkeeper.SpawnkeeperApplication, 39, i.g.j.s.SpawnkeeperApplication",
-            "io.github.justedlev.spawnkeeper.server.ServerProcess, 39, i.g.j.spawnkeeper.server.ServerProcess"})
+    @CsvSource(
+            {
+                    "mainPackage.sub.sample.Bar, 5, m.s.s.Bar",
+                    "mainPackage.sub.sample.Bar, 16, m.sub.sample.Bar",
+                    "mainPackage.sub.sample.Bar, 26, m.sub.sample.Bar",
+                    "mainPackage.sub.sample.Bar, 27, mainPackage.sub.sample.Bar",
+                    "NameWithoutPackage, 5, NameWithoutPackage",
+                    "io.github.justedlev.spawnkeeper.SpawnkeeperApplication, 39, i.g.j.s.SpawnkeeperApplication",
+                    "io.github.justedlev.spawnkeeper.server.ServerProcess, 39, i.g.j.spawnkeeper.server.ServerProcess"}
+    )
     void shortensPackages(String name, int limit, String expected) {
         assertEquals(expected, LogFormatter.abbreviate(name, limit));
     }
@@ -123,13 +137,17 @@ class AppLogTest {
         new Texts("en").describe(error);
         String log = log();
         List<String> lines = log.lines().toList();
-        assertTrue(lines.get(0).matches(START
-                + "ERROR .* i\\.github\\.justedlev\\.spawnkeeper\\.ui\\.Texts +: Unexpected error"),
-                log);
+        assertTrue(
+                lines.get(0).matches(START
+                        + "ERROR .* i\\.github\\.justedlev\\.spawnkeeper\\.ui\\.Texts +: Unexpected error"),
+                log
+        );
         assertEquals("", lines.get(1));
         assertEquals("java.io.IOException (message left out)", lines.get(2));
-        assertTrue(lines.get(3).startsWith("\tat " + AppLogTest.class.getName() + ".logsShownErrorsWithStackTrace("),
-                log);
+        assertTrue(
+                lines.get(3).startsWith("\tat " + AppLogTest.class.getName() + ".logsShownErrorsWithStackTrace("),
+                log
+        );
         assertTrue(log.contains("\tSuppressed: java.nio.file.AccessDeniedException"), log);
         assertTrue(log.contains("Caused by: java.lang.IllegalStateException (message left out)"), log);
         assertEquals("", lines.getLast());
@@ -148,7 +166,9 @@ class AppLogTest {
         assertFalse(log.contains("\tat "), log);
     }
 
-    /** Real errors of the application whose messages contain private data. */
+    /**
+     * Real errors of the application whose messages contain private data.
+     */
     @Test
     void leavesPrivateDataOut() throws Exception {
         start("log.level=DEBUG");
@@ -179,10 +199,14 @@ class AppLogTest {
 
     @Test
     void keepsHarmlessMessages() {
-        assertEquals("java.nio.file.FileSystemException: The disk is full",
-                AppLog.reason(new FileSystemException("/home/player", null, "The disk is full")));
-        assertEquals("java.io.IOException: No space left on device",
-                AppLog.reason(new IOException("No space left on device")));
+        assertEquals(
+                "java.nio.file.FileSystemException: The disk is full",
+                AppLog.reason(new FileSystemException("/home/player", null, "The disk is full"))
+        );
+        assertEquals(
+                "java.io.IOException: No space left on device",
+                AppLog.reason(new IOException("No space left on device"))
+        );
         assertEquals("java.lang.NullPointerException: name", AppLog.reason(new NullPointerException("name")));
         assertEquals("java.io.IOException", AppLog.reason(new IOException()));
         assertEquals("error.eula", AppLog.reason(new UserException("error.eula")));
@@ -200,9 +224,11 @@ class AppLogTest {
     @Test
     void logsUncaughtExceptions() throws Exception {
         start("");
-        onThread("worker", () -> {
-            throw new StackOverflowError();
-        });
+        onThread(
+                "worker", () -> {
+                    throw new StackOverflowError();
+                }
+        );
         String log = log();
         assertTrue(log.contains("[         worker] "), log);
         assertTrue(log.contains(": Uncaught exception"), log);
@@ -263,5 +289,4 @@ class AppLogTest {
         assertEquals(directory.resolve(".spawnkeeper"), AppStorage.inHome(directory).logDirectory());
         assertEquals(directory.toAbsolutePath().resolve("data"), AppStorage.portable(directory).logDirectory());
     }
-
 }

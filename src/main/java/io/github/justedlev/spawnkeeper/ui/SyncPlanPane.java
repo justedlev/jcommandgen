@@ -18,7 +18,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Shows what a client needs, and lets the user choose what to add and what to replace. */
+/**
+ * Shows what a client needs, and lets the user choose what to add and what to replace.
+ */
 final class SyncPlanPane extends VBox {
 
     private final Texts texts;
@@ -34,14 +36,19 @@ final class SyncPlanPane extends VBox {
         rows.getStyleClass().add("rows");
         for (ClientNeed need : List.of(ClientNeed.REQUIRED, ClientNeed.OPTIONAL, ClientNeed.UNKNOWN)) {
             List<Item> items = plan.items().stream()
-                    .filter(item -> item.need() == need && item.state() != State.PRESENT).toList();
+                    .filter(item -> item.need() == need && item.state() != State.PRESENT)
+                    .toList();
             if (!items.isEmpty()) {
                 rows.getChildren().add(InstallPlanPane.wrapped(texts.get("catalog.sync." + need), "section"));
                 items.forEach(item -> rows.getChildren().add(row(item)));
             }
         }
-        addNames(rows, "catalog.sync.present", plan.items().stream()
-                .filter(item -> item.state() == State.PRESENT).map(Item::title).toList());
+        addNames(
+                rows, "catalog.sync.present", plan.items().stream()
+                        .filter(item -> item.state() == State.PRESENT)
+                        .map(Item::title)
+                        .toList()
+        );
         addNames(rows, "catalog.sync.server-only", plan.serverOnly());
         update();
 
@@ -54,11 +61,17 @@ final class SyncPlanPane extends VBox {
         for (InstallPlan.Notice notice : plan.notices()) {
             getChildren().add(InstallPlanPane.wrapped(texts.get(notice.key(), notice.arguments().toArray()), "notice"));
         }
-        getChildren().add(InstallPlanPane.wrapped(texts.get("catalog.sync.hint", plan.target().loader().title(),
-                plan.target().gameVersion()), "muted"));
+        getChildren().add(InstallPlanPane.wrapped(
+                texts.get(
+                        "catalog.sync.hint", plan.target().loader().title(),
+                        plan.target().gameVersion()
+                ), "muted"
+        ));
     }
 
-    /** Whether nothing is chosen. */
+    /**
+     * Whether nothing is chosen.
+     */
     BooleanProperty emptyProperty() {
         return empty;
     }
@@ -80,9 +93,13 @@ final class SyncPlanPane extends VBox {
             update();
         });
         boxes.put(item, box);
-        Label details = InstallPlanPane.wrapped(item.state() == State.CONFLICT ? texts.get("catalog.sync.conflict",
-                item.replaced().stream().map(SyncPlanPane::describe).collect(Collectors.joining(", ")))
-                : texts.get(item.source() == null ? "catalog.sync.download" : "catalog.sync.copy"), "caption");
+        Label details = InstallPlanPane.wrapped(
+                item.state() == State.CONFLICT ? texts.get(
+                        "catalog.sync.conflict",
+                        item.replaced().stream().map(SyncPlanPane::describe).collect(Collectors.joining(", "))
+                )
+                        : texts.get(item.source() == null ? "catalog.sync.download" : "catalog.sync.copy"), "caption"
+        );
         if (item.state() == State.CONFLICT) {
             details.getStyleClass().add("starting");
         }
@@ -109,9 +126,10 @@ final class SyncPlanPane extends VBox {
 
     private void addNames(VBox rows, String key, List<String> names) {
         if (!names.isEmpty()) {
-            rows.getChildren().addAll(InstallPlanPane.wrapped(texts.get(key), "section"),
-                    InstallPlanPane.wrapped(String.join(", ", names), "muted"));
+            rows.getChildren().addAll(
+                    InstallPlanPane.wrapped(texts.get(key), "section"),
+                    InstallPlanPane.wrapped(String.join(", ", names), "muted")
+            );
         }
     }
-
 }

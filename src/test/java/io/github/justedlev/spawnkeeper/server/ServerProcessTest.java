@@ -24,7 +24,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(30)
 class ServerProcessTest {
@@ -48,8 +51,10 @@ class ServerProcessTest {
 
     private ServerProfile profile(boolean autoRestart) throws Exception {
         ServerProfile created = ServerProfile.create("Test", FakeServer.createJar(directory));
-        return new ServerProfile(created.id(), created.name(), created.directory(), created.jarName(),
-                512, 512, "", "", "", false, false, autoRestart);
+        return new ServerProfile(
+                created.id(), created.name(), created.directory(), created.jarName(),
+                512, 512, "", "", "", false, false, autoRestart
+        );
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {
@@ -119,23 +124,34 @@ class ServerProcessTest {
         assertEquals(ServerState.STOPPED, server.process().state());
     }
 
-    /** The first process must be the server itself, not a script that would survive its end. */
+    /**
+     * The first process must be the server itself, not a script that would survive its end.
+     */
     @Test
     void startsAndKillsForgeWithoutItsScript() throws Exception {
         String version = "libraries/net/neoforged/neoforge/21.1.268";
         Files.createDirectories(directory.resolve(version));
         for (String file : List.of("unix_args.txt", "win_args.txt")) {
-            Files.writeString(directory.resolve(version).resolve(file),
-                    "-classpath\n\"my server.jar\"\n" + FakeServer.class.getName() + "\n");
+            Files.writeString(
+                    directory.resolve(version).resolve(file),
+                    "-classpath\n\"my server.jar\"\n" + FakeServer.class.getName() + "\n"
+            );
         }
         Files.writeString(directory.resolve("run.sh"), "java @" + version + "/unix_args.txt \"$@\"\n");
         ServerProfile created = ServerProfile.create("Forge", directory.resolve("run.sh"));
-        server = new Server(new ServerProfile(created.id(), created.name(), created.directory(), created.jarName(),
-                512, 512, "", "", "", false, false, false), Configuration.defaults());
+        server = new Server(
+                new ServerProfile(
+                        created.id(), created.name(), created.directory(), created.jarName(),
+                        512, 512, "", "", "", false, false, false
+                ), Configuration.defaults()
+        );
         server.start();
         awaitState(ServerState.RUNNING);
-        assertEquals(1, ProcessHandle.current().children()
-                .filter(child -> child.info().command().orElse("").contains("java")).count());
+        assertEquals(
+                1, ProcessHandle.current().children()
+                        .filter(child -> child.info().command().orElse("").contains("java"))
+                        .count()
+        );
         server.process().kill();
         awaitState(ServerState.STOPPED);
     }
@@ -206,8 +222,10 @@ class ServerProcessTest {
         server.start();
         awaitState(ServerState.RUNNING);
         server.process().send("ignore saves");
-        assertEquals("error.backup.save",
-                assertThrows(UserException.class, () -> WorldBackup.create(server)).key());
+        assertEquals(
+                "error.backup.save",
+                assertThrows(UserException.class, () -> WorldBackup.create(server)).key()
+        );
         server.process().send("crash");
         awaitState(ServerState.CRASHED);
         assertEquals(1, launches());
@@ -226,7 +244,10 @@ class ServerProcessTest {
         assertEquals("error.server.busy", assertThrows(UserException.class, server::start).key());
         server.process().release();
         server.start();
-        assertEquals("error.backup.running", assertThrows(UserException.class, () -> server.process().reserve(true)).key());
+        assertEquals(
+                "error.backup.running",
+                assertThrows(UserException.class, () -> server.process().reserve(true)).key()
+        );
     }
 
     @Test
@@ -238,14 +259,18 @@ class ServerProcessTest {
         assertTrue(log().indexOf("> save-off") < log().indexOf("> save-all flush"));
         assertTrue(log().contains("> save-on"));
         assertThrows(UserException.class, () -> WorldBackup.restore(server, backup));
+        assertThrows(UserException.class, () -> WorldBackup.restoreAndDeleteCurrent(server, backup));
+        assertEquals("old", Files.readString(level));
 
         server.process().stop();
         awaitState(ServerState.STOPPED);
         Files.writeString(level, "new");
         WorldBackup.restore(server, backup);
         assertEquals("old", Files.readString(level));
-        assertEquals(Set.of(Backups.Kind.ARCHIVE, Backups.Kind.REPLACED_WORLD),
-                Backups.list(directory).stream().map(Backups.Backup::kind).collect(Collectors.toSet()));
+        assertEquals(
+                Set.of(Backups.Kind.ARCHIVE, Backups.Kind.REPLACED_WORLD),
+                Backups.list(directory).stream().map(Backups.Backup::kind).collect(Collectors.toSet())
+        );
     }
 
     @Test
@@ -268,8 +293,10 @@ class ServerProcessTest {
 
         synchronized (server.process()) {
             server.process().stop();
-            assertEquals("error.backup.busy",
-                    assertThrows(UserException.class, () -> WorldBackup.create(server)).key());
+            assertEquals(
+                    "error.backup.busy",
+                    assertThrows(UserException.class, () -> WorldBackup.create(server)).key()
+            );
         }
         awaitState(ServerState.STOPPED);
         // The same folder can get another type of server.
@@ -283,8 +310,10 @@ class ServerProcessTest {
     }
 
     private void assertFoliaBackupFails() {
-        assertEquals("error.backup.folia",
-                assertThrows(UserException.class, () -> WorldBackup.create(server)).key());
+        assertEquals(
+                "error.backup.folia",
+                assertThrows(UserException.class, () -> WorldBackup.create(server)).key()
+        );
         assertFalse(server.isBusy());
     }
 
@@ -293,8 +322,10 @@ class ServerProcessTest {
         Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "world");
         Path backup = WorldBackup.create(server);
         server.process().reserve(false);
-        assertEquals("error.server.busy",
-                assertThrows(UserException.class, () -> WorldBackup.delete(server, backup)).key());
+        assertEquals(
+                "error.server.busy",
+                assertThrows(UserException.class, () -> WorldBackup.delete(server, backup)).key()
+        );
         assertTrue(Files.exists(backup));
         assertTrue(server.isBusy());
         server.process().release();
@@ -343,8 +374,10 @@ class ServerProcessTest {
         Files.write(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), content);
         server.start();
         awaitState(ServerState.RUNNING);
-        var backup = CompletableFuture.supplyAsync(() -> assertThrows(UserException.class,
-                () -> WorldBackup.create(server)));
+        var backup = CompletableFuture.supplyAsync(() -> assertThrows(
+                UserException.class,
+                () -> WorldBackup.create(server)
+        ));
         await(() -> {
             String[] files = directory.resolve("backups").toFile().list();
             return files != null && files.length > 0;
@@ -354,5 +387,4 @@ class ServerProcessTest {
         assertEquals(List.of(), Backups.list(directory));
         assertFalse(server.isBusy());
     }
-
 }

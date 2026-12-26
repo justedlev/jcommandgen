@@ -37,12 +37,16 @@ import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
-/** Copies mods from a Minecraft client on this computer to a server. */
+/**
+ * Copies mods from a Minecraft client on this computer to a server.
+ */
 final class ClientModsDialog extends Dialog<Void> {
 
     private static final int WIDTH = 660;
     private static final int HEIGHT = 660;
-    /** More names than this would push the buttons out of the window. */
+    /**
+     * More names than this would push the buttons out of the window.
+     */
     private static final int MAX_NAMES = 5;
 
     private final UiContext context;
@@ -69,18 +73,22 @@ final class ClientModsDialog extends Dialog<Void> {
         setHeaderText(null);
         setResizable(true);
         getDialogPane().setContent(content());
-        getDialogPane().getButtonTypes().setAll(copyType,
-                new ButtonType(texts.get("action.close"), ButtonBar.ButtonData.CANCEL_CLOSE));
+        getDialogPane().getButtonTypes().setAll(
+                copyType,
+                new ButtonType(texts.get("action.close"), ButtonBar.ButtonData.CANCEL_CLOSE)
+        );
         context.dialogs().style(this);
         // The texts change while the dialog is open, and the list gives them the space they need.
         getDialogPane().setPrefHeight(HEIGHT);
         copyButton = getDialogPane().lookupButton(copyType);
         copyButton.getStyleClass().add("primary");
-        copyButton.addEventFilter(ActionEvent.ACTION, event -> {
-            // The dialog stays open until the files are copied.
-            event.consume();
-            copy();
-        });
+        copyButton.addEventFilter(
+                ActionEvent.ACTION, event -> {
+                    // The dialog stays open until the files are copied.
+                    event.consume();
+                    copy();
+                }
+        );
         setOnHidden(event -> {
             if (scanning != null) {
                 scanning.cancel(true);
@@ -127,20 +135,25 @@ final class ClientModsDialog extends Dialog<Void> {
             // Otherwise the list would take the space of the text.
             label.setMinHeight(Label.USE_PREF_SIZE);
         }
-        VBox content = new VBox(10, new Label(texts.get("mods.folder")), new HBox(8, folder, browse),
-                hint, warnings, tree, progress, status);
+        VBox content = new VBox(
+                10, new Label(texts.get("mods.folder")), new HBox(8, folder, browse),
+                hint, warnings, tree, progress, status
+        );
         content.setPrefWidth(WIDTH);
         return content;
     }
 
     private void findClients() {
         // Fails only if the home folder is unusable. The user can still choose a folder.
-        context.background().run(ClientFolder::suggestions, found -> {
-            found.stream().filter(path -> !folder.getItems().contains(path)).forEach(folder.getItems()::add);
-            if (folder.getValue() == null && !found.isEmpty()) {
-                folder.setValue(found.get(0));
-            }
-        }, error -> { });
+        context.background().run(
+                ClientFolder::suggestions, found -> {
+                    found.stream().filter(path -> !folder.getItems().contains(path)).forEach(folder.getItems()::add);
+                    if (folder.getValue() == null && !found.isEmpty()) {
+                        folder.setValue(found.get(0));
+                    }
+                }, error -> {
+                }
+        );
     }
 
     private void chooseFolder() {
@@ -165,13 +178,15 @@ final class ClientModsDialog extends Dialog<Void> {
         showScan(null);
         setBusy(true);
         status.setText(texts.get("mods.scanning"));
-        scanning = context.background().run(() -> ClientScan.of(chosen, server.profile()), result -> {
-            setBusy(false);
-            showScan(result);
-        }, error -> {
-            setBusy(false);
-            status.setText(texts.describe(error));
-        });
+        scanning = context.background().run(
+                () -> ClientScan.of(chosen, server.profile()), result -> {
+                    setBusy(false);
+                    showScan(result);
+                }, error -> {
+                    setBusy(false);
+                    status.setText(texts.describe(error));
+                }
+        );
     }
 
     private void showScan(ClientScan result) {
@@ -230,16 +245,22 @@ final class ClientModsDialog extends Dialog<Void> {
             parts.add(texts.get("mods.note.duplicate"));
         }
         if (!scan.fitsServer(mod)) {
-            parts.add(texts.get("mods.note.loader", mod.loaders().stream().sorted()
-                    .map(loader -> loader.title()).collect(Collectors.joining(", "))));
+            parts.add(texts.get(
+                    "mods.note.loader", mod.loaders().stream()
+                            .sorted()
+                            .map(loader -> loader.title())
+                            .collect(Collectors.joining(", "))
+            ));
         }
         return String.join("  \u2022  ", parts);
     }
 
     private String describe(ClientScan.Existing existing) {
         String name = existing.mod().name();
-        return existing.sameVersion() ? name : name + "  \u2022  " + texts.get("mods.note.version",
-                version(existing.mod()), version(existing.onServer()));
+        return existing.sameVersion() ? name : name + "  \u2022  " + texts.get(
+                "mods.note.version",
+                version(existing.mod()), version(existing.onServer())
+        );
     }
 
     private static String version(ModFile mod) {
@@ -248,7 +269,9 @@ final class ClientModsDialog extends Dialog<Void> {
 
     private void updatePlan() {
         List<ModFile> selected = items.entrySet().stream()
-                .filter(item -> item.getKey().isSelected()).map(Map.Entry::getValue).toList();
+                .filter(item -> item.getKey().isSelected())
+                .map(Map.Entry::getValue)
+                .toList();
         plan = CopyPlan.of(scan, selected);
         List<String> lines = new ArrayList<>();
         if (items.isEmpty()) {
@@ -260,8 +283,11 @@ final class ClientModsDialog extends Dialog<Void> {
             lines.add(texts.get("mods.dependencies", names(plan.dependencies().stream().map(ModFile::name).toList())));
         }
         if (!plan.missing().isEmpty()) {
-            lines.add(texts.get("mods.missing", names(plan.missing().entrySet().stream()
-                    .map(entry -> entry.getKey() + " (" + names(List.copyOf(entry.getValue())) + ")").toList())));
+            lines.add(texts.get(
+                    "mods.missing", names(plan.missing().entrySet().stream()
+                            .map(entry -> entry.getKey() + " (" + names(List.copyOf(entry.getValue())) + ")")
+                            .toList())
+            ));
         }
         if (!plan.conflicts().isEmpty()) {
             lines.add(texts.get("mods.conflicts", names(List.copyOf(plan.conflicts()))));
@@ -280,18 +306,23 @@ final class ClientModsDialog extends Dialog<Void> {
         setBusy(true);
         status.setText(texts.get("mods.copying"));
         // Not cancelled when the dialog is closed: the copy ends by itself, and its result is still shown.
-        context.background().run(() -> ModCopy.copy(server, files), result -> {
-            close();
-            String message = texts.get("mods.copied", result.copied().size());
-            String text = result.skipped().isEmpty() ? message : message + "\n\n"
-                    + texts.get("mods.skipped", names(result.skipped().stream().map(ModFile::fileName).toList()));
-            // JavaFX stops updating the windows if another dialog opens before this one has really closed.
-            Platform.runLater(() -> context.dialogs().info(text));
-        }, error -> {
-            setBusy(false);
-            updatePlan();
-            context.dialogs().error(error);
-        });
+        context.background().run(
+                () -> ModCopy.copy(server, files), result -> {
+                    close();
+                    String message = texts.get("mods.copied", result.copied().size());
+                    String text = result.skipped().isEmpty() ? message : message + "\n\n"
+                            + texts.get(
+                            "mods.skipped",
+                            names(result.skipped().stream().map(ModFile::fileName).toList())
+                    );
+                    // JavaFX stops updating the windows if another dialog opens before this one has really closed.
+                    Platform.runLater(() -> context.dialogs().info(text));
+                }, error -> {
+                    setBusy(false);
+                    updatePlan();
+                    context.dialogs().error(error);
+                }
+        );
     }
 
     private void setBusy(boolean busy) {
@@ -302,7 +333,9 @@ final class ClientModsDialog extends Dialog<Void> {
         copyButton.setDisable(true);
     }
 
-    /** Has a check box only for items that can be selected. */
+    /**
+     * Has a check box only for items that can be selected.
+     */
     private static final class ModCell extends CheckBoxTreeCell<String> {
 
         @Override
@@ -312,7 +345,5 @@ final class ClientModsDialog extends Dialog<Void> {
                 setGraphic(null);
             }
         }
-
     }
-
 }

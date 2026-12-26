@@ -15,14 +15,25 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static io.github.justedlev.spawnkeeper.mods.local.TestMods.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.fabric;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.fabricJson;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.fabricLog;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.fabricServer;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.files;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.forge;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.jar;
+import static io.github.justedlev.spawnkeeper.mods.local.TestMods.write;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ClientScanTest {
 
     private static final String BOTH = "\"environment\": \"*\"";
 
-    @TempDir Path directory;
+    @TempDir
+    Path directory;
     private Path client;
     private Path mods;
     private Path serverMods;
@@ -75,9 +86,14 @@ class ClientScanTest {
         fabric(mods, "b", "\"depends\": {\"c\": \"*\", \"a\": \"*\"}");
         fabric(mods, "c", "\"depends\": {\"nowhere\": \"*\"}, \"suggests\": {\"unrelated\": \"*\"}");
         fabric(mods, "unrelated", "");
-        write(mods.resolve("api.jar"), jar(files(
-                "META-INF/jars/packed.jar", jar(files("fabric.mod.json", fabricJson("packed", "1", ""))),
-                "fabric.mod.json", fabricJson("api", "1", "\"jars\": [{\"file\": \"META-INF/jars/packed.jar\"}]"))));
+        write(
+                mods.resolve("api.jar"), jar(files(
+                        "META-INF/jars/packed.jar",
+                        jar(files("fabric.mod.json", fabricJson("packed", "1", ""))),
+                        "fabric.mod.json",
+                        fabricJson("api", "1", "\"jars\": [{\"file\": \"META-INF/jars/packed.jar\"}]")
+                ))
+        );
         fabric(serverMods, "on-server", "");
 
         ClientScan scan = scan();
@@ -92,9 +108,12 @@ class ClientScanTest {
     @Test
     void prefersModOverPackedCopy() throws Exception {
         fabric(mods, "a", BOTH + ", \"depends\": {\"lib\": \"*\"}");
-        write(mods.resolve("aa.jar"), jar(files(
-                "META-INF/jars/lib.jar", jar(files("fabric.mod.json", fabricJson("lib", "1", ""))),
-                "fabric.mod.json", fabricJson("aa", "1", "\"jars\": [{\"file\": \"META-INF/jars/lib.jar\"}]"))));
+        write(
+                mods.resolve("aa.jar"), jar(files(
+                        "META-INF/jars/lib.jar", jar(files("fabric.mod.json", fabricJson("lib", "1", ""))),
+                        "fabric.mod.json", fabricJson("aa", "1", "\"jars\": [{\"file\": \"META-INF/jars/lib.jar\"}]")
+                ))
+        );
         fabric(mods, "z.jar", "lib", "1", "");
         ClientScan scan = scan();
         assertEquals(List.of("lib"), ids(CopyPlan.of(scan, scan.recommended()).dependencies()));
@@ -102,8 +121,10 @@ class ClientScanTest {
 
     @Test
     void warnsAboutDifferentSetups() throws Exception {
-        write(client.resolve("logs/latest.log"), "ModLauncher running: args [--launchTarget, forgeclient, "
-                + "--fml.forgeVersion, 47.2.0, --fml.mcVersion, 1.19.2, --fml.forgeGroup, net.minecraftforge]");
+        write(
+                client.resolve("logs/latest.log"), "ModLauncher running: args [--launchTarget, forgeclient, "
+                        + "--fml.forgeVersion, 47.2.0, --fml.mcVersion, 1.19.2, --fml.forgeGroup, net.minecraftforge]"
+        );
         forge(mods, "a", "modLoader=\"javafml\"\n[[mods]]\nmodId=\"a\"\ndisplayTest=\"MATCH_VERSION\"\n");
         ClientScan scan = scan();
         assertEquals(List.of("mods.warning.loader.different", "mods.warning.version.different"), warnings(scan));
@@ -117,12 +138,20 @@ class ClientScanTest {
     void acceptsModsOfFabricOnQuilt() throws Exception {
         Path server = directory.resolve("quilt");
         write(server.resolve("server.jar"), jar(Map.of("version.json", "{\"id\": \"1.20.1\"}")));
-        write(server.resolve("quilt-server-launch.jar"), jar(Map.of("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n"
-                + "Main-Class: org.quiltmc.loader.impl.launch.server.QuiltServerLauncher\r\n\r\n")));
+        write(
+                server.resolve("quilt-server-launch.jar"), jar(Map.of(
+                        "META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n"
+                                + "Main-Class: org.quiltmc.loader.impl.launch.server.QuiltServerLauncher\r\n\r\n"
+                ))
+        );
         ServerProfile quilt = ServerProfile.create("A", server.resolve("quilt-server-launch.jar"));
         fabric(mods, "a", BOTH);
-        write(mods.resolve("b.jar"), jar(Map.of("quilt.mod.json",
-                "{\"quilt_loader\": {\"id\": \"b\"}, \"minecraft\": {\"environment\": \"*\"}}")));
+        write(
+                mods.resolve("b.jar"), jar(Map.of(
+                        "quilt.mod.json",
+                        "{\"quilt_loader\": {\"id\": \"b\"}, \"minecraft\": {\"environment\": \"*\"}}"
+                ))
+        );
         ClientScan scan = ClientScan.of(client, quilt);
         assertEquals(new GameSetup(Loader.QUILT, "1.20.1"), scan.server());
         assertEquals(List.of(), scan.warnings());
@@ -146,17 +175,25 @@ class ClientScanTest {
 
         write(profile.jarPath(), "not a zip file");
         assertEquals(List.of("mods.warning.loader.server", "mods.warning.version.server"), warnings(scan()));
-        write(profile.jarPath(), jar(files("META-INF/MANIFEST.MF",
-                "Manifest-Version: 1.0\r\nMain-Class: net.minecraft.bundler.Main\r\n\r\n",
-                "version.json", "{\"id\": \"1.20.1\"}")));
+        write(
+                profile.jarPath(), jar(files(
+                        "META-INF/MANIFEST.MF",
+                        "Manifest-Version: 1.0\r\nMain-Class: net.minecraft.bundler.Main\r\n\r\n",
+                        "version.json", "{\"id\": \"1.20.1\"}"
+                ))
+        );
         assertEquals("mods.warning.loader.none", warnings(scan()).get(0));
     }
 
     @Test
     void detectsServers() throws IOException {
         Path server = directory.resolve("other");
-        write(server.resolve("fabric-server-launch.jar"), jar(Map.of("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n"
-                + "Main-Class: net.fabricmc.loader.impl.launch.server.FabricServerLauncher\r\n\r\n")));
+        write(
+                server.resolve("fabric-server-launch.jar"), jar(Map.of(
+                        "META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n"
+                                + "Main-Class: net.fabricmc.loader.impl.launch.server.FabricServerLauncher\r\n\r\n"
+                ))
+        );
         write(server.resolve("fabric-server-launcher.properties"), "serverJar=vanilla.jar");
         write(server.resolve("vanilla.jar"), jar(Map.of("version.json", "{\"id\": \"1.19.4\"}")));
         assertEquals(new GameSetup(Loader.FABRIC, "1.19.4"), detect(server, "fabric-server-launch.jar"));
@@ -203,8 +240,10 @@ class ClientScanTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"20.2.59, 1.20.2", "21.0.167, 1.21", "21.11.0-beta, 1.21.11", "26.1.0.5-beta, 26.1",
-            "26.1.2.130, 26.1.2", "0.25w14craftmine.3-beta, ''", "26.1.0.0-alpha.15+pre-3, ''", "26.1.5, ''"})
+    @CsvSource(
+            {"20.2.59, 1.20.2", "21.0.167, 1.21", "21.11.0-beta, 1.21.11", "26.1.0.5-beta, 26.1",
+                    "26.1.2.130, 26.1.2", "0.25w14craftmine.3-beta, ''", "26.1.0.0-alpha.15+pre-3, ''", "26.1.5, ''"}
+    )
     void derivesMinecraftVersionOfNeoForge(String version, String expected) throws IOException {
         Path server = directory.resolve("neoforge");
         installForge(server, "neoforged/neoforge/" + version);
@@ -231,30 +270,42 @@ class ClientScanTest {
         Path server = profile.directoryPath();
         installForge(server, "minecraftforge/forge/1.21.1-52.1.22");
         assertEquals(new GameSetup(Loader.FABRIC, "1.20.1"), ServerSetup.detect(profile));
-        write(server.resolve("vanilla.jar"), jar(files("META-INF/MANIFEST.MF",
-                "Manifest-Version: 1.0\r\nMain-Class: net.minecraft.bundler.Main\r\n\r\n",
-                "version.json", "{\"id\": \"1.20.1\"}")));
+        write(
+                server.resolve("vanilla.jar"), jar(files(
+                        "META-INF/MANIFEST.MF",
+                        "Manifest-Version: 1.0\r\nMain-Class: net.minecraft.bundler.Main\r\n\r\n",
+                        "version.json", "{\"id\": \"1.20.1\"}"
+                ))
+        );
         assertEquals(new GameSetup(Loader.NONE, "1.20.1"), detect(server, "vanilla.jar"));
     }
 
     @Test
     void detectsClientsOfLaunchers() throws IOException {
         Path prism = directory.resolve("prism");
-        write(prism.resolve("mmc-pack.json"), """
-                {"components": [{"uid": "net.minecraft", "version": "1.21.1"}, {"uid": "net.neoforged"}]}""");
+        write(
+                prism.resolve("mmc-pack.json"), """
+                        {"components": [{"uid": "net.minecraft", "version": "1.21.1"}, {"uid": "net.neoforged"}]}"""
+        );
         assertEquals(new GameSetup(Loader.NEOFORGE, "1.21.1"), ClientFolder.setup(prism.resolve(".minecraft/mods")));
 
         Path curseForge = directory.resolve("curseforge");
-        write(curseForge.resolve("minecraftinstance.json"),
-                "{\"gameVersion\": \"1.20.1\", \"baseModLoader\": {\"name\": \"forge-47.2.0\"}}");
+        write(
+                curseForge.resolve("minecraftinstance.json"),
+                "{\"gameVersion\": \"1.20.1\", \"baseModLoader\": {\"name\": \"forge-47.2.0\"}}"
+        );
         assertEquals(new GameSetup(Loader.FORGE, "1.20.1"), ClientFolder.setup(curseForge.resolve("mods")));
 
-        write(prism.resolve("mmc-pack.json"), """
-                {"components": [{"uid": "net.minecraft", "version": "1.20.1"}, {"uid": "net.fabricmc.intermediary"},
-                 {"uid": "org.quiltmc.quilt-loader"}]}""");
+        write(
+                prism.resolve("mmc-pack.json"), """
+                        {"components": [{"uid": "net.minecraft", "version": "1.20.1"}, {"uid": "net.fabricmc.intermediary"},
+                         {"uid": "org.quiltmc.quilt-loader"}]}"""
+        );
         assertEquals(new GameSetup(Loader.QUILT, "1.20.1"), ClientFolder.setup(prism.resolve(".minecraft/mods")));
-        write(curseForge.resolve("minecraftinstance.json"),
-                "{\"gameVersion\": \"1.20.1\", \"baseModLoader\": {\"name\": \"quilt-0.30.2\"}}");
+        write(
+                curseForge.resolve("minecraftinstance.json"),
+                "{\"gameVersion\": \"1.20.1\", \"baseModLoader\": {\"name\": \"quilt-0.30.2\"}}"
+        );
         assertEquals(new GameSetup(Loader.QUILT, "1.20.1"), ClientFolder.setup(curseForge.resolve("mods")));
 
         write(client.resolve("logs/latest.log"), "args [--fml.neoForgeVersion, 21.1.77, --fml.mcVersion, 1.21.1]");
@@ -271,8 +322,12 @@ class ClientScanTest {
 
     @Test
     void ignoresInvalidFoldersInTheEnvironment() {
-        assertEquals(List.of(), ClientFolder.suggestions(directory.resolve("nobody"),
-                Map.of("APPDATA", "\0", "XDG_DATA_HOME", " ")));
+        assertEquals(
+                List.of(), ClientFolder.suggestions(
+                        directory.resolve("nobody"),
+                        Map.of("APPDATA", "\0", "XDG_DATA_HOME", " ")
+                )
+        );
     }
 
     @Test
@@ -284,34 +339,48 @@ class ClientScanTest {
         Path instance = home.resolve(".local/share/PrismLauncher/instances/Pack");
         Path instanceMods = Files.createDirectories(instance.resolve("minecraft/mods"));
         Files.createDirectories(home.resolve(".local/share/PrismLauncher/instances/Vanilla"));
-        assertEquals(List.of(windows, instance, linux).stream().sorted().toList(),
-                ClientFolder.suggestions(home, Map.of("APPDATA", roaming.toString())).stream().sorted().toList());
+        assertEquals(
+                List.of(windows, instance, linux).stream().sorted().toList(),
+                ClientFolder.suggestions(home, Map.of("APPDATA", roaming.toString())).stream().sorted().toList()
+        );
         assertEquals(List.of(), ClientFolder.suggestions(directory.resolve("nobody"), Map.of("APPDATA", "relative")));
 
         assertEquals(instanceMods, ClientFolder.modsDirectory(instance));
         assertEquals(instanceMods, ClientFolder.modsDirectory(instanceMods));
-        assertEquals("error.mods.folder",
-                assertThrows(UserException.class, () -> ClientFolder.modsDirectory(roaming.getParent())).key());
+        assertEquals(
+                "error.mods.folder",
+                assertThrows(UserException.class, () -> ClientFolder.modsDirectory(roaming.getParent())).key()
+        );
     }
 
     @Test
     void refusesModsOfTheServerItself() throws Exception {
         fabric(serverMods, "a", BOTH);
-        assertEquals("error.mods.same-folder", assertThrows(UserException.class,
-                () -> ClientScan.of(profile.directoryPath(), profile)).key());
+        assertEquals(
+                "error.mods.same-folder", assertThrows(
+                        UserException.class,
+                        () -> ClientScan.of(profile.directoryPath(), profile)
+                ).key()
+        );
     }
 
     private ClientScan scan() throws Exception {
         return ClientScan.of(client, profile);
     }
 
-    /** Replaces the scripts and keeps the files of other versions, as the installers do. */
+    /**
+     * Replaces the scripts and keeps the files of other versions, as the installers do.
+     */
     private static void installForge(Path server, String version) throws IOException {
         Files.createDirectories(server.resolve("libraries/net/" + version));
-        write(server.resolve("run.sh"), "#!/usr/bin/env sh\n"
-                + "java @user_jvm_args.txt @libraries/net/" + version + "/unix_args.txt \"$@\"\n");
-        write(server.resolve("run.bat"), "@echo off\r\n"
-                + "java @user_jvm_args.txt @libraries/net/" + version + "/win_args.txt %*\r\n");
+        write(
+                server.resolve("run.sh"), "#!/usr/bin/env sh\n"
+                        + "java @user_jvm_args.txt @libraries/net/" + version + "/unix_args.txt \"$@\"\n"
+        );
+        write(
+                server.resolve("run.bat"), "@echo off\r\n"
+                        + "java @user_jvm_args.txt @libraries/net/" + version + "/win_args.txt %*\r\n"
+        );
     }
 
     private static GameSetup detect(Path directory, String jar) {
@@ -325,5 +394,4 @@ class ClientScanTest {
     private static List<String> warnings(ClientScan scan) {
         return scan.warnings().stream().map(GameSetup.Warning::key).toList();
     }
-
 }

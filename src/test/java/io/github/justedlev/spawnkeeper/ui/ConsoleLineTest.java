@@ -9,38 +9,47 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConsoleLineTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "[12:00:00] [Server thread/ERROR]: Broken",
-            "[12:00:00 ERROR]: Broken",
-            "[25Dec2026 12:00:00.123] [main/FATAL] [net.minecraft/MAIN]: Broken",
-            "2013-10-01 12:00:00 [SEVERE] Broken",
-            "12:00:00 [SEVERE] Broken",
-            "Exception in thread \"main\" java.lang.IllegalStateException",
-            "java.lang.OutOfMemoryError: Java heap space",
-            "Error: Unable to access jarfile server.jar",
-            "Error occurred during initialization of VM",
-            "Caused by: java.io.IOException"})
+    @ValueSource(
+            strings = {
+                    "[12:00:00] [Server thread/ERROR]: Broken",
+                    "[12:00:00 ERROR]: Broken",
+                    "[25Dec2026 12:00:00.123] [main/FATAL] [net.minecraft/MAIN]: Broken",
+                    "2013-10-01 12:00:00 [SEVERE] Broken",
+                    "12:00:00 [SEVERE] Broken",
+                    "Exception in thread \"main\" java.lang.IllegalStateException",
+                    "java.lang.OutOfMemoryError: Java heap space",
+                    "Error: Unable to access jarfile server.jar",
+                    "Error occurred during initialization of VM",
+                    "Caused by: java.io.IOException"}
+    )
     void recognizesErrors(String text) {
         assertEquals(ConsoleLine.Kind.ERROR, ConsoleLine.after(null, text).kind());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "[12:00:00] [Server thread/WARN]: Careful",
-            "[12:00:00 WARN]: Careful",
-            "2013-10-01 12:00:00 [WARNING] Careful"})
+    @ValueSource(
+            strings = {
+                    "[12:00:00] [Server thread/WARN]: Careful",
+                    "[12:00:00 WARN]: Careful",
+                    "2013-10-01 12:00:00 [WARNING] Careful"}
+    )
     void recognizesWarnings(String text) {
         assertEquals(ConsoleLine.Kind.WARNING, ConsoleLine.after(null, text).kind());
     }
 
-    /** The formats come from the logging configurations of the servers and from what they really write. */
+    /**
+     * The formats come from the logging configurations of the servers and from what they really write.
+     */
     @ParameterizedTest
-    @CsvSource(delimiter = '|', ignoreLeadingAndTrailingWhitespace = false, value = {
+    @CsvSource(
+            delimiter = '|', ignoreLeadingAndTrailingWhitespace = false, value = {
             // Vanilla, Fabric, Quilt, and early Forge
             "[12:00:00] [Server thread/|INFO|]: |Hi: [a] b",
             "[12:00:00] [User Authenticator #1/|WARN|]: |Hi",
@@ -62,28 +71,36 @@ class ConsoleLineTest {
             // Minecraft 1.6 and earlier, also in CraftBukkit and with Forge
             "2013-10-01 12:00:00 [|INFO|] |Hi",
             "12:00:00 [|SEVERE|] |Hi",
-            "2013-10-01 12:00:00 [|FINER|] |[ForgeModLoader] Hi"})
+            "2013-10-01 12:00:00 [|FINER|] |[ForgeModLoader] Hi"}
+    )
     void separatesParts(String before, String level, String after, String message) {
         String text = before + level + after + message;
         ConsoleLine line = ConsoleLine.after(null, text);
-        assertEquals(List.of(before, level, after, message), List.of(text.substring(0, line.header().levelStart()),
-                text.substring(line.header().levelStart(), line.header().levelEnd()),
-                text.substring(line.header().levelEnd(), line.header().end()), text.substring(line.header().end())));
+        assertEquals(
+                List.of(before, level, after, message), List.of(
+                        text.substring(0, line.header().levelStart()),
+                        text.substring(line.header().levelStart(), line.header().levelEnd()),
+                        text.substring(line.header().levelEnd(), line.header().end()),
+                        text.substring(line.header().end())
+                )
+        );
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "[12:00:00] [Server thread/INFO]: <Player> [ERROR] fake",
-            "[12:00:00] [Server thread/INFO]: <Player> [12:00:00] [Server thread/ERROR]: fake",
-            "[12:00:00] [Server thread/INFO]: [ERROR]: fake",
-            "[12:00:00] [Async Chat Thread - #0/INFO]: <Player> java.lang.Exception: fake",
-            "[12:00:00] [Server thread/INFO]: Loaded without Error: none",
-            "[12:00:00 INFO]: <Player> [12:00:00 ERROR]: fake",
-            "[12:00:00 INFO]: [Player] [12:00:00 WARN]: fake",
-            "[12:00:00] [Server thread/INFO] [minecraft/DedicatedServer]: <Player> [ERROR] fake",
-            "2013-10-01 12:00:00 [INFO] <Player> [SEVERE] fake",
-            "2013-10-01 12:00:00 [INFO] [Player] 12:00:00 [SEVERE] fake",
-            "2013-10-01 12:00:00 [INFO] fake ERROR fake"})
+    @ValueSource(
+            strings = {
+                    "[12:00:00] [Server thread/INFO]: <Player> [ERROR] fake",
+                    "[12:00:00] [Server thread/INFO]: <Player> [12:00:00] [Server thread/ERROR]: fake",
+                    "[12:00:00] [Server thread/INFO]: [ERROR]: fake",
+                    "[12:00:00] [Async Chat Thread - #0/INFO]: <Player> java.lang.Exception: fake",
+                    "[12:00:00] [Server thread/INFO]: Loaded without Error: none",
+                    "[12:00:00 INFO]: <Player> [12:00:00 ERROR]: fake",
+                    "[12:00:00 INFO]: [Player] [12:00:00 WARN]: fake",
+                    "[12:00:00] [Server thread/INFO] [minecraft/DedicatedServer]: <Player> [ERROR] fake",
+                    "2013-10-01 12:00:00 [INFO] <Player> [SEVERE] fake",
+                    "2013-10-01 12:00:00 [INFO] [Player] 12:00:00 [SEVERE] fake",
+                    "2013-10-01 12:00:00 [INFO] fake ERROR fake"}
+    )
     void playersCannotFakeLevels(String text) {
         ConsoleLine line = ConsoleLine.after(null, text);
         assertEquals(ConsoleLine.Kind.INFO, line.kind());
@@ -92,15 +109,17 @@ class ConsoleLineTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "[Spawnkeeper] Exit code: 0",
-            "[12:00:00] [Server thread/UNKNOWN]: Hi",
-            "[12:00:00 Hi",
-            "2013-10-01 12:00:00 <Player> fake ERROR fake",
-            "Loading libraries, please wait...",
-            "The word ERROR or java.lang.Exception later in a line",
-            "\tat com.example.Main.main(Main.java:1)",
-            ""})
+    @ValueSource(
+            strings = {
+                    "[Spawnkeeper] Exit code: 0",
+                    "[12:00:00] [Server thread/UNKNOWN]: Hi",
+                    "[12:00:00 Hi",
+                    "2013-10-01 12:00:00 <Player> fake ERROR fake",
+                    "Loading libraries, please wait...",
+                    "The word ERROR or java.lang.Exception later in a line",
+                    "\tat com.example.Main.main(Main.java:1)",
+                    ""}
+    )
     void unknownLinesAreOrdinaryText(String text) {
         ConsoleLine line = ConsoleLine.after(null, text);
         assertEquals(ConsoleLine.Kind.OTHER, line.kind());
@@ -109,7 +128,9 @@ class ConsoleLineTest {
         assertFalse(line.isProblem());
     }
 
-    /** Players and mods control how long a line is. */
+    /**
+     * Players and mods control how long a line is.
+     */
     @Test
     void acceptsVeryLongLines() {
         for (String part : List.of("[a]", "[", "a.", " ", "[a] ")) {
@@ -119,7 +140,8 @@ class ConsoleLineTest {
 
     @Test
     void stackTraceLooksLikeItsProblem() {
-        List<ConsoleLine.Kind> looks = lines("[12:00:01 WARN]: Careful",
+        List<ConsoleLine.Kind> looks = lines(
+                "[12:00:01 WARN]: Careful",
                 "java.io.IOException: Broken",
                 "\tat com.example.Main.main(Main.java:1)",
                 "> list",
@@ -131,14 +153,18 @@ class ConsoleLineTest {
                 "\tat com.example.Main.main(Main.java:1)",
                 "[12:00:04 WARN]: Careful",
                 "Exception in thread \"main\" java.lang.IllegalStateException",
-                "\tat com.example.Main.main(Main.java:1)").stream().map(ConsoleLine::look).toList();
-        assertEquals("WARNING WARNING WARNING COMMAND WARNING ERROR ERROR INFO ERROR ERROR WARNING ERROR ERROR",
-                looks.stream().map(Enum::name).collect(Collectors.joining(" ")));
+                "\tat com.example.Main.main(Main.java:1)"
+        ).stream().map(ConsoleLine::look).toList();
+        assertEquals(
+                "WARNING WARNING WARNING COMMAND WARNING ERROR ERROR INFO ERROR ERROR WARNING ERROR ERROR",
+                looks.stream().map(Enum::name).collect(Collectors.joining(" "))
+        );
     }
 
     @Test
     void problemsIncludeLinesThatBelongToThem() {
-        List<String> problems = lines("[12:00:00] [main/INFO]: Starting",
+        List<String> problems = lines(
+                "[12:00:00] [main/INFO]: Starting",
                 "[12:00:01] [main/ERROR]: Broken",
                 "Something without a level",
                 "\tat com.example.Main.main(Main.java:1)",
@@ -148,10 +174,15 @@ class ConsoleLineTest {
                 "\tdetails of an ordinary line",
                 "[12:00:03 WARN]: Careful",
                 "  because of this",
-                "[Spawnkeeper] Exit code: 1").stream().filter(ConsoleLine::isProblem).map(ConsoleLine::text).toList();
-        assertEquals(List.of("[12:00:01] [main/ERROR]: Broken", "Something without a level",
-                "\tat com.example.Main.main(Main.java:1)", "\t... 3 more", "[12:00:03 WARN]: Careful",
-                "  because of this"), problems);
+                "[Spawnkeeper] Exit code: 1"
+        ).stream().filter(ConsoleLine::isProblem).map(ConsoleLine::text).toList();
+        assertEquals(
+                List.of(
+                        "[12:00:01] [main/ERROR]: Broken", "Something without a level",
+                        "\tat com.example.Main.main(Main.java:1)", "\t... 3 more", "[12:00:03 WARN]: Careful",
+                        "  because of this"
+                ), problems
+        );
     }
 
     @Test
@@ -188,5 +219,4 @@ class ConsoleLineTest {
         }
         return lines;
     }
-
 }

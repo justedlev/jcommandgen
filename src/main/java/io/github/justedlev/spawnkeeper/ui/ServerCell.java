@@ -14,10 +14,14 @@ import javafx.scene.layout.VBox;
 import java.util.Locale;
 import java.util.function.Supplier;
 
-/** A server in the sidebar, with its state. */
+/**
+ * A server in the sidebar, with its state.
+ */
 final class ServerCell extends ListCell<Server> {
 
-    /** Marks the server whose menu is open, which can be another one than the selected server. */
+    /**
+     * Marks the server whose menu is open, which can be another one than the selected server.
+     */
     private static final PseudoClass MENU_OPEN = PseudoClass.getPseudoClass("menu-open");
 
     private final Texts texts;
@@ -27,7 +31,9 @@ final class ServerCell extends ListCell<Server> {
     private final StackPane icon = new StackPane(new MFXFontIcon("fas-server", 14));
     private final HBox content = new HBox(10, icon, new VBox(name, status));
 
-    /** @param menuServer the server whose menu is open, or null */
+    /**
+     * @param menuServer the server whose menu is open, or null
+     */
     ServerCell(Texts texts, Supplier<Server> menuServer) {
         this.texts = texts;
         this.menuServer = menuServer;
@@ -36,7 +42,9 @@ final class ServerCell extends ListCell<Server> {
         setPrefWidth(0);
     }
 
-    /** The style class for the color of a state. */
+    /**
+     * The style class for the color of a state.
+     */
     static String styleClass(ServerState state) {
         return state.name().toLowerCase(Locale.ROOT);
     }
@@ -56,5 +64,4 @@ final class ServerCell extends ListCell<Server> {
             icon.getStyleClass().setAll("tile", styleClass(state));
         }
     }
-
 }

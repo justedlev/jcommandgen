@@ -7,7 +7,6 @@ import io.github.justedlev.spawnkeeper.files.Checksums;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-import javax.net.ssl.SSLException;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -31,12 +30,17 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.DoubleConsumer;
+import javax.net.ssl.SSLException;
 
-/** Requests to the services that provide servers and mods. A request fails when no data arrives for some time. */
+/**
+ * Requests to the services that provide servers and mods. A request fails when no data arrives for some time.
+ */
 @RequiredArgsConstructor
 public final class Downloader {
 
-    /** Paper rejects requests that do not name the application and a way to contact its authors. */
+    /**
+     * Paper rejects requests that do not name the application and a way to contact its authors.
+     */
     private static final String USER_AGENT = "spawnkeeper (https://github.com/justedlev/spawnkeeper)";
 
     private static final int MAX_ANSWER = 32 * 1024 * 1024;
@@ -46,17 +50,23 @@ public final class Downloader {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
-    /** Decides whether a downloaded file is complete and is the expected one. */
+    /**
+     * Decides whether a downloaded file is complete and is the expected one.
+     */
     interface Check {
         boolean passes(Path file) throws IOException;
     }
 
-    /** Receives a file in parts. An exception stops the transfer. */
+    /**
+     * Receives a file in parts. An exception stops the transfer.
+     */
     public interface Receiver {
         void accept(byte[] part) throws IOException, UserException;
     }
 
-    /** The service has answered with an error. */
+    /**
+     * The service has answered with an error.
+     */
     @Getter
     public static final class StatusException extends IOException {
 
@@ -68,11 +78,12 @@ public final class Downloader {
             this.status = status;
             this.uri = uri;
         }
-
     }
 
     private final String userAgent;
-    /** How long to wait for more data. The total time of a download is not limited. */
+    /**
+     * How long to wait for more data. The total time of a download is not limited.
+     */
     private final Duration stallTimeout;
 
     Downloader(Duration stallTimeout) {
@@ -102,7 +113,9 @@ public final class Downloader {
         return target;
     }
 
-    /** Downloads a file, which appears only if it passes the check. The parameters are the same as for a server. */
+    /**
+     * Downloads a file, which appears only if it passes the check. The parameters are the same as for a server.
+     */
     void file(URI uri, Path target, long size, Check check, DoubleConsumer progress)
             throws IOException, InterruptedException, UserException {
         Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
@@ -121,7 +134,9 @@ public final class Downloader {
         return file -> Checksums.of(file, algorithm).equalsIgnoreCase(expected);
     }
 
-    /** Encodes one part of a path, such as a version that contains spaces. */
+    /**
+     * Encodes one part of a path, such as a version that contains spaces.
+     */
     static String encode(String part) {
         return URLEncoder.encode(part, StandardCharsets.UTF_8).replace("+", "%20");
     }
@@ -160,19 +175,23 @@ public final class Downloader {
         return MAPPER.readTree(content(request));
     }
 
-    /** Reads a short answer that is not JSON. */
+    /**
+     * Reads a short answer that is not JSON.
+     */
     byte[] content(URI uri) throws IOException, InterruptedException, UserException {
         return content(HttpRequest.newBuilder(uri));
     }
 
     private byte[] content(HttpRequest.Builder request) throws IOException, InterruptedException, UserException {
         ByteArrayOutputStream content = new ByteArrayOutputStream();
-        fetch(request, part -> {
-            if (content.size() + part.length > MAX_ANSWER) {
-                throw new IOException("The answer is too long");
-            }
-            content.write(part);
-        });
+        fetch(
+                request, part -> {
+                    if (content.size() + part.length > MAX_ANSWER) {
+                        throw new IOException("The answer is too long");
+                    }
+                    content.write(part);
+                }
+        );
         return content.toByteArray();
     }
 
@@ -201,7 +220,9 @@ public final class Downloader {
         return body;
     }
 
-    /** Returns the exception to throw for an error of the HTTP client. */
+    /**
+     * Returns the exception to throw for an error of the HTTP client.
+     */
     private static UserException networkFailure(Throwable error) throws IOException {
         if (error instanceof HttpTimeoutException) {
             return failure("error.download.timeout", error);
@@ -226,18 +247,24 @@ public final class Downloader {
     @RequiredArgsConstructor
     private static final class Body implements Flow.Subscriber<List<ByteBuffer>>, AutoCloseable {
 
-        /** Without data, this is the end of the content or, with an error, a failure. */
+        /**
+         * Without data, this is the end of the content or, with an error, a failure.
+         */
         private record Event(byte[] data, Throwable error) {
         }
 
         private final BlockingQueue<Event> events = new LinkedBlockingQueue<>();
         private final Duration stallTimeout;
-        /** Announced size of the content, or 0 if unknown. */
+        /**
+         * Announced size of the content, or 0 if unknown.
+         */
         private final long size;
         private Flow.Subscription subscription;
         private boolean closed;
 
-        /** Returns the next part of the content, or null at the end. */
+        /**
+         * Returns the next part of the content, or null at the end.
+         */
         byte[] next() throws IOException, InterruptedException, UserException {
             Event event = events.poll(stallTimeout.toMillis(), TimeUnit.MILLISECONDS);
             if (event == null) {
@@ -284,7 +311,9 @@ public final class Downloader {
             events.add(new Event(null, null));
         }
 
-        /** Stops the transfer if it has not finished. */
+        /**
+         * Stops the transfer if it has not finished.
+         */
         @Override
         public synchronized void close() {
             closed = true;
@@ -292,7 +321,5 @@ public final class Downloader {
                 subscription.cancel();
             }
         }
-
     }
-
 }

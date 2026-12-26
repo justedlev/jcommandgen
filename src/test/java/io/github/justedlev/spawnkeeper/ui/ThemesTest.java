@@ -30,36 +30,61 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @ExtendWith(JavaFxExtension.class)
 @Timeout(60)
 class ThemesTest {
 
     private static final Pattern VARIABLE = Pattern.compile("(-(?:sk|fx)-[a-z-]+):\\s*([^;]+);");
-    /** A color as a number, a function, or a common name. Names of variables contain a hyphen before the word. */
+    /**
+     * A color as a number, a function, or a common name. Names of variables contain a hyphen before the word.
+     */
     private static final Pattern FIXED_COLOR = Pattern.compile(
             "#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsba?)\\(|(?<![-\\w])(?:white|black|gr[ae]y|red|green|blue|yellow)\\b");
 
-    /** What is written on what. Buttons use the same text on each of their colors. */
+    /**
+     * What is written on what. Buttons use the same text on each of their colors.
+     */
     private static final Map<String, List<String>> TEXTS = Map.ofEntries(
-            Map.entry("-sk-text", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
-                    "-sk-field", "-sk-console", "-sk-match", "-fx-accent")),
-            Map.entry("-sk-muted", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
-                    "-sk-field", "-sk-console", "-sk-match")),
+            Map.entry(
+                    "-sk-text", List.of(
+                            "-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
+                            "-sk-field", "-sk-console", "-sk-match", "-fx-accent"
+                    )
+            ),
+            Map.entry(
+                    "-sk-muted", List.of(
+                            "-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-hover",
+                            "-sk-field", "-sk-console", "-sk-match"
+                    )
+            ),
             // A line of the console is on -sk-raised while it is selected, and on -sk-surface under the mouse.
             Map.entry("-sk-info", List.of("-sk-surface", "-sk-raised", "-sk-console", "-sk-match")),
             Map.entry("-sk-debug", List.of("-sk-surface", "-sk-raised", "-sk-console", "-sk-match")),
             Map.entry("-sk-prompt", List.of("-sk-field")),
-            Map.entry("-sk-grass", List.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-console",
-                    "-sk-match", "-sk-running-back")),
-            Map.entry("-sk-warning", List.of("-fx-background", "-sk-surface", "-sk-raised", "-sk-console",
-                    "-sk-match", "-sk-warning-back")),
+            Map.entry(
+                    "-sk-grass", List.of(
+                            "-fx-background", "-sk-sidebar", "-sk-surface", "-sk-raised", "-sk-console",
+                            "-sk-match", "-sk-running-back"
+                    )
+            ),
+            Map.entry(
+                    "-sk-warning", List.of(
+                            "-fx-background", "-sk-surface", "-sk-raised", "-sk-console",
+                            "-sk-match", "-sk-warning-back"
+                    )
+            ),
             // The option that deletes a server is on -sk-hover while it is selected in a menu.
-            Map.entry("-sk-danger", List.of("-fx-background", "-sk-surface", "-sk-raised", "-sk-hover",
-                    "-sk-console", "-sk-match", "-sk-danger-back")),
+            Map.entry(
+                    "-sk-danger", List.of(
+                            "-fx-background", "-sk-surface", "-sk-raised", "-sk-hover", "-sk-console",
+                            "-sk-match", "-sk-danger-back"
+                    )
+            ),
             Map.entry("-sk-notice-text", List.of("-sk-warning-back")),
-            Map.entry("-sk-button-text", List.of("-sk-button", "-sk-primary", "-sk-danger-button")));
+            Map.entry("-sk-button-text", List.of("-sk-button", "-sk-primary", "-sk-danger-button"))
+    );
 
     @Test
     void followsSystemOnlyIfChosen() throws Exception {
@@ -113,8 +138,11 @@ class ThemesTest {
 
         Map<String, String> dark = variables("theme-dark.css");
         assertEquals(dark.keySet(), variables("theme-light.css").keySet());
-        List<String> unknown = Pattern.compile("-sk-[a-z-]+").matcher(style).results().map(MatchResult::group)
-                .distinct().filter(name -> !dark.containsKey(name)).toList();
+        List<String> unknown = Pattern.compile("-sk-[a-z-]+").matcher(style).results()
+                .map(MatchResult::group)
+                .distinct()
+                .filter(name -> !dark.containsKey(name))
+                .toList();
         assertEquals(List.of(), unknown);
     }
 
@@ -131,17 +159,23 @@ class ThemesTest {
                 TEXTS.entrySet().stream().flatMap(text -> text.getValue().stream()
                         .flatMap(back -> check(variables, text.getKey(), back, textLimit))),
                 Stream.of("-sk-first-line", "-sk-second-line", "-sk-muted")
-                        .flatMap(line -> check(variables, line, "-sk-surface", 3))).toList();
+                        .flatMap(line -> check(variables, line, "-sk-surface", 3))
+        ).toList();
         assertEquals(List.of(), weak);
     }
 
-    /** Otherwise nobody sees that a button stands above its base. */
+    /**
+     * Otherwise nobody sees that a button stands above its base.
+     */
     @ParameterizedTest
     @ValueSource(strings = {"theme-dark.css", "theme-light.css"})
     void baseOfButtonsIsVisible(String theme) throws Exception {
         Map<String, String> variables = variables(theme);
-        assertEquals(List.of(), Stream.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-console")
-                .flatMap(area -> check(variables, "-sk-button-base", area, 3)).toList());
+        assertEquals(
+                List.of(), Stream.of("-fx-background", "-sk-sidebar", "-sk-surface", "-sk-console")
+                        .flatMap(area -> check(variables, "-sk-button-base", area, 3))
+                        .toList()
+        );
     }
 
     private static Stream<String> check(Map<String, String> variables, String front, String back, double limit) {
@@ -163,7 +197,9 @@ class ThemesTest {
         return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
     }
 
-    /** The value of a variable, as {@link Color#toString} writes it. */
+    /**
+     * The value of a variable, as {@link Color#toString} writes it.
+     */
     static String color(Theme theme, String variable) {
         try {
             String file = theme == Theme.DARK ? "theme-dark.css" : "theme-light.css";
@@ -178,11 +214,12 @@ class ThemesTest {
                 .collect(Collectors.toMap(match -> match.group(1), match -> match.group(2)));
     }
 
-    /** Without the comments. */
+    /**
+     * Without the comments.
+     */
     private static String read(String name) throws IOException {
         try (InputStream file = Themes.class.getResourceAsStream("/gui/" + name)) {
             return new String(file.readAllBytes(), StandardCharsets.UTF_8).replaceAll("(?s)/\\*.*?\\*/", "");
         }
     }
-
 }

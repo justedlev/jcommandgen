@@ -24,7 +24,9 @@ import java.util.stream.Collectors;
 final class ThirdParty {
 
     private static final String LIST = "/third-party.txt";
-    /** For example: {@code org.openjfx:javafx-base:jar:linux:21.0.13.1:compile}. The operating system is optional. */
+    /**
+     * For example: {@code org.openjfx:javafx-base:jar:linux:21.0.13.1:compile}. The operating system is optional.
+     */
     private static final Pattern LIBRARY =
             Pattern.compile("\\s*([\\w.-]+):([\\w.-]+):jar:(?:[\\w.-]+:)?([\\w.-]+):(?:compile|runtime)\\b.*");
 
@@ -33,35 +35,59 @@ final class ThirdParty {
     private static final String FONT = "SIL Open Font License 1.1";
     private static final String GPL = "GNU GPL 2.0 with the Classpath Exception";
 
-    /** Libraries by the group ID of their developer. */
+    /**
+     * Libraries by the group ID of their developer.
+     */
     private static final Map<String, Component> LIBRARIES = Map.of(
             "org.openjfx", new Component("JavaFX", GPL, "https://openjfx.io/", null, List.of()),
-            "io.github.palexdev", new Component("MaterialFX", "GNU LGPL 3.0",
-                    "https://github.com/palexdev/MaterialFX", null, List.of()),
-            "com.fasterxml.jackson.dataformat", new Component("Jackson TOML", APACHE,
-                    "https://github.com/FasterXML/jackson-dataformats-text", null, List.of()),
-            "com.fasterxml.jackson.core", new Component("Jackson", APACHE,
-                    "https://github.com/FasterXML/jackson", null, List.of()),
+            "io.github.palexdev", new Component(
+                    "MaterialFX", "GNU LGPL 3.0",
+                    "https://github.com/palexdev/MaterialFX", null, List.of()
+            ),
+            "com.fasterxml.jackson.dataformat", new Component(
+                    "Jackson TOML", APACHE,
+                    "https://github.com/FasterXML/jackson-dataformats-text", null, List.of()
+            ),
+            "com.fasterxml.jackson.core", new Component(
+                    "Jackson", APACHE,
+                    "https://github.com/FasterXML/jackson", null, List.of()
+            ),
             "com.github.oshi", new Component("OSHI", MIT, "https://github.com/oshi/oshi", null, List.of()),
-            "net.java.dev.jna", new Component("Java Native Access (JNA)", APACHE,
-                    "https://github.com/java-native-access/jna", null, List.of()),
+            "net.java.dev.jna", new Component(
+                    "Java Native Access (JNA)", APACHE,
+                    "https://github.com/java-native-access/jna", null, List.of()
+            ),
             "org.slf4j", new Component("SLF4J", MIT, "https://www.slf4j.org/", null, List.of()),
             "io.vavr", new Component("Vavr", APACHE, "https://github.com/vavr-io/vavr", null, List.of()),
-            "org.jspecify", new Component("JSpecify", APACHE, "https://github.com/jspecify/jspecify", null,
-                    List.of()));
+            "org.jspecify", new Component(
+                    "JSpecify", APACHE, "https://github.com/jspecify/jspecify", null,
+                    List.of()
+            )
+    );
 
     private static final List<Component> OTHER = List.of(
-            new Component("Font Awesome Free", FONT, "https://fontawesome.com/",
-                    "third-party.icons", List.of()),
-            new Component("Open Sans", APACHE, "https://github.com/googlefonts/opensans",
-                    "third-party.font", List.of()),
-            new Component("Roboto", APACHE, "https://github.com/googlefonts/roboto-2",
-                    "third-party.included-font", List.of()),
-            new Component("Comfortaa", FONT, "https://github.com/googlefonts/comfortaa",
-                    "third-party.included-font", List.of()),
-            new Component("Button by Voxybuns", MIT, "https://uiverse.io/Voxybuns/lucky-fireant-71",
-                    "third-party.button", List.of()),
-            new Component("Eclipse Temurin", GPL, "https://adoptium.net/", "third-party.java", List.of()));
+            new Component(
+                    "Font Awesome Free", FONT, "https://fontawesome.com/",
+                    "third-party.icons", List.of()
+            ),
+            new Component(
+                    "Open Sans", APACHE, "https://github.com/googlefonts/opensans",
+                    "third-party.font", List.of()
+            ),
+            new Component(
+                    "Roboto", APACHE, "https://github.com/googlefonts/roboto-2",
+                    "third-party.included-font", List.of()
+            ),
+            new Component(
+                    "Comfortaa", FONT, "https://github.com/googlefonts/comfortaa",
+                    "third-party.included-font", List.of()
+            ),
+            new Component(
+                    "Button by Voxybuns", MIT, "https://uiverse.io/Voxybuns/lucky-fireant-71",
+                    "third-party.button", List.of()
+            ),
+            new Component("Eclipse Temurin", GPL, "https://adoptium.net/", "third-party.java", List.of())
+    );
 
     /**
      * @param license   an empty string if nobody has added the license here yet
@@ -87,9 +113,15 @@ final class ThirdParty {
 
     static List<Component> parse(String list) {
         // As sets, because JavaFX has a second file for the operating system.
-        Map<String, Set<String>> groups = list.lines().map(LIBRARY::matcher).filter(Matcher::matches)
-                .collect(Collectors.groupingBy(line -> line.group(1), TreeMap::new, Collectors.mapping(
-                        line -> line.group(2) + " " + line.group(3), Collectors.toCollection(LinkedHashSet::new))));
+        Map<String, Set<String>> groups = list.lines()
+                .map(LIBRARY::matcher)
+                .filter(Matcher::matches)
+                .collect(Collectors.groupingBy(
+                        line -> line.group(1), TreeMap::new, Collectors.mapping(
+                                line -> line.group(2) + " " + line.group(3),
+                                Collectors.toCollection(LinkedHashSet::new)
+                        )
+                ));
         return groups.entrySet().stream().map(group -> component(group.getKey(), group.getValue())).toList();
     }
 
@@ -97,5 +129,4 @@ final class ThirdParty {
         Component known = LIBRARIES.getOrDefault(group, new Component(group, "", "", null, List.of()));
         return new Component(known.name(), known.license(), known.url(), known.noteKey(), List.copyOf(libraries));
     }
-
 }

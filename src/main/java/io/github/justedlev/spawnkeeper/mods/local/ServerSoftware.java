@@ -6,7 +6,6 @@ import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
@@ -17,13 +16,19 @@ import java.util.zip.ZipFile;
  */
 public record ServerSoftware(String type, String minecraftVersion) {
 
-    /** The names of servers based on Paper, as they are in the names of their files. */
+    /**
+     * The names of servers based on Paper, as they are in the names of their files.
+     */
     private static final Map<String, String> PAPER_TYPES =
             Map.of("paper", "Paper", "folia", "Folia", "purpur", "Purpur");
-    /** A checksum, the Minecraft version, and the file, for example {@code 1.21.8/paper-1.21.8.jar}. */
+    /**
+     * A checksum, the Minecraft version, and the file, for example {@code 1.21.8/paper-1.21.8.jar}.
+     */
     private static final Pattern PAPER_FILE = Pattern.compile("\\S+\\t(\\S+)\\t\\S+/([a-z]+)-[^/\\s]+\\.jar\\s*");
 
-    /** Uses only what the server file itself tells. This reads files, so it does not belong on the interface thread. */
+    /**
+     * Uses only what the server file itself tells. This reads files, so it does not belong on the interface thread.
+     */
     public static ServerSoftware detect(ServerProfile profile) {
         GameSetup setup = ServerSetup.detectCertain(profile);
         String type = setup.loader() == Loader.NONE ? "Vanilla" : setup.loader().title();
@@ -31,7 +36,9 @@ public record ServerSoftware(String type, String minecraftVersion) {
                 ? fromPaper(profile, setup.minecraftVersion()) : new ServerSoftware(type, setup.minecraftVersion());
     }
 
-    /** The files of Paper and servers based on it contain a list with the server that they unpack. */
+    /**
+     * The files of Paper and servers based on it contain a list with the server that they unpack.
+     */
     private static ServerSoftware fromPaper(ServerProfile profile, String knownVersion) {
         try (ZipFile jar = new ZipFile(profile.jarPath().toFile())) {
             Matcher file = PAPER_FILE.matcher(text(jar, "META-INF/versions.list"));
@@ -39,9 +46,11 @@ public record ServerSoftware(String type, String minecraftVersion) {
                 return new ServerSoftware(PAPER_TYPES.getOrDefault(file.group(2), ""), file.group(1));
             }
             // Before Minecraft 1.18, nothing in the files of Paper and Purpur tells them apart.
-            return new ServerSoftware("", knownVersion.isEmpty()
+            return new ServerSoftware(
+                    "", knownVersion.isEmpty()
                     ? ServerSetup.load(text(jar, "patch.properties").getBytes(StandardCharsets.ISO_8859_1))
-                            .getProperty("version", "").trim() : knownVersion);
+                    .getProperty("version", "").trim() : knownVersion
+            );
         } catch (IOException | IllegalArgumentException e) {
             return new ServerSoftware("", knownVersion);
         }
@@ -56,8 +65,8 @@ public record ServerSoftware(String type, String minecraftVersion) {
     }
 
     private static String text(ZipFile jar, String name) throws IOException {
-        Optional<byte[]> content = Archives.read(jar, name);
-        return new String(content.orElse(new byte[0]), StandardCharsets.ISO_8859_1);
+        return Archives.read(jar, name)
+                .map(content -> new String(content, StandardCharsets.ISO_8859_1))
+                .orElse("");
     }
-
 }

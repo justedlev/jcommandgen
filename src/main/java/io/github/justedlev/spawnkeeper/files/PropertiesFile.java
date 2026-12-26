@@ -15,11 +15,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
-/** Edits a Java properties file while keeping its comments, order, and unknown keys. */
+/**
+ * Edits a Java properties file while keeping its comments, order, and unknown keys.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PropertiesFile {
 
-    /** Returns the values in file order, or an empty map if the file does not exist. */
+    /**
+     * Returns the values in file order, or an empty map if the file does not exist.
+     */
     public static Map<String, String> read(Path file) throws IOException {
         Map<String, String> values = new LinkedHashMap<>();
         for (String line : readLines(file)) {
@@ -28,7 +32,9 @@ public final class PropertiesFile {
         return values;
     }
 
-    /** Sets the given values, adding keys that are missing. */
+    /**
+     * Sets the given values, adding keys that are missing.
+     */
     public static void update(Path file, Map<String, String> changes) throws IOException {
         Map<String, String> remaining = new LinkedHashMap<>(changes);
         List<String> result = new ArrayList<>();
@@ -97,7 +103,9 @@ public final class PropertiesFile {
         return escape(key, true) + "=" + escape(value, false);
     }
 
-    /** Escapes everything outside ASCII, which every server version reads correctly. */
+    /**
+     * Escapes everything outside ASCII, which every server version reads correctly.
+     */
     private static String escape(String text, boolean key) {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < text.length(); i++) {
@@ -116,5 +124,4 @@ public final class PropertiesFile {
         }
         return result.toString();
     }
-
 }

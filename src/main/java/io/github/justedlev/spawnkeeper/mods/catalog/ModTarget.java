@@ -12,14 +12,18 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** The server that mods must fit. */
+/**
+ * The server that mods must fit.
+ */
 public record ModTarget(Loader loader, String gameVersion) {
 
     private static final Set<Loader> SUPPORTED = Set.of(Loader.FABRIC, Loader.QUILT, Loader.FORGE, Loader.NEOFORGE);
 
     private static final Pattern VERSION = Pattern.compile("[\\w.+-][\\w.+ -]{0,63}");
 
-    /** Fails instead of guessing when the loader or the Minecraft version is not certain. */
+    /**
+     * Fails instead of guessing when the loader or the Minecraft version is not certain.
+     */
     static ModTarget detect(ServerProfile profile) throws UserException {
         if (!Files.isRegularFile(profile.jarPath())) {
             throw new UserException("error.jar.missing", profile.jarPath());
@@ -34,7 +38,9 @@ public record ModTarget(Loader loader, String gameVersion) {
         return new ModTarget(setup.loader(), setup.minecraftVersion());
     }
 
-    /** The names on Modrinth of the loaders whose mods the server can load, the preferred one first. */
+    /**
+     * The names on Modrinth of the loaders whose mods the server can load, the preferred one first.
+     */
     List<String> loaderIds() {
         return loader == Loader.QUILT ? List.of(id(Loader.QUILT), id(Loader.FABRIC)) : List.of(id(loader));
     }
@@ -42,5 +48,4 @@ public record ModTarget(Loader loader, String gameVersion) {
     private static String id(Loader loader) {
         return loader.name().toLowerCase(Locale.ROOT);
     }
-
 }

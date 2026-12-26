@@ -3,10 +3,14 @@ package io.github.justedlev.spawnkeeper.ui;
 import javafx.scene.control.Button;
 import javafx.scene.control.skin.ButtonSkin;
 
-/** A button with a movable {@link ButtonFace}. {@code style.css} sets it, also for the standard buttons of dialogs. */
+/**
+ * A button with a movable {@link ButtonFace}. {@code style.css} sets it, also for the standard buttons of dialogs.
+ */
 public final class RaisedButtonSkin extends ButtonSkin {
 
-    /** Null while the constructor of the superclass runs. */
+    /**
+     * Null while the constructor of the superclass runs.
+     */
     private final ButtonFace face;
 
     public RaisedButtonSkin(Button button) {
@@ -35,5 +39,4 @@ public final class RaisedButtonSkin extends ButtonSkin {
         }
         super.dispose();
     }
-
 }

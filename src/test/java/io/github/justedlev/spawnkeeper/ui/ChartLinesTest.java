@@ -9,27 +9,43 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.stream.IntStream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChartLinesTest {
 
-    /** @param players negative if unknown */
+    /**
+     * @param players negative if unknown
+     */
     private static UsageHistory.Point point(long nanos, int players) {
-        return new UsageHistory.Point(nanos, players < 0 ? OptionalInt.empty() : OptionalInt.of(players),
-                ResourceUsage.UNKNOWN);
+        return new UsageHistory.Point(
+                nanos, players < 0 ? OptionalInt.empty() : OptionalInt.of(players),
+                ResourceUsage.UNKNOWN
+        );
     }
 
     private static List<List<ChartLines.Position>> lines(List<UsageHistory.Point> points, long from, long step) {
-        return ChartLines.of(points, point -> point.players().isEmpty() ? OptionalDouble.empty()
-                : OptionalDouble.of(point.players().getAsInt()), from, step);
+        return ChartLines.of(
+                points, point -> point.players().isEmpty() ? OptionalDouble.empty()
+                        : OptionalDouble.of(point.players().getAsInt()), from, step
+        );
     }
 
     @Test
     void unknownValuesLeaveGap() {
-        List<UsageHistory.Point> points = List.of(point(-20, 1), point(-10, 0), point(0, -1), point(10, -1), point(20, 3));
-        assertEquals(List.of(
-                List.of(new ChartLines.Position(-20, 1), new ChartLines.Position(-10, 0)),
-                List.of(new ChartLines.Position(20, 3))), lines(points, -100, 5));
+        List<UsageHistory.Point> points = List.of(
+                point(-20, 1),
+                point(-10, 0),
+                point(0, -1),
+                point(10, -1),
+                point(20, 3)
+        );
+        assertEquals(
+                List.of(
+                        List.of(new ChartLines.Position(-20, 1), new ChartLines.Position(-10, 0)),
+                        List.of(new ChartLines.Position(20, 3))
+                ), lines(points, -100, 5)
+        );
         assertEquals(List.of(), lines(List.of(point(0, -1)), -100, 5));
     }
 
@@ -64,5 +80,4 @@ class ChartLinesTest {
         assertEquals(3072, ChartLines.roundUpBytes(2049));
         assertEquals(4096, ChartLines.roundUpBytes(3073));
     }
-
 }

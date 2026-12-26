@@ -10,7 +10,9 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/** Creates small mod files. */
+/**
+ * Creates small mod files.
+ */
 final class TestMods {
 
     private TestMods() {
@@ -38,7 +40,9 @@ final class TestMods {
         return write(file, content.getBytes(StandardCharsets.UTF_8));
     }
 
-    /** @param rest more fields, for example {@code "environment": "*"} */
+    /**
+     * @param rest more fields, for example {@code "environment": "*"}
+     */
     static String fabricJson(String id, String version, String rest) {
         return """
                 {"schemaVersion": 1, "id": "%s", "version": "%s", "name": "%s mod"%s}
@@ -65,15 +69,22 @@ final class TestMods {
         return files;
     }
 
-    /** The launcher that Fabric offers for servers. */
+    /**
+     * The launcher that Fabric offers for servers.
+     */
     static Path fabricServer(Path directory, String minecraft) throws IOException {
-        return write(directory.resolve("server.jar"), jar(Map.of("install.properties",
-                "fabric-loader-version=0.15.11\ngame-version=" + minecraft)));
+        return write(
+                directory.resolve("server.jar"), jar(Map.of(
+                        "install.properties",
+                        "fabric-loader-version=0.15.11\ngame-version=" + minecraft
+                ))
+        );
     }
 
     static void fabricLog(Path client, String minecraft) throws IOException {
-        write(client.resolve("logs/latest.log"),
-                "[12:00:00] [main/INFO]: Loading Minecraft " + minecraft + " with Fabric Loader 0.15.11\n");
+        write(
+                client.resolve("logs/latest.log"),
+                "[12:00:00] [main/INFO]: Loading Minecraft " + minecraft + " with Fabric Loader 0.15.11\n"
+        );
     }
-
 }

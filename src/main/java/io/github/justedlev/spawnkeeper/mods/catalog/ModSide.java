@@ -6,7 +6,9 @@ import lombok.RequiredArgsConstructor;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-/** Where a mod runs, as Modrinth describes it in the {@code environment} field. */
+/**
+ * Where a mod runs, as Modrinth describes it in the {@code environment} field.
+ */
 @RequiredArgsConstructor
 public enum ModSide {
 
@@ -21,7 +23,9 @@ public enum ModSide {
     CLIENT_OR_SERVER_PREFERS_BOTH(true, ClientNeed.OPTIONAL),
     UNKNOWN(true, ClientNeed.UNKNOWN);
 
-    /** Whether players need a mod of the server in their own game. */
+    /**
+     * Whether players need a mod of the server in their own game.
+     */
     public enum ClientNeed {
         REQUIRED, OPTIONAL, UNKNOWN, NONE
     }
@@ -38,9 +42,10 @@ public enum ModSide {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    /** Whether the mod can run on a dedicated server. Also true if this is not known. */
+    /**
+     * Whether the mod can run on a dedicated server. Also true if this is not known.
+     */
     public boolean worksOnServer() {
         return server;
     }
-
 }
