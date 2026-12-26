@@ -67,9 +67,8 @@ mod files may come from, checksums, limits for archives, and the `User-Agent`.
 
 ## Code style
 
-The code uses a functional style where it makes the code clearer, not everywhere. The
-[cheat sheet](../.claude/skills/spawnkeeper-java-style/SKILL.md) has the short form, which Claude Code also loads as a
-skill. Update both together.
+The code uses a functional style where it makes the code clearer, not everywhere. `AGENTS.md` has the short form of
+these rules, so update both together.
 
 **Optional.** A method returns `Optional` if it may find nothing. Fields, parameters, and record components do not use
 it: they can be null, and their comment says so. Use the result as one chain of methods, from the source to the final

@@ -39,12 +39,26 @@ The entry point is `SpawnkeeperLauncher`. JavaFX refuses to start `SpawnkeeperAp
 - **Texts.** Never hardcode text shown in the interface. Add each key to both `messages.properties` and
   `messages_ru.properties`, with the same placeholders.
 - **Controllers** receive their services through a constructor that takes `UiContext`.
-- **Functional style.** Return `Optional` for "nothing found", and use streams for loops that only filter, map, or
-  collect. Write `Optional` and Vavr's `Try` as one chain of methods, with each step as its own `map` or `filter`, not
-  nested in `of` or split by `isPresent` and `get`. Use Vavr only for the `Try` pattern in the [development
-  guide](docs/development.md#code-style), and Lombok for constructors and accessors without logic. Never hide an
-  exception in a `Try`, `Optional`, or stream. Keep loops and `try`/`catch` where work must stop at the first error or
-  be undone.
+- **Functional style.** Return `Optional` for "nothing found", but use null for fields, parameters, and record
+  components, and say so in their comment. Use streams for loops that only filter, map, or collect. Keep loops and
+  `try`/`catch` where work must stop at the first error or be undone. Never hide an exception in a `Try`, `Optional`, or
+  stream.
+- **Optional chains.** Write one chain from the source to the final value, with each step as its own `map` or `filter`.
+  Use `isPresent` and `get` only if the next step throws a checked exception.
+- **Vavr.** Use only `Try`, and only to replace one type of exception with a default value: `of` with the first call
+  that can fail, `map` or `mapTry` for each further step, `recover` with the exact exception, then `get`. Do not use
+  `getOrElse`, `getOrNull`, `toJavaOptional`, or `toJavaStream`, which hide every exception; only
+  `BackupSchedule` does. See the [development guide](docs/development.md#code-style) for examples.
+- **Lombok.** Use it for constructors and accessors without logic. Do not use `@SneakyThrows` or `@UtilityClass`.
+- **Layout.** Follow IntelliJ IDEA's formatting of the existing code, with lines of up to 120 characters:
+  - A chain that does not fit on one line has one operation per line, with the source on the first one. A `Try` chain
+    always does, except inside a lambda.
+  - Record components that do not fit on one line have one line each, and `) {` has its own line.
+  - Arguments, parameters, and `try` resources that do not fit start on a new line, and the closing parenthesis has its
+    own line.
+  - Javadoc comments always have several lines, also for a single sentence.
+  - Imports have no wildcards. Their order is all others, then `java` and `javax`, then static ones, with a blank line
+    between these groups.
 - **Comments** explain why, not what. Match the style of the surrounding code.
 
 ## Protect user data
