@@ -24,6 +24,9 @@
     -sk-grass: #86c84f;
     -sk-warning: #ecc062;
     -sk-danger: #f0897b;
+    /* The levels of ordinary lines in the console */
+    -sk-info: #7cb8f2;
+    -sk-debug: #c0a5f2;
     -sk-notice-text: #f5dc9f;
     /* The opacity of controls that cannot be used */
     -sk-disabled: 0.4;

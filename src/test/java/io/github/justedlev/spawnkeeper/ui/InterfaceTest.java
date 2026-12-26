@@ -19,6 +19,7 @@ import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.CheckMenuItem;
@@ -47,6 +48,7 @@ import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.Test;
@@ -965,6 +967,71 @@ class InterfaceTest {
             assertTrue(isWrapped(window));
         }
         assertTrue(AppStorage.inHome(next).loadSettings().wrapLines());
+    }
+
+    @Test
+    void colorsPartsOfConsoleLines() throws Exception {
+        String info = "[12:00:00] [Server thread/INFO]: ";
+        String longWord = "[12:00:03] [Server thread/WARN]: " + "very-long-word".repeat(40);
+        List<String> added = List.of(info + "Done", "[12:00:01 ERROR]: Broken", "\tat com.example.Main",
+                "[12:00:02] [main/DEBUG] [mojang/Main]: Details", "plain text", "", "> list", longWord);
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("consoleTab");
+            addLines(window, added);
+            for (Theme theme : List.of(Theme.DARK, Theme.LIGHT)) {
+                chooseTheme(window, new Texts("en"), theme);
+                TestWindow.awaitTrue("The colors are wrong", () -> List.of(
+                        List.of("-sk-muted", "-sk-info", "-sk-muted", "-sk-text"),
+                        List.of("-sk-muted", "-sk-danger", "-sk-muted", "-sk-danger"),
+                        List.of("-sk-danger"), List.of("-sk-muted", "-sk-debug", "-sk-muted", "-sk-text"),
+                        List.of("-sk-text"), List.of(), List.of("-sk-grass"), List.of("-sk-muted", "-sk-warning", "-sk-muted", "-sk-warning"))
+                        .equals(IntStream.range(0, added.size()).mapToObj(i -> colors(window, i, theme)).toList()));
+            }
+            // The parts are measured together, and an empty line is as high as a short one.
+            assertEquals(lineHeight(window, 0), lineHeight(window, 5));
+            assertTrue(lineHeight(window, 7) > 2 * lineHeight(window, 0));
+            assertLinesFit(window);
+            assertTrue(parts(window, 7).stream().allMatch(part -> part.getBoundsInParent().getMaxX()
+                    <= part.getParent().getLayoutBounds().getWidth()));
+            // The parts without text do not take the first character of a line.
+            for (int index : List.of(2, 4, 6)) {
+                assertEquals(0, parts(window, index).getFirst().getBoundsInParent().getMinX(), 1, added.get(index));
+            }
+
+            // Texts are found across the parts, which have one mark together.
+            window.click("findButton");
+            window.type("findField", "thread/info]: do");
+            TestWindow.awaitTrue("The match is not marked once", () -> marks(window, 0) == 1);
+            awaitMarkInView(window);
+            // The menu works with the text field of the search while that has the focus.
+            window.click("closeFindButton");
+            window.awaitHidden("findBar");
+            putInClipboard("old");
+            window.fireMenuItem("selectAll");
+            window.fireMenuItem("copy");
+            TestWindow.awaitTrue("The lines were not copied as plain text",
+                    () -> String.join("\n", added).equals(Clipboard.getSystemClipboard().getString()));
+        }
+    }
+
+    /** The parts of a line that is in view, without those that are empty. */
+    private static List<Text> parts(TestWindow window, int index) throws Exception {
+        return window.read("lines", ListView.class, list -> ((Parent) flow(list).getVisibleCell(index)
+                .lookup("ConsoleText")).getChildrenUnmodifiable().stream().map(Text.class::cast)
+                .filter(part -> !part.getText().isEmpty()).toList());
+    }
+
+    /** The variables of the theme that the parts of a line use. */
+    private static List<String> colors(TestWindow window, int index, Theme theme) {
+        Map<String, String> names = Stream.of("muted", "text", "info", "debug", "warning", "danger", "grass")
+                .map(name -> "-sk-" + name)
+                .collect(Collectors.toMap(name -> ThemesTest.color(theme, name), name -> name));
+        try {
+            return parts(window, index).stream()
+                    .map(part -> names.getOrDefault(part.getFill().toString(), "unknown")).toList();
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     @Test

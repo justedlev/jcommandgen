@@ -32,7 +32,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Path;
-import javafx.scene.text.Text;
 import javafx.stage.FileChooser;
 
 import java.io.File;
@@ -46,11 +45,16 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.MatchResult;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class ConsoleController {
 
     private static final Duration LOGS_CHECK = Duration.ofSeconds(1);
     private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss");
+
+    /** The style classes of the lines. */
+    private static final List<String> LOOKS = Stream.of(ConsoleLine.Kind.values())
+            .map(kind -> kind.name().toLowerCase(Locale.ROOT)).toList();
 
     private final UiContext context;
     private final Texts texts;
@@ -429,6 +433,7 @@ public class ConsoleController {
 
     private final class LineCell extends ListCell<ConsoleLine> {
 
+        private final ConsoleText text = new ConsoleText();
         /** The background of the found texts. It is behind the text and does not change the size of the cell. */
         private final Path marks = new Path();
 
@@ -442,15 +447,18 @@ public class ConsoleController {
             setWrapText(wrap);
             // The list is as wide as its widest cell. Without a width of their own, the cells follow its visible part.
             setPrefWidth(wrap ? 0 : Region.USE_COMPUTED_SIZE);
+            setSkin(new ConsoleLineSkin(this, text, marks));
         }
 
         @Override
         protected void updateItem(ConsoleLine line, boolean empty) {
             super.updateItem(line, empty);
-            getStyleClass().removeAll("warning", "error", "command");
-            setText(empty ? null : line.text());
-            if (!empty && line.kind() != ConsoleLine.Kind.OTHER) {
-                getStyleClass().add(line.kind().name().toLowerCase(Locale.ROOT));
+            text.show(empty ? null : line);
+            // The cell has no text of its own that a screen reader could find.
+            setAccessibleText(empty ? null : line.text());
+            getStyleClass().removeAll(LOOKS);
+            if (!empty) {
+                getStyleClass().add(line.look().name().toLowerCase(Locale.ROOT));
             }
         }
 
@@ -458,18 +466,12 @@ public class ConsoleController {
         protected void layoutChildren() {
             super.layoutChildren();
             marks.getElements().clear();
-            List<MatchResult> matches = getItem() == null ? List.of() : search.in(getItem().text());
-            // The skin adds the text, and removes other nodes when the text changes.
-            if (matches.isEmpty() || !(lookup(".text") instanceof Text text)) {
-                getChildren().remove(marks);
+            if (getItem() == null) {
                 return;
-            }
-            if (!getChildren().contains(marks)) {
-                getChildren().addFirst(marks);
             }
             marks.setLayoutX(text.getLayoutX());
             marks.setLayoutY(text.getLayoutY());
-            for (MatchResult match : matches) {
+            for (MatchResult match : search.in(getItem().text())) {
                 marks.getElements().addAll(text.rangeShape(match.start(), match.end()));
                 if (getItem().equals(unseen)) {
                     ConsoleLine line = unseen;

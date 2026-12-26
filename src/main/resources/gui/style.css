@@ -226,9 +226,14 @@
 .console .list-cell:selected .console-match { -fx-stroke: -sk-warning; }
 .console .list-view { -fx-font-family: "Monospaced"; -fx-font-size: 12px; -fx-padding: 12 6 12 0; }
 .console .list-cell { -fx-background-radius: 0; -fx-padding: 2 10 2 10; }
-.console .list-cell.warning { -fx-text-fill: -sk-warning; }
-.console .list-cell.error { -fx-text-fill: -sk-danger; }
-.console .list-cell.command { -fx-text-fill: -sk-grass; }
+/* The parts of a line. In a warning, an error, and a command, the message has a color too. */
+.console-source { -fx-fill: -sk-muted; }
+.console-level, .console-message { -fx-fill: -sk-text; }
+.info .console-level { -fx-fill: -sk-info; }
+.debug .console-level { -fx-fill: -sk-debug; }
+.warning .console-level, .warning .console-message { -fx-fill: -sk-warning; }
+.error .console-level, .error .console-message { -fx-fill: -sk-danger; }
+.command .console-message { -fx-fill: -sk-grass; }
 
 .dialog-pane { -fx-background-color: -sk-surface; }
 .dialog-pane > .button-bar > .container { -fx-padding: 8 16 16 16; }

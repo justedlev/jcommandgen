@@ -307,6 +307,11 @@ do not read the scroll bar to find out whether the end is shown. `ConsoleControl
 only those that the filter shows. `ConsoleLine` recognizes warnings, errors, and the lines that belong to them. Found
 texts are marked behind the text of a cell, so marking does not change the height of a line.
 
+`ConsoleLine` also finds the time, the source, and the level at the start of a line. `ConsoleText` shows these parts in
+different colors, and `ConsoleLineSkin` puts it into the cell. The style class of the cell, such as `error`, decides the
+colors in `style.css`. To support another format, add it to the patterns in `ConsoleLine`, which must never look behind
+the start of a line. `LogEvents.clean` removes color codes (ANSI) before a line reaches the console.
+
 **Checked settings.** `PropertyRules` contains the allowed ranges for known numbers in `server.properties`. The ranges
 follow the Minecraft server's own code. `PropertiesController` checks only the settings that the user changed.
 

@@ -161,6 +161,14 @@ class ServerCoreTest {
     @Test
     void removesTerminalColors() {
         assertEquals("[12:00:00 INFO]: Hi", LogEvents.clean("\u001B[38;5;2m[12:00:00 INFO]: Hi\u001B[m"));
+        assertEquals("[12:00:00 INFO]: Hi",
+                LogEvents.clean("\u001B[38:2::255:0:0m\u001B[>4;1m[12:00:00 INFO]: Hi\u001B[0K"));
+        // NeoForge ends the color of a line at the start of the next one.
+        assertEquals("[12:00:00.123] [main/INFO] [Launcher/MODLAUNCHER]: Hi", LogEvents.clean(
+                "\u001B[m\u001B[32m[12:00:00.123] [main/INFO] [Launcher/MODLAUNCHER]: Hi"));
+        // Links, titles, and short codes
+        assertEquals("a link b", LogEvents.clean("a \u001B]8;;https://example.com\u001B\\link\u001B]8;;\u001B\\ b"));
+        assertEquals("text", LogEvents.clean("\u001B]0;title\u0007\u001B=\u001B(Btext\u001B>"));
     }
 
     @Test
