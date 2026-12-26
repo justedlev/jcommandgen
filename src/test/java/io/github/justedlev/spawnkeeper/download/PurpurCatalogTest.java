@@ -17,7 +17,10 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PurpurCatalogTest {
 
@@ -33,8 +36,10 @@ class PurpurCatalogTest {
     @BeforeEach
     void setUp() throws Exception {
         service = new FakeService();
-        catalog = new PurpurCatalog(service.uri(),
-                new VersionCatalog(service.uri().resolve("manifest"), Duration.ofSeconds(30)), Duration.ofSeconds(30));
+        catalog = new PurpurCatalog(
+                service.uri(),
+                new VersionCatalog(service.uri().resolve("manifest"), Duration.ofSeconds(30)), Duration.ofSeconds(30)
+        );
         service.serve("/manifest", "{'versions':[{'id':'2.0','type':'release','url':'B/minecraft'}]}");
         service.serve("/minecraft", "{'javaVersion':{'majorVersion':21}}");
         service.serve(VERSIONS, "{'metadata':{'current':'2.0'},'versions':['1.9','1.10','2.0','3.0']}");
@@ -72,7 +77,9 @@ class PurpurCatalogTest {
         assertEquals(List.of(false, true, true, true), versions.stream().map(Version::stable).toList());
     }
 
-    /** Without this information, no version is presented as recommended. */
+    /**
+     * Without this information, no version is presented as recommended.
+     */
     @Test
     void marksAllVersionsWithoutCurrentOne() throws Exception {
         service.serve(VERSIONS, "{'metadata':{},'versions':['1.9','2.0']}");
@@ -85,7 +92,9 @@ class PurpurCatalogTest {
         assertThrows(IOException.class, catalog::versions);
     }
 
-    /** The service does not tell the size, so the progress uses the size from the download itself. */
+    /**
+     * The service does not tell the size, so the progress uses the size from the download itself.
+     */
     @Test
     void downloadsNewestBuild() throws Exception {
         List<Double> progress = new ArrayList<>();
@@ -98,15 +107,27 @@ class PurpurCatalogTest {
 
     @Test
     void acceptsUnknownJavaVersion() throws Exception {
-        assertEquals(0, catalog.download(version("3.0"), directory, value -> { }).javaVersion());
+        assertEquals(
+                0, catalog.download(
+                        version("3.0"), directory, value -> {
+                        }
+                ).javaVersion()
+        );
     }
 
     @Test
     void rejectsDamagedDownload() throws Exception {
         service.serve(VERSIONS + "/2.0/latest", build("SUCCESS", "00"));
         Version version = version("2.0");
-        assertEquals("error.download.checksum", assertThrows(UserException.class,
-                () -> catalog.download(version, directory, value -> { })).key());
+        assertEquals(
+                "error.download.checksum", assertThrows(
+                        UserException.class,
+                        () -> catalog.download(
+                                version, directory, value -> {
+                                }
+                        )
+                ).key()
+        );
         assertNoFiles();
     }
 
@@ -114,22 +135,42 @@ class PurpurCatalogTest {
     void rejectsBuildWithoutChecksum() throws Exception {
         service.serve(VERSIONS + "/2.0/latest", "{'build':'7','result':'SUCCESS','md5':null}");
         Version version = version("2.0");
-        assertTrue(assertThrows(IOException.class, () -> catalog.download(version, directory, value -> { }))
+        assertTrue(assertThrows(
+                IOException.class, () -> catalog.download(
+                        version, directory, value -> {
+                        }
+                )
+        )
                 .getMessage().contains("no checksum"));
         assertNoFiles();
     }
 
-    /** The service answers with 404 if no build of a version was successful. */
+    /**
+     * The service answers with 404 if no build of a version was successful.
+     */
     @Test
     void reportsVersionWithoutSuccessfulBuild() throws Exception {
         Version missing = version("1.9");
-        assertEquals("error.download.no-build", assertThrows(UserException.class,
-                () -> catalog.download(missing, directory, value -> { })).key());
+        assertEquals(
+                "error.download.no-build", assertThrows(
+                        UserException.class,
+                        () -> catalog.download(
+                                missing, directory, value -> {
+                                }
+                        )
+                ).key()
+        );
         service.serve(VERSIONS + "/1.10/latest", build("FAILURE", ""));
         Version failed = version("1.10");
-        assertEquals("error.download.no-build", assertThrows(UserException.class,
-                () -> catalog.download(failed, directory, value -> { })).key());
+        assertEquals(
+                "error.download.no-build", assertThrows(
+                        UserException.class,
+                        () -> catalog.download(
+                                failed, directory, value -> {
+                                }
+                        )
+                ).key()
+        );
         assertNoFiles();
     }
-
 }

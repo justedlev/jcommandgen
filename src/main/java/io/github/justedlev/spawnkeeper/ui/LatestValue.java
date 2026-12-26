@@ -15,13 +15,17 @@ final class LatestValue<T> {
 
     private static final AppLog LOG = AppLog.of(LatestValue.class);
 
-    /** Reads the value on a background thread. It should stop when it is interrupted. */
+    /**
+     * Reads the value on a background thread. It should stop when it is interrupted.
+     */
     @FunctionalInterface
     interface Reader<T> {
         T read(Server server) throws Exception;
     }
 
-    /** Identifies a reading, because a stopped one can still report a result. */
+    /**
+     * Identifies a reading, because a stopped one can still report a result.
+     */
     private static final class Reading {
         private Future<?> task;
     }
@@ -29,16 +33,24 @@ final class LatestValue<T> {
     private final Background background;
     private final Duration pause;
     private final Reader<T> reader;
-    /** The server of the value, or null. */
+    /**
+     * The server of the value, or null.
+     */
     private Server server;
-    /** Null until it is known. */
+    /**
+     * Null until it is known.
+     */
     private T value;
-    /** Null while nothing is read. */
+    /**
+     * Null while nothing is read.
+     */
     private Reading reading;
     private boolean outdated = true;
     private long readAt;
 
-    /** @param pause the time between the end of one reading and the beginning of the next */
+    /**
+     * @param pause the time between the end of one reading and the beginning of the next
+     */
     LatestValue(Background background, Duration pause, Reader<T> reader) {
         this.background = background;
         this.pause = pause;
@@ -82,12 +94,14 @@ final class LatestValue<T> {
         Reading started = new Reading();
         Server target = server;
         reading = started;
-        started.task = background.run(() -> reader.read(target), result -> finish(started, result), error -> {
-            if (reading == started) {
-                LOG.error(error);
-            }
-            finish(started, null);
-        });
+        started.task = background.run(
+                () -> reader.read(target), result -> finish(started, result), error -> {
+                    if (reading == started) {
+                        LOG.error(error);
+                    }
+                    finish(started, null);
+                }
+        );
     }
 
     private void finish(Reading finished, T result) {
@@ -98,5 +112,4 @@ final class LatestValue<T> {
             value = result;
         }
     }
-
 }

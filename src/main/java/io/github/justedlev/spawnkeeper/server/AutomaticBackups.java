@@ -14,7 +14,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/** The automatic backups of one server: their settings and how the last one went. All methods are thread-safe. */
+/**
+ * The automatic backups of one server: their settings and how the last one went. All methods are thread-safe.
+ */
 public final class AutomaticBackups {
 
     /**
@@ -35,31 +37,43 @@ public final class AutomaticBackups {
     record Attempt(Instant time, Duration retryDelay) {
     }
 
-    /** Clocks are often corrected a little. That must not repeat a backup. */
+    /**
+     * Clocks are often corrected a little. That must not repeat a backup.
+     */
     static final Duration CLOCK_CORRECTION = Duration.ofHours(1);
 
     @Getter
     private volatile BackupSchedule schedule = BackupSchedule.OFF;
-    /** The last result since the application was started or the backups were turned on. Null if there is none. */
+    /**
+     * The last result since the application was started or the backups were turned on. Null if there is none.
+     */
     @Getter
     private volatile Result result;
     private volatile boolean working;
-    /** Null until {@link BackupScheduler} has looked for existing backups. */
+    /**
+     * Null until {@link BackupScheduler} has looked for existing backups.
+     */
     @Getter(AccessLevel.PACKAGE)
     private volatile Attempt lastAttempt;
 
-    /** Returns the settings of all servers by server ID. */
+    /**
+     * Returns the settings of all servers by server ID.
+     */
     static Map<String, BackupSchedule> schedules(List<Server> servers) {
         return servers.stream().collect(Collectors.toMap(
                 server -> server.profile().id(), server -> server.automaticBackups().schedule()));
     }
 
-    /** Whether an automatic backup is being made. */
+    /**
+     * Whether an automatic backup is being made.
+     */
     public boolean isWorking() {
         return working;
     }
 
-    /** Whether the user should look at the last result. */
+    /**
+     * Whether the user should look at the last result.
+     */
     public boolean hasProblem() {
         Result last = result;
         return schedule.enabled() && last != null && last.error() != null;
@@ -86,7 +100,8 @@ public final class AutomaticBackups {
         }
         if (last == null) {
             // An existing backup can only move the next one to a later time, never to an earlier one.
-            return Optional.ofNullable(since).map(start -> current.nextAfter(start, zone))
+            return Optional.ofNullable(since)
+                    .map(start -> current.nextAfter(start, zone))
                     .filter(next -> next.isAfter(now));
         }
         boolean changedLater = since != null && (last.time() == null || since.isAfter(last.time()));
@@ -115,5 +130,4 @@ public final class AutomaticBackups {
     void setWorking(boolean working) {
         this.working = working;
     }
-
 }

@@ -4,10 +4,12 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
-/** Decides whether forms with unsaved changes can be left. */
+/**
+ * Decides whether forms with unsaved changes can be left.
+ */
 final class UnsavedChanges {
 
-    enum Choice { SAVE, DISCARD, STAY }
+    enum Choice {SAVE, DISCARD, STAY}
 
     /**
      * A form that can have unsaved changes.
@@ -21,7 +23,9 @@ final class UnsavedChanges {
     private final Function<List<String>, Choice> question;
     private final List<Form> forms;
 
-    /** @param question asks the user, and receives the names of the changed forms */
+    /**
+     * @param question asks the user, and receives the names of the changed forms
+     */
     UnsavedChanges(Function<List<String>, Choice> question, Form... forms) {
         this.question = question;
         this.forms = List.of(forms);
@@ -43,7 +47,9 @@ final class UnsavedChanges {
         };
     }
 
-    /** Stops at the first form that could not be saved, so the user sees its problem. */
+    /**
+     * Stops at the first form that could not be saved, so the user sees its problem.
+     */
     private boolean save() {
         for (Form form : forms) {
             if (form.changed().getAsBoolean()) {
@@ -55,5 +61,4 @@ final class UnsavedChanges {
         }
         return true;
     }
-
 }

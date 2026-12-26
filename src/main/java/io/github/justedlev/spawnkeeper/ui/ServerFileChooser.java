@@ -12,11 +12,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Asks for the file that a server starts with. */
+/**
+ * Asks for the file that a server starts with.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ServerFileChooser {
 
-    /** Returns the file, or nothing if the user has chosen none or one that cannot start a server. */
+    /**
+     * Returns the file, or nothing if the user has chosen none or one that cannot start a server.
+     */
     static Optional<File> choose(UiContext context, FileChooser chooser) {
         List<String> patterns = new ArrayList<>(ForgeFiles.RUN_SCRIPTS);
         patterns.add(0, "*.jar");
@@ -30,5 +34,4 @@ final class ServerFileChooser {
             return Optional.empty();
         }
     }
-
 }

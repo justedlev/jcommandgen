@@ -8,7 +8,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 
-/** A service that provides servers of one type. */
+/**
+ * A service that provides servers of one type.
+ */
 public interface ServerSource {
 
     /**
@@ -25,16 +27,21 @@ public interface ServerSource {
     record Download(Path jar, int javaVersion) {
     }
 
-    /** Receives the share of the download that is complete, from 0 to 1. Called from the thread that downloads. */
+    /**
+     * Receives the share of the download that is complete, from 0 to 1. Called from the thread that downloads.
+     */
     interface Progress extends DoubleConsumer {
 
-        /** The download is complete, and now an installer runs, which does not report how far it is. */
+        /**
+         * The download is complete, and now an installer runs, which does not report how far it is.
+         */
         default void installing() {
         }
-
     }
 
-    /** Returns all versions, newest first. */
+    /**
+     * Returns all versions, newest first.
+     */
     List<Version> versions() throws IOException, InterruptedException, UserException;
 
     /**
@@ -43,5 +50,4 @@ public interface ServerSource {
      */
     Download download(Version version, Path directory, Progress progress)
             throws IOException, InterruptedException, UserException;
-
 }

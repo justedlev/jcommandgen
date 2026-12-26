@@ -27,7 +27,9 @@ public final class FabricCatalog implements ServerSource {
     private final VersionCatalog minecraft;
     private final Downloader downloader;
 
-    /** @param minecraft tells which Java version the Minecraft server needs, because Fabric does not */
+    /**
+     * @param minecraft tells which Java version the Minecraft server needs, because Fabric does not
+     */
     public FabricCatalog(Configuration configuration, VersionCatalog minecraft) {
         this(configuration.fabric(), minecraft, configuration.stallTimeout());
     }
@@ -38,21 +40,26 @@ public final class FabricCatalog implements ServerSource {
         this.downloader = new Downloader(stallTimeout);
     }
 
-    /** Every version uses the newest stable releases of the Fabric loader and launcher. */
+    /**
+     * Every version uses the newest stable releases of the Fabric loader and launcher.
+     */
     @Override
     public List<Version> versions() throws IOException, InterruptedException, UserException {
         String loader = newestStable("loader");
         String launcher = newestStable("installer");
         return downloader.json(service.resolve("v2/versions/game")).valueStream().map(node -> {
             String id = node.path("version").asText();
-            return new Version(id, node.path("stable").asBoolean(), service.resolve("v2/versions/loader/"
-                    + Downloader.encode(id) + "/" + loader + "/" + launcher + "/server/jar"));
+            return new Version(
+                    id, node.path("stable").asBoolean(), service.resolve("v2/versions/loader/"
+                    + Downloader.encode(id) + "/" + loader + "/" + launcher + "/server/jar")
+            );
         }).toList();
     }
 
     private String newestStable(String component) throws IOException, InterruptedException, UserException {
         return downloader.json(service.resolve("v2/versions/" + component)).valueStream()
-                .filter(node -> node.path("stable").asBoolean()).findFirst()
+                .filter(node -> node.path("stable").asBoolean())
+                .findFirst()
                 .map(node -> Downloader.encode(node.path("version").asText()))
                 .orElseThrow(() -> new IOException("Fabric: no stable " + component));
     }
@@ -92,5 +99,4 @@ public final class FabricCatalog implements ServerSource {
         }
         return version.equals(settings.getProperty("game-version"));
     }
-
 }

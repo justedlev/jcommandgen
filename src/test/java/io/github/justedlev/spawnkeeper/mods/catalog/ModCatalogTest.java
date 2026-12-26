@@ -19,7 +19,11 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModCatalogTest {
 
@@ -48,7 +52,10 @@ class ModCatalogTest {
         ModVersion.File file = catalog.versions("A", TARGET).get(0).file();
         modrinth.stalled = "/files/";
         Path target = directory.resolve("0.jar");
-        assertStalls(() -> catalog.download(file, target, count -> { }));
+        assertStalls(() -> catalog.download(
+                file, target, count -> {
+                }
+        ));
         assertFalse(Files.exists(target));
     }
 
@@ -60,8 +67,12 @@ class ModCatalogTest {
     }
 
     private static void assertStalls(Executable action) {
-        assertTimeoutPreemptively(Duration.ofSeconds(30), () -> assertEquals("error.download.timeout",
-                assertThrows(UserException.class, action).key()));
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(30), () -> assertEquals(
+                        "error.download.timeout",
+                        assertThrows(UserException.class, action).key()
+                )
+        );
     }
 
     @Test
@@ -70,8 +81,15 @@ class ModCatalogTest {
         ModCatalog catalog = modrinth.catalog();
         ModVersion.File file = catalog.versions("B", TARGET).get(0).file();
         Path target = directory.resolve("0.jar");
-        assertEquals("error.download.checksum", assertThrows(UserException.class,
-                () -> catalog.download(file, target, count -> { })).key());
+        assertEquals(
+                "error.download.checksum", assertThrows(
+                        UserException.class,
+                        () -> catalog.download(
+                                file, target, count -> {
+                                }
+                        )
+                ).key()
+        );
         assertFalse(Files.exists(target));
     }
 
@@ -103,9 +121,10 @@ class ModCatalogTest {
             executor.shutdownNow();
         }
         // An interrupt can also arrive while the received data is written.
-        assertTrue(error.get() instanceof InterruptedException
-                || error.get() instanceof ClosedByInterruptException, () -> "Unexpected: " + error.get());
+        assertTrue(
+                error.get() instanceof InterruptedException
+                        || error.get() instanceof ClosedByInterruptException, () -> "Unexpected: " + error.get()
+        );
         assertFalse(Files.exists(target));
     }
-
 }

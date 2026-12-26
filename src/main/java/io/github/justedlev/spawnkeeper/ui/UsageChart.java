@@ -25,9 +25,13 @@ import java.util.stream.IntStream;
  */
 public class UsageChart extends Region {
 
-    /** Space for the labels of the times. */
+    /**
+     * Space for the labels of the times.
+     */
     private static final double BOTTOM = 18;
-    /** Pixels between two positions of a line. */
+    /**
+     * Pixels between two positions of a line.
+     */
     private static final int STEP = 2;
     private static final double GAP = 6;
 
@@ -52,7 +56,9 @@ public class UsageChart extends Region {
     private List<UsageHistory.Point> points = List.of();
     private OptionalDouble limit = OptionalDouble.empty();
     private long now;
-    /** The drawn positions of every series. */
+    /**
+     * The drawn positions of every series.
+     */
     private List<List<ChartLines.Position>> drawn = List.of();
     private double left;
     private double mouse = Double.NaN;
@@ -94,8 +100,10 @@ public class UsageChart extends Region {
      * @param round       rounds up the highest value to the end of the axis
      * @param smallestTop the end of the axis while all values are small, so that noise does not look important
      */
-    void configure(Texts texts, DoubleFunction<String> format, DoubleFunction<String> tick, DoubleUnaryOperator round,
-                   double smallestTop, Series... series) {
+    void configure(
+            Texts texts, DoubleFunction<String> format, DoubleFunction<String> tick, DoubleUnaryOperator round,
+            double smallestTop, Series... series
+    ) {
         this.texts = texts;
         this.format = format;
         this.tick = tick;
@@ -114,7 +122,9 @@ public class UsageChart extends Region {
         getChildren().addAll(getChildren().indexOf(cursor), paths);
     }
 
-    /** @param limit a value to mark with a line, such as the maximum memory */
+    /**
+     * @param limit a value to mark with a line, such as the maximum memory
+     */
     void show(List<UsageHistory.Point> newPoints, long newNow, OptionalDouble newLimit) {
         points = newPoints;
         now = newNow;
@@ -122,10 +132,14 @@ public class UsageChart extends Region {
         requestLayout();
     }
 
-    /** The number of separate lines, for tests. */
+    /**
+     * The number of separate lines, for tests.
+     */
     int lineCount() {
-        return (int) paths.stream().flatMap(path -> path.getElements().stream())
-                .filter(MoveTo.class::isInstance).count();
+        return (int) paths.stream()
+                .flatMap(path -> path.getElements().stream())
+                .filter(MoveTo.class::isInstance)
+                .count();
     }
 
     @Override
@@ -138,12 +152,15 @@ public class UsageChart extends Region {
         long range = Duration.ofMinutes(minutes).toNanos();
         long step = Math.max(1, (long) (range / Math.max(1, getWidth()) * STEP));
         List<List<List<ChartLines.Position>>> lines = series.stream()
-                .map(one -> ChartLines.of(points, one.value(), now - range, step)).toList();
+                .map(one -> ChartLines.of(points, one.value(), now - range, step))
+                .toList();
         drawn = lines.stream().map(line -> line.stream().flatMap(List::stream).toList()).toList();
         boolean empty = drawn.stream().allMatch(List::isEmpty);
 
-        double highest = Math.max(limit.orElse(0),
-                drawn.stream().flatMap(List::stream).mapToDouble(ChartLines.Position::value).max().orElse(0));
+        double highest = Math.max(
+                limit.orElse(0),
+                drawn.stream().flatMap(List::stream).mapToDouble(ChartLines.Position::value).max().orElse(0)
+        );
         double top = round.applyAsDouble(Math.max(smallestTop, highest));
 
         for (int i = 0; i < values.size(); i++) {
@@ -189,15 +206,19 @@ public class UsageChart extends Region {
         none.setVisible(empty);
         double noneWidth = Math.min(none.prefWidth(-1), getWidth() - left - 2 * GAP);
         double noneHeight = none.prefHeight(noneWidth);
-        none.resizeRelocate(left + (getWidth() - left - noneWidth) / 2, margin + (height - margin) / 4 - noneHeight / 2,
-                noneWidth, noneHeight);
+        none.resizeRelocate(
+                left + (getWidth() - left - noneWidth) / 2, margin + (height - margin) / 4 - noneHeight / 2,
+                noneWidth, noneHeight
+        );
         layoutCursor();
     }
 
     private void layoutCursor() {
         long range = Duration.ofMinutes(ChartLines.minutes(points, now)).toNanos();
-        ChartLines.Position nearest = Double.isNaN(mouse) ? null : drawn.stream().flatMap(List::stream)
-                .min((a, b) -> Double.compare(Math.abs(x(a, range) - mouse), Math.abs(x(b, range) - mouse))).orElse(null);
+        ChartLines.Position nearest = Double.isNaN(mouse) ? null : drawn.stream()
+                .flatMap(List::stream)
+                .min((a, b) -> Double.compare(Math.abs(x(a, range) - mouse), Math.abs(x(b, range) - mouse)))
+                .orElse(null);
         cursor.setVisible(nearest != null);
         tip.setVisible(nearest != null);
         if (nearest == null) {
@@ -208,8 +229,10 @@ public class UsageChart extends Region {
         long seconds = Math.max(0, (now - nearest.nanos()) / 1_000_000_000);
         String shown = IntStream.range(0, series.size())
                 .mapToObj(i -> series.get(i).prefix() + drawn.get(i).stream()
-                        .filter(position -> position.nanos() == nearest.nanos()).findFirst()
-                        .map(position -> format.apply(position.value())).orElse("\u2013"))
+                        .filter(position -> position.nanos() == nearest.nanos())
+                        .findFirst()
+                        .map(position -> format.apply(position.value()))
+                        .orElse("\u2013"))
                 .collect(Collectors.joining("   "));
         tip.setText(shown + "\n" + texts.get("chart.ago", String.format("%d:%02d", seconds / 60, seconds % 60)));
         tip.autosize();
@@ -225,7 +248,9 @@ public class UsageChart extends Region {
         return height - value / top * (height - margin);
     }
 
-    /** Lines of one pixel are only sharp in the middle of a pixel. */
+    /**
+     * Lines of one pixel are only sharp in the middle of a pixel.
+     */
     private static void place(Line line, double startX, double startY, double endX, double endY) {
         line.setStartX(Math.floor(startX) + 0.5);
         line.setStartY(Math.floor(startY) + 0.5);
@@ -249,5 +274,4 @@ public class UsageChart extends Region {
         node.setMouseTransparent(true);
         return node;
     }
-
 }

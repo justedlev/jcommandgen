@@ -15,12 +15,16 @@ public final class UsageMonitor implements AutoCloseable {
 
     private final Duration interval;
     private final Supplier<List<Server>> servers;
-    /** The last sample of every running server. Only used by the thread. */
+    /**
+     * The last sample of every running server. Only used by the thread.
+     */
     private final Map<Server, Measured> measured = new HashMap<>();
     private UsageReader reader;
     private boolean closed;
 
-    /** @param sample null if the last measurement failed */
+    /**
+     * @param sample null if the last measurement failed
+     */
     private record Measured(ProcessHandle process, UsageSample sample) {
     }
 
@@ -54,7 +58,9 @@ public final class UsageMonitor implements AutoCloseable {
         }
     }
 
-    /** Returns false when closed. */
+    /**
+     * Returns false when closed.
+     */
     private synchronized boolean awaitDue(long due) throws InterruptedException {
         while (!closed) {
             long remaining = due - System.nanoTime();
@@ -100,9 +106,10 @@ public final class UsageMonitor implements AutoCloseable {
                 sample = null;
             }
             measured.put(server, new Measured(process, sample));
-            server.usage().add(new UsageHistory.Point(System.nanoTime(),
-                    OptionalInt.of(server.process().players().size()), usage));
+            server.usage().add(new UsageHistory.Point(
+                    System.nanoTime(),
+                    OptionalInt.of(server.process().players().size()), usage
+            ));
         }
     }
-
 }

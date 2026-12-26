@@ -15,7 +15,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Finds the mods that other mods need, and collects what the user should know about them. */
+/**
+ * Finds the mods that other mods need, and collects what the user should know about them.
+ */
 @RequiredArgsConstructor
 final class ModLookup {
 
@@ -25,7 +27,9 @@ final class ModLookup {
     private final Map<String, ModVersion> pinned = new HashMap<>();
     private final List<Notice> notices = new ArrayList<>();
 
-    /** Returns the project a dependency belongs to, or nothing if it is not in the catalog. */
+    /**
+     * Returns the project a dependency belongs to, or nothing if it is not in the catalog.
+     */
     Optional<String> project(Dependency dependency) throws IOException, InterruptedException, UserException {
         if (dependency.projectId() != null || dependency.versionId() == null) {
             return Optional.ofNullable(dependency.projectId());
@@ -33,7 +37,9 @@ final class ModLookup {
         return pinned(dependency).map(ModVersion::projectId);
     }
 
-    /** Returns the versions of the dependency that fit: the one its author chose, or else all, best first. */
+    /**
+     * Returns the versions of the dependency that fit: the one its author chose, or else all, best first.
+     */
     List<ModVersion> candidates(String project, Dependency dependency)
             throws IOException, InterruptedException, UserException {
         Optional<ModVersion> chosen = dependency.versionId() == null ? Optional.empty() : pinned(dependency)
@@ -80,5 +86,4 @@ final class ModLookup {
     List<Notice> notices() {
         return List.copyOf(notices);
     }
-
 }

@@ -3,17 +3,23 @@ package io.github.justedlev.spawnkeeper.mods.local;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-/** The program that loads mods into the game. */
+/**
+ * The program that loads mods into the game.
+ */
 @Getter
 @RequiredArgsConstructor
 public enum Loader {
 
     FABRIC("Fabric"),
-    /** Also loads mods for Fabric. */
+    /**
+     * Also loads mods for Fabric.
+     */
     QUILT("Quilt"),
     FORGE("Forge"),
     NEOFORGE("NeoForge"),
-    /** An official server, which ignores mods. */
+    /**
+     * An official server, which ignores mods.
+     */
     NONE(""),
     UNKNOWN("");
 
@@ -23,9 +29,10 @@ public enum Loader {
         return this != UNKNOWN;
     }
 
-    /** Whether this loader can load mods made for the given one. */
+    /**
+     * Whether this loader can load mods made for the given one.
+     */
     boolean loads(Loader mods) {
         return this == mods || this == QUILT && mods == FABRIC;
     }
-
 }

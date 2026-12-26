@@ -18,7 +18,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** Uses real processes, because locks belong to a process and must disappear with it. */
+/**
+ * Uses real processes, because locks belong to a process and must disappear with it.
+ */
 @Timeout(60)
 class AppStorageLockTest {
 
@@ -59,13 +61,17 @@ class AppStorageLockTest {
     @Test
     void reportsFolderThatCannotBeUsed() throws IOException {
         Files.writeString(directory.resolve(".spawnkeeper"), "a file instead of a folder");
-        assertEquals("error.data.read-only",
-                assertThrows(UserException.class, AppStorage.inHome(directory)::lock).key());
+        assertEquals(
+                "error.data.read-only",
+                assertThrows(UserException.class, AppStorage.inHome(directory)::lock).key()
+        );
     }
 
     private Process start(String version, Path folder) throws IOException {
-        Process copy = new ProcessBuilder(LaunchCommand.defaultJava(), "-cp", System.getProperty("java.class.path"),
-                Copy.class.getName(), version, folder.toString())
+        Process copy = new ProcessBuilder(
+                LaunchCommand.defaultJava(), "-cp", System.getProperty("java.class.path"),
+                Copy.class.getName(), version, folder.toString()
+        )
                 .redirectError(ProcessBuilder.Redirect.INHERIT)
                 .start();
         copies.add(copy);
@@ -80,7 +86,9 @@ class AppStorageLockTest {
         copy.destroyForcibly().waitFor();
     }
 
-    /** A copy of the application that locks its data and then stays open until it is killed. */
+    /**
+     * A copy of the application that locks its data and then stays open until it is killed.
+     */
     static final class Copy {
 
         public static void main(String[] args) throws Exception {
@@ -95,7 +103,5 @@ class AppStorageLockTest {
             // Ends with the test process if that is killed first.
             System.in.read();
         }
-
     }
-
 }

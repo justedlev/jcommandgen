@@ -350,8 +350,16 @@ running, but if the server stops or crashes meanwhile, no backup is made. If a [
 message asks you to stop it first. A backup contains
 the Overworld, the Nether, and the End, but not plugins, mods, or settings.
 
-To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
-moves to a `before-restore-...` folder inside `backups`.
+To restore a backup, stop the server, select the backup, and click **Restore**. Then choose what happens to the current
+world, including its Nether and End:
+
+- **Keep the current world** moves it to a `before-restore-...` folder inside `backups`. This is always selected first.
+- **Overwrite the current world** deletes it permanently, after you confirm it once more. Use this if you do not need the
+  world and want to save space. It only works with a complete backup that contains the current world and nothing else.
+
+In both cases, the backup is extracted before the current world is touched, so the disk needs enough free space for both
+worlds. If the restore fails, the current world stays. If an overwritten world cannot be deleted completely, the backup
+is still restored, and the rest stays in the list as a `before-restore-...` folder that you can delete later.
 
 The world folder can be a link, for example to another disk, and can contain links:
 
@@ -359,7 +367,7 @@ The world folder can be a link, for example to another disk, and can contain lin
   or its backups, no backup is made, and a message names the link.
 - A restore puts a normal folder in the server's folder, not on the other disk. Only the link moves to the
   `before-restore-...` folder, and the files it leads to stay where they are. To return to the previous world, move the
-  link back. A link with a relative path does not work until then.
+  link back. A link with a relative path does not work until then. If you overwrite the world, only the link is deleted.
 
 The tab shows the size of each backup and of all of them together. It also lists the `before-restore-...` folders, which
 can take up as much space as the world itself. Spawnkeeper cannot restore them. To return to a previous world, stop the

@@ -11,14 +11,18 @@ import java.time.Duration;
 import java.util.List;
 import java.util.stream.IntStream;
 
-/** Downloads Purpur servers from the <a href="https://api.purpurmc.org/v2/purpur">Purpur downloads API</a>. */
+/**
+ * Downloads Purpur servers from the <a href="https://api.purpurmc.org/v2/purpur">Purpur downloads API</a>.
+ */
 public final class PurpurCatalog implements ServerSource {
 
     private final URI service;
     private final VersionCatalog minecraft;
     private final Downloader downloader;
 
-    /** @param minecraft tells which Java version the Minecraft server needs, because Purpur does not */
+    /**
+     * @param minecraft tells which Java version the Minecraft server needs, because Purpur does not
+     */
     public PurpurCatalog(Configuration configuration, VersionCatalog minecraft) {
         this(configuration.purpur(), minecraft, configuration.stallTimeout());
     }
@@ -43,9 +47,12 @@ public final class PurpurCatalog implements ServerSource {
         }
         int current = ids.indexOf(project.at("/metadata/current").asText());
         return IntStream.range(0, ids.size())
-                .mapToObj(index -> new Version(ids.get(index), index <= current,
-                        service.resolve("v2/purpur/" + Downloader.encode(ids.get(index)) + "/latest")))
-                .toList().reversed();
+                .mapToObj(index -> new Version(
+                        ids.get(index), index <= current,
+                        service.resolve("v2/purpur/" + Downloader.encode(ids.get(index)) + "/latest")
+                ))
+                .toList()
+                .reversed();
     }
 
     @Override
@@ -82,5 +89,4 @@ public final class PurpurCatalog implements ServerSource {
         }
         return build;
     }
-
 }

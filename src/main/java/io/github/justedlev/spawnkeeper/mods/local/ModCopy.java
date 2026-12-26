@@ -18,12 +18,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Copies mods from a client to a server: all of them, or none if something fails. */
+/**
+ * Copies mods from a client to a server: all of them, or none if something fails.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ModCopy {
 
     private static final AppLog LOG = AppLog.of(ModCopy.class);
-    /** Mod loaders only read files that end with .jar, so an unfinished copy is never loaded. */
+    /**
+     * Mod loaders only read files that end with .jar, so an unfinished copy is never loaded.
+     */
     private static final String PREFIX = ".spawnkeeper-";
     private static final String SUFFIX = ".part";
 
@@ -103,7 +107,9 @@ public final class ModCopy {
         }
     }
 
-    /** Deletes parts of a copy that was cut off, for example by a power failure. */
+    /**
+     * Deletes parts of a copy that was cut off, for example by a power failure.
+     */
     private static void deleteLeftovers(Path directory) throws IOException {
         try (DirectoryStream<Path> parts = Files.newDirectoryStream(directory, PREFIX + "*" + SUFFIX)) {
             for (Path part : parts) {
@@ -119,5 +125,4 @@ public final class ModCopy {
             reason.addSuppressed(e);
         }
     }
-
 }

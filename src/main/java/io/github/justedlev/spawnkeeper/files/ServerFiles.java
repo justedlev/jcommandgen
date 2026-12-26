@@ -27,10 +27,14 @@ public final class ServerFiles {
 
     private static final String QUILT_STARTER = "quilt-server-launch.jar";
 
-    /** Files that belong to a server wherever they are. */
+    /**
+     * Files that belong to a server wherever they are.
+     */
     private static final Set<String> OWN = Set.of(ServerLayout.PROPERTIES, "eula.txt");
 
-    /** Names that other programs use too, so they only count next to {@code server.properties}. */
+    /**
+     * Names that other programs use too, so they only count next to {@code server.properties}.
+     */
     private static final Set<String> COMMON = Set.of(
             Backups.DIRECTORY, "logs", "crash-reports", "debug", "libraries", "versions", "bundler", "cache",
             "config", "defaultconfigs", "mods", "plugins", ".fabric",
@@ -39,17 +43,24 @@ public final class ServerFiles {
             "server.log", "server-icon.png", "start.cmd", "start.sh", "fabric-server-launcher.properties",
             QUILT_STARTER, "quilt-server-launcher.properties",
             "bukkit.yml", "spigot.yml", "paper.yml", "purpur.yml", "commands.yml", "help.yml", "permissions.yml",
-            "wepif.yml", "version_history.json", ".console_history", "user_jvm_args.txt");
+            "wepif.yml", "version_history.json", ".console_history", "user_jvm_args.txt"
+    );
 
-    /** The small file with which current versions of Forge start. */
+    /**
+     * The small file with which current versions of Forge start.
+     */
     private static final Pattern FORGE_STARTER = Pattern.compile("forge-.+-shim\\.jar");
 
-    /** Shows that Forge or NeoForge created a run script. Users also give their own scripts such names. */
+    /**
+     * Shows that Forge or NeoForge created a run script. Users also give their own scripts such names.
+     */
     private static final Pattern FORGE_ARGUMENTS =
             Pattern.compile("@\"?libraries[/\\\\]net[/\\\\](?:minecraftforge|neoforged)[/\\\\]");
     private static final int MAX_SCRIPT_SIZE = 64 * 1024;
 
-    /** Files of the game itself, whose folder has the same names as a server but different worlds and mods. */
+    /**
+     * Files of the game itself, whose folder has the same names as a server but different worlds and mods.
+     */
     private static final List<String> GAME = List.of("options.txt", "launcher_profiles.json");
 
     /**
@@ -65,10 +76,11 @@ public final class ServerFiles {
             deleted = List.copyOf(deleted);
             kept = List.copyOf(kept);
         }
-
     }
 
-    /** Finds out what would be deleted, without changing anything. */
+    /**
+     * Finds out what would be deleted, without changing anything.
+     */
     public static Contents inspect(Path directory, String jarName) throws IOException, UserException {
         if (Files.notExists(directory, LinkOption.NOFOLLOW_LINKS)) {
             throw new UserException("error.delete.missing", directory);
@@ -110,7 +122,9 @@ public final class ServerFiles {
         return new Contents(folder, worlds, kept);
     }
 
-    /** Scripts are recognized by their content, so this still works after a deletion that was not completed. */
+    /**
+     * Scripts are recognized by their content, so this still works after a deletion that was not completed.
+     */
     private static boolean isForgeFile(Path file, String name) throws IOException {
         if (!ForgeFiles.isRunScript(name)) {
             return FORGE_STARTER.matcher(name).matches();
@@ -120,7 +134,9 @@ public final class ServerFiles {
                 && FORGE_ARGUMENTS.matcher(Files.readString(file, StandardCharsets.ISO_8859_1)).find();
     }
 
-    /** Quilt starts the official server from another file. The folder with its changed copies has a common name. */
+    /**
+     * Quilt starts the official server from another file. The folder with its changed copies has a common name.
+     */
     private static boolean isQuiltFile(Path file, String name, String jarName) throws IOException {
         return switch (name) {
             case "server.jar" -> jarName.equals(QUILT_STARTER);
@@ -130,7 +146,9 @@ public final class ServerFiles {
         };
     }
 
-    /** Deletes as much as possible, and fails if something is left that should have been deleted. */
+    /**
+     * Deletes as much as possible, and fails if something is left that should have been deleted.
+     */
     public static void delete(Contents contents) throws UserException {
         List<Path> failed = new ArrayList<>();
         Path properties = ServerLayout.properties(contents.folder());
@@ -156,7 +174,9 @@ public final class ServerFiles {
         }
     }
 
-    /** Deletes everything in a folder. Only for one that contains nothing but the files of an installation. */
+    /**
+     * Deletes everything in a folder. Only for one that contains nothing but the files of an installation.
+     */
     public static void discard(Path directory) throws IOException {
         List<Path> failed = new ArrayList<>();
         for (Path entry : FileTree.children(directory)) {
@@ -167,14 +187,18 @@ public final class ServerFiles {
         }
     }
 
-    /** Fails if a server holds the lock of this world, for example one that was started with a script. */
+    /**
+     * Fails if a server holds the lock of this world, for example one that was started with a script.
+     */
     private static void checkUnused(Path world) throws IOException, UserException {
         Path file = world.resolve("session.lock");
         if (!FileTree.isRealDirectory(world) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
             return;
         }
-        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
-             FileLock lock = channel.tryLock()) {
+        try (
+                FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+                FileLock lock = channel.tryLock()
+        ) {
             if (lock == null) {
                 throw new UserException("error.delete.in-use", world);
             }
@@ -184,5 +208,4 @@ public final class ServerFiles {
             // The lock cannot be checked. If the file cannot be deleted either, the deletion reports it.
         }
     }
-
 }

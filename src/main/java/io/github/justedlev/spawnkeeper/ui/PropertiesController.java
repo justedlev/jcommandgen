@@ -35,10 +35,14 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 
-/** Edits {@code server.properties}. */
+/**
+ * Edits {@code server.properties}.
+ */
 public class PropertiesController {
 
-    /** Main settings with the defaults the server uses when they are missing. */
+    /**
+     * Main settings with the defaults the server uses when they are missing.
+     */
     private static final Map<String, String> COMMON = new LinkedHashMap<>();
 
     static {
@@ -56,24 +60,36 @@ public class PropertiesController {
 
     private static final Map<String, List<String>> CHOICES = Map.of(
             "gamemode", List.of("survival", "creative", "adventure", "spectator"),
-            "difficulty", List.of("peaceful", "easy", "normal", "hard"));
+            "difficulty", List.of("peaceful", "easy", "normal", "hard")
+    );
 
     private final UiContext context;
     private final Texts texts;
     private final Map<String, String> changes = new LinkedHashMap<>();
-    /** The editor of each setting, followed by an explanation if its value is wrong. */
+    /**
+     * The editor of each setting, followed by an explanation if its value is wrong.
+     */
     private final Map<String, VBox> cells = new LinkedHashMap<>();
-    /** The values the form was built from, or null if there is no form. */
+    /**
+     * The values the form was built from, or null if there is no form.
+     */
     private Map<String, String> displayed;
     private Server server;
-    private Consumer<Map<String, String>> onLoaded = values -> { };
+    private Consumer<Map<String, String>> onLoaded = values -> {
+    };
 
-    @FXML private MFXTextField filter;
-    @FXML private Label status;
-    @FXML private MFXButton saveButton;
-    @FXML private Label newFileHint;
-    @FXML private MFXScrollPane scroll;
-    @FXML private VBox rows;
+    @FXML
+    private MFXTextField filter;
+    @FXML
+    private Label status;
+    @FXML
+    private MFXButton saveButton;
+    @FXML
+    private Label newFileHint;
+    @FXML
+    private MFXScrollPane scroll;
+    @FXML
+    private VBox rows;
 
     public PropertiesController(UiContext context) {
         this.context = context;
@@ -86,12 +102,16 @@ public class PropertiesController {
         filter.textProperty().addListener((property, old, text) -> applyFilter());
     }
 
-    /** Sets the action that receives the values every time the file is read. */
+    /**
+     * Sets the action that receives the values every time the file is read.
+     */
     void onLoaded(Consumer<Map<String, String>> action) {
         onLoaded = action;
     }
 
-    /** Shows another server. If the tab is not visible, {@link #refresh} builds the form when it opens. */
+    /**
+     * Shows another server. If the tab is not visible, {@link #refresh} builds the form when it opens.
+     */
     void show(Server newServer, boolean visible) {
         server = newServer;
         filter.clear();
@@ -99,7 +119,9 @@ public class PropertiesController {
         load(visible);
     }
 
-    /** Reads the file again unless that would discard edits. */
+    /**
+     * Reads the file again unless that would discard edits.
+     */
     void refresh() {
         if (server != null && changes.isEmpty()) {
             load(true);
@@ -119,7 +141,9 @@ public class PropertiesController {
         displayed = null;
     }
 
-    /** Reads the file, and builds the form if the tab is visible and the form does not show these values yet. */
+    /**
+     * Reads the file, and builds the form if the tab is visible and the form does not show these values yet.
+     */
     private void load(boolean visible) {
         Map<String, String> values;
         try {
@@ -159,12 +183,12 @@ public class PropertiesController {
 
     @FXML
     void save() {
-        Optional<Map<String, String>> checked = check();
-        if (checked.isEmpty()) {
-            return;
-        }
+        check().ifPresent(this::write);
+    }
+
+    private void write(Map<String, String> checked) {
         try {
-            PropertiesFile.update(file(), checked.get());
+            PropertiesFile.update(file(), checked);
             boolean active = server.process().state().isActive();
             reload();
             status.setText(texts.get(active ? "properties.saved.restart" : "properties.saved"));
@@ -282,14 +306,18 @@ public class PropertiesController {
         return track(field, field.textProperty(), key, value);
     }
 
-    /** Creating an {@link MFXTextField} takes over 10 ms, which is too slow for a form with dozens of fields. */
+    /**
+     * Creating an {@link MFXTextField} takes over 10 ms, which is too slow for a form with dozens of fields.
+     */
     private static TextField textField() {
         TextField field = new TextField();
         field.getStyleClass().add("mfx-text-field");
         return field;
     }
 
-    /** There are only a few passwords, and the standard field has no button to show them. */
+    /**
+     * There are only a few passwords, and the standard field has no button to show them.
+     */
     private static TextField passwordField() {
         MFXPasswordField field = new MFXPasswordField();
         field.setFloatMode(FloatMode.DISABLED);
@@ -328,5 +356,4 @@ public class PropertiesController {
             section.setVisible(anyVisible);
         }
     }
-
 }

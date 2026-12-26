@@ -4,13 +4,17 @@ import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.skin.ListCellSkin;
 
-/** Shows a {@link ConsoleText} instead of the single text of a cell, which can only have one color. */
+/**
+ * Shows a {@link ConsoleText} instead of the single text of a cell, which can only have one color.
+ */
 final class ConsoleLineSkin extends ListCellSkin<ConsoleLine> {
 
     private final ConsoleText text;
     private final Node marks;
 
-    /** @param marks is behind the text */
+    /**
+     * @param marks is behind the text
+     */
     ConsoleLineSkin(ListCell<ConsoleLine> cell, ConsoleText text, Node marks) {
         // The parent class already adds the children.
         this.text = text;
@@ -37,8 +41,9 @@ final class ConsoleLineSkin extends ListCellSkin<ConsoleLine> {
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         // A text that does not wrap must not become narrower than itself.
-        text.resizeRelocate(x, y, getSkinnable().isWrapText() ? width : Math.max(width, snapSizeX(text.prefWidth(-1))),
-                height);
+        text.resizeRelocate(
+                x, y, getSkinnable().isWrapText() ? width : Math.max(width, snapSizeX(text.prefWidth(-1))),
+                height
+        );
     }
-
 }
