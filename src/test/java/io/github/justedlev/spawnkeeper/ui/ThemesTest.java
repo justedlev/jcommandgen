@@ -75,9 +75,10 @@ class ThemesTest {
                             "-sk-match", "-sk-warning-back"
                     )
             ),
+            // The option that deletes a server is on -sk-hover while it is selected in a menu.
             Map.entry(
                     "-sk-danger", List.of(
-                            "-fx-background", "-sk-surface", "-sk-raised", "-sk-console",
+                            "-fx-background", "-sk-surface", "-sk-raised", "-sk-hover", "-sk-console",
                             "-sk-match", "-sk-danger-back"
                     )
             ),
