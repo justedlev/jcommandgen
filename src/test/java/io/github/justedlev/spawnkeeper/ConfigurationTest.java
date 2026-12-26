@@ -97,7 +97,7 @@ class ConfigurationTest {
     @ParameterizedTest
     @ValueSource(strings = {"DEBUG", "debug", " Debug "})
     void readsLogLevel(String value) {
-        Configuration.Loaded loaded = Configuration.parse("log.level=" + value + "\n");
+        Configuration.Loaded loaded = Configuration.parse("logging.level=" + value + "\n");
         assertEquals(List.of(), loaded.problems());
         assertEquals(Configuration.LogLevel.DEBUG, loaded.configuration().logLevel());
     }
@@ -105,12 +105,23 @@ class ConfigurationTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "secret", "SEVERE", "INFO,DEBUG", "1"})
     void usesDefaultForWrongLogLevel(String value) {
-        Configuration.Loaded loaded = Configuration.parse("log.level=" + value + "\n");
+        Configuration.Loaded loaded = Configuration.parse("logging.level=" + value + "\n");
         assertEquals(
-                List.of("spawnkeeper.properties: log.level must be ERROR, WARN, INFO, or DEBUG, "
+                List.of("spawnkeeper.properties: logging.level must be ERROR, WARN, INFO, or DEBUG, "
                         + "so the default is used"), loaded.problems()
         );
         assertEquals(Configuration.LogLevel.INFO, loaded.configuration().logLevel());
+    }
+
+    @Test
+    void readsOldNamesOfLogSettings() {
+        Configuration.Loaded old = Configuration.parse("log.level=DEBUG\nlog.files=5\nlog.file-size-kb=64\n");
+        assertEquals(List.of(), old.problems());
+        assertEquals(Configuration.LogLevel.DEBUG, old.configuration().logLevel());
+        assertEquals(5, old.configuration().logFiles());
+        assertEquals(64 * 1024, old.configuration().logFileSize());
+        Configuration.Loaded both = Configuration.parse("log.level=DEBUG\nlogging.level=WARN\n");
+        assertEquals(Configuration.LogLevel.WARN, both.configuration().logLevel());
     }
 
     @Test
@@ -125,11 +136,11 @@ class ConfigurationTest {
         assertEquals(Configuration.defaults(), Configuration.load(directory).configuration());
         assertEquals(1, Configuration.load(directory).problems().size());
         Path file = directory.resolve("spawnkeeper.properties");
-        byte[] content = "log.files=5\n# caf\u00e9".getBytes(StandardCharsets.ISO_8859_1);
+        byte[] content = "logging.files=5\n# caf\u00e9".getBytes(StandardCharsets.ISO_8859_1);
         Files.write(file, content);
         assertEquals(1, Configuration.load(file).problems().size());
         assertArrayEquals(content, Files.readAllBytes(file));
-        Configuration.Loaded damaged = Configuration.parse("log.files=5\nconsole.lines=\\uZZZZ\n");
+        Configuration.Loaded damaged = Configuration.parse("logging.files=5\nconsole.lines=\\uZZZZ\n");
         assertEquals(Configuration.defaults(), damaged.configuration());
         assertEquals(1, damaged.problems().size());
     }

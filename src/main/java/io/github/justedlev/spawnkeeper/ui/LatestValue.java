@@ -1,7 +1,7 @@
 package io.github.justedlev.spawnkeeper.ui;
 
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.server.Server;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -11,9 +11,8 @@ import java.util.concurrent.Future;
  * Reads something about the shown server in the background, and again from time to time. Only one reading runs at once.
  * All methods belong to the interface thread.
  */
+@Slf4j
 final class LatestValue<T> {
-
-    private static final AppLog LOG = AppLog.of(LatestValue.class);
 
     /**
      * Reads the value on a background thread. It should stop when it is interrupted.
@@ -97,7 +96,7 @@ final class LatestValue<T> {
         started.task = background.run(
                 () -> reader.read(target), result -> finish(started, result), error -> {
                     if (reading == started) {
-                        LOG.error(error);
+                        LOG.error("The value of the server was not read", error);
                     }
                     finish(started, null);
                 }

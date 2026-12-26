@@ -57,7 +57,7 @@ the explanation of each value are in `src/main/resources/spawnkeeper.properties`
 folder can change single values. It is only read, never written.
 
 Classes receive `Configuration`, or the values they need, through their constructor. A wrong value or an unknown name
-must not prevent the start: the default is used, and `AppLog` gets a warning. The warning does not contain the value,
+must not prevent the start: the default is used, and the log gets a warning. The warning does not contain the value,
 because an address can include a password and log files are shared.
 
 To add a setting, add it to the file, to `Configuration`, to the test of the defaults, and to the table in the
@@ -320,20 +320,22 @@ meanwhile, as during a backup.
 **Errors.** Throw a `UserException` with a text key for problems the user can solve. Other exceptions are shown with
 their technical message.
 
-**Application log.** `AppLog` writes to `spawnkeeper.0.log` in the data folder and keeps one older file. Each class has
-its own log, `AppLog.of(MyClass.class)`, so its name is in every line. `LogFormatter` writes the lines like the default
-console pattern of [Spring Boot](https://docs.spring.io/spring-boot/reference/features/logging.html). It uses
-`java.util.logging`, because the pattern alone does not justify a library.
+**Application log.** It is set up as in Spring Boot. Classes with `@Slf4j` get the field `LOG` from Lombok. SLF4J passes
+the messages to [Log4j](https://logging.apache.org/log4j/2.x/), which writes them to `spawnkeeper.0.log` in the data
+folder and keeps one older file. `log4j2-spawnkeeper.xml` contains the pattern of the lines and the files. `LogSystem`
+passes it the values of `spawnkeeper.properties` as system properties, and starts it. The shutdown hook of Log4j is
+turned off in `log4j2.component.properties`, so that stopping the servers at the end is still logged. Messages of
+libraries only go to the standard error stream.
 
 - **Events.** Log the main events with `info`, and failures that Spawnkeeper handles with `warn`. Use `debug` for
-  details that only help to find an error. The setting `log.level` decides what is written.
-- **Errors.** `AppLog` logs uncaught exceptions, and `Texts.describe` logs every error it describes, so do not log the
+  details that only help to find an error. The setting `logging.level` decides what is written.
+- **Errors.** `LogSystem` logs uncaught exceptions, and `Texts.describe` logs every error it describes, so do not log the
   stack trace of an error that you also show. An error that is not shown needs `error`, or `warn` with a message. A
   `UserException` is logged as its text key, without a stack trace.
 - **Private data.** Users attach this file to public reports. Never log passwords, console commands, server output,
   player names, IP addresses, server names, or paths. Use `ServerProfile.logName` for a server and `Backups.logName` for
-  a backup, and only names from Modrinth for mods. The names of threads are in the file too. `LogFormatter` leaves out
-  the messages of exceptions, except for a few that are known to be harmless.
+  a backup, and only names from Modrinth for mods. The names of threads are in the file too.
+  `SafeThrowableConverter` leaves out the messages of exceptions, except for a few that are known to be harmless.
 
 **Files.** `SafeFiles` writes to a temporary file and then replaces the original, so an interrupted write does not
 damage it.

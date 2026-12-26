@@ -124,7 +124,7 @@ public final class AppStorage {
     }
 
     /**
-     * Where {@link AppLog} writes its files.
+     * Where {@link LogSystem} writes its files.
      */
     public Path logDirectory() {
         return directory;

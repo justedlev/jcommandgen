@@ -1,11 +1,11 @@
 package io.github.justedlev.spawnkeeper.download;
 
 import io.github.justedlev.spawnkeeper.UserException;
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.ServerFiles;
 import io.github.justedlev.spawnkeeper.server.LaunchCommand;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,10 +20,10 @@ import java.util.stream.Stream;
 /**
  * Creates a server in an empty directory with an official installer, which runs as a separate process.
  */
+@Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class Installation {
 
-    private static final AppLog LOG = AppLog.of(Installation.class);
     private static final String INSTALLER = "installer.jar";
     /**
      * The installer of Forge and NeoForge writes this file itself, with the same content as its output.
@@ -171,7 +171,7 @@ final class Installation {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException e) {
-            LOG.error(e);
+            LOG.error("The files of the failed installation were not deleted", e);
         }
     }
 

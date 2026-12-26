@@ -2,8 +2,8 @@ package io.github.justedlev.spawnkeeper;
 
 import io.github.justedlev.spawnkeeper.download.ReleaseCheck;
 import io.github.justedlev.spawnkeeper.download.VersionCatalog;
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.AppStorage;
+import io.github.justedlev.spawnkeeper.files.LogSystem;
 import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.mods.catalog.ModCatalog;
 import io.github.justedlev.spawnkeeper.mods.catalog.ServerMods;
@@ -32,6 +32,7 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -39,9 +40,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+@Slf4j
 public class SpawnkeeperApplication extends Application {
-
-    private static final AppLog LOG = AppLog.of(SpawnkeeperApplication.class);
 
     private final AppStorage storage = AppStorage.create();
     /**
@@ -72,7 +72,7 @@ public class SpawnkeeperApplication extends Application {
             settings = storage.loadSettings();
             manager = new ServerManager(storage, configuration);
         } catch (IOException e) {
-            LOG.error(e);
+            LOG.error("The application cannot start", e);
             // Continuing with an empty list would overwrite the saved servers.
             Texts texts = new Texts("en");
             new Dialogs(null, texts, createThemes(Theme.DARK)).error(texts.get("error.startup", e.getMessage()));
@@ -226,7 +226,7 @@ public class SpawnkeeperApplication extends Application {
 
     static void startLog(AppStorage storage) {
         Configuration.Loaded loaded = Configuration.load(storage.configurationFile());
-        AppLog.start(storage.logDirectory(), loaded.configuration());
+        LogSystem.start(storage.logDirectory(), loaded.configuration());
         // Only the packaged jar file knows its version.
         String version = SpawnkeeperApplication.class.getPackage().getImplementationVersion();
         LOG.info("Spawnkeeper " + (version == null ? "(development version)" : version) + " started, Java "

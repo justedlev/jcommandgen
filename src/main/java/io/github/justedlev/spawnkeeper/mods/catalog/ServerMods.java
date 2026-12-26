@@ -1,11 +1,11 @@
 package io.github.justedlev.spawnkeeper.mods.catalog;
 
 import io.github.justedlev.spawnkeeper.UserException;
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.ServerLayout;
 import io.github.justedlev.spawnkeeper.server.Server;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,10 +24,9 @@ import java.util.stream.Collectors;
 /**
  * Installs, updates, and removes the mods of a server.
  */
+@Slf4j
 @RequiredArgsConstructor
 public final class ServerMods {
-
-    private static final AppLog LOG = AppLog.of(ServerMods.class);
 
     @Getter
     private final ModCatalog catalog;

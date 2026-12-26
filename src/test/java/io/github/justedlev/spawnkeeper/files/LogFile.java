@@ -1,11 +1,12 @@
 package io.github.justedlev.spawnkeeper.files;
 
 import io.github.justedlev.spawnkeeper.Configuration;
+import org.apache.logging.log4j.core.config.Configurator;
+import org.apache.logging.log4j.core.config.DefaultConfiguration;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.logging.Handler;
 
 /**
  * Writes the log to a folder of a test.
@@ -34,7 +35,7 @@ public final class LogFile implements AutoCloseable {
         try {
             Path file = Files.createDirectories(directory).resolve("test.properties");
             Files.writeString(file, settings);
-            AppLog.start(directory, Configuration.load(file).configuration());
+            LogSystem.start(directory, Configuration.load(file).configuration());
         } catch (IOException e) {
             throw new AssertionError(e);
         }
@@ -50,11 +51,7 @@ public final class LogFile implements AutoCloseable {
      */
     @Override
     public void close() {
-        for (Handler handler : AppLog.ALL.getHandlers()) {
-            AppLog.ALL.removeHandler(handler);
-            handler.close();
-        }
-        AppLog.ALL.setLevel(null);
+        Configurator.reconfigure(new DefaultConfiguration());
         Thread.setDefaultUncaughtExceptionHandler(previous);
     }
 }

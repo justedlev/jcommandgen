@@ -49,7 +49,8 @@ The entry point is `SpawnkeeperLauncher`. JavaFX refuses to start `SpawnkeeperAp
   that can fail, `map` or `mapTry` for each further step, `recover` with the exact exception, then `get`. Do not use
   `getOrElse`, `getOrNull`, `toJavaOptional`, or `toJavaStream`, which hide every exception; only
   `BackupSchedule` does. See the [development guide](docs/development.md#code-style) for examples.
-- **Lombok.** Use it for constructors and accessors without logic. Do not use `@SneakyThrows` or `@UtilityClass`.
+- **Lombok.** Use it for constructors and accessors without logic, and `@Slf4j` for logs. Do not use `@SneakyThrows` or
+  `@UtilityClass`.
 - **Layout.** Follow IntelliJ IDEA's formatting of the existing code, with lines of up to 120 characters:
   - A chain that does not fit on one line has one operation per line, with the source on the first one. A `Try` chain
     always does, except inside a lambda.

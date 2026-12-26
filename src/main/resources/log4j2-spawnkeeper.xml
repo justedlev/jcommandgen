@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LogSystem sets the system properties from spawnkeeper.properties and then loads this file. -->
+<Configuration status="WARN">
+
+    <Properties>
+        <!-- %safeEx is SafeThrowableConverter. Do not use %ex, which writes private data. The message stays in one line,
+             so that no text can look like an entry of its own. -->
+        <Property name="pattern">%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p %pid --- [%15.15t] %-40.40c{1.} : %replace{%enc{%m}{CRLF}}{[\x00-\x1F\x7F]}{}%safeEx%n</Property>
+    </Properties>
+
+    <Appenders>
+        <Console name="console" target="SYSTEM_ERR">
+            <PatternLayout pattern="${pattern}"/>
+        </Console>
+        <!-- The newest messages are in the file with the number 0. -->
+        <RollingFile name="file" fileName="${sys:spawnkeeper.logging.directory}/spawnkeeper.0.log"
+                     filePattern="${sys:spawnkeeper.logging.older-directory}/spawnkeeper.%i.log">
+            <PatternLayout pattern="${pattern}" charset="UTF-8"/>
+            <SizeBasedTriggeringPolicy size="${sys:spawnkeeper.logging.file-size}"/>
+            <DefaultRolloverStrategy fileIndex="min" max="${sys:spawnkeeper.logging.highest-index}">
+                <!-- Also deletes files that are left when the user chooses a lower number of files. -->
+                <Delete basePath="${sys:spawnkeeper.logging.directory}">
+                    <IfFileName regex="spawnkeeper\.(${sys:spawnkeeper.logging.unwanted-indexes})\.log"/>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <!-- Messages of the libraries stay out of the file, because they can contain private data. -->
+        <Root level="WARN">
+            <AppenderRef ref="console"/>
+        </Root>
+        <Logger name="io.github.justedlev.spawnkeeper" level="${sys:spawnkeeper.logging.level}">
+            <AppenderRef ref="file"/>
+        </Logger>
+    </Loggers>
+
+</Configuration>

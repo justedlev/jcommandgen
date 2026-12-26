@@ -1,6 +1,5 @@
 package io.github.justedlev.spawnkeeper;
 
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
@@ -21,7 +20,6 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.TreeSet;
 import java.util.function.Function;
-import java.util.logging.Level;
 
 /**
  * Technical settings that have no place in the interface. The defaults are in {@code spawnkeeper.properties} in the
@@ -61,17 +59,10 @@ public record Configuration(
     public static final String FILE = "spawnkeeper.properties";
 
     /**
-     * The levels of the log file, with the names that Spring Boot uses.
+     * The levels of the log file. Log4j has levels with the same names.
      */
-    @Getter
-    @RequiredArgsConstructor
     public enum LogLevel {
-        ERROR(Level.SEVERE),
-        WARN(Level.WARNING),
-        INFO(Level.INFO),
-        DEBUG(Level.FINE);
-
-        private final Level level;
+        ERROR, WARN, INFO, DEBUG
     }
 
     /**
@@ -109,9 +100,22 @@ public record Configuration(
         } catch (IOException | IllegalArgumentException e) {
             return new Loaded(defaults(), List.of(FILE + " is damaged, so the defaults are used"));
         }
+        renameOldKeys(custom);
         Values values = new Values(custom);
         Configuration configuration = values.configuration();
         return new Loaded(configuration, List.copyOf(values.problems));
+    }
+
+    /**
+     * Until version 1.1.0, the settings of the log started with "log".
+     */
+    private static void renameOldKeys(Properties custom) {
+        for (String name : List.of("file-size-kb", "files", "level")) {
+            Object value = custom.remove("log." + name);
+            if (value != null) {
+                custom.putIfAbsent("logging." + name, value);
+            }
+        }
     }
 
     /**
@@ -162,10 +166,10 @@ public record Configuration(
                     number("console.lines", 100, 100_000),
                     Duration.ofMillis(number("usage.interval-millis", 250, 60_000)),
                     Duration.ofSeconds(number("folder.open-timeout-seconds", 1, 60)),
-                    number("log.file-size-kb", 64, 102_400) * 1024,
-                    number("log.files", 1, 20),
+                    number("logging.file-size-kb", 64, 102_400) * 1024,
+                    number("logging.files", 1, 20),
                     value(
-                            "log.level", "ERROR, WARN, INFO, or DEBUG",
+                            "logging.level", "ERROR, WARN, INFO, or DEBUG",
                             text -> Optional.of(LogLevel.valueOf(text.toUpperCase(Locale.ROOT)))
                     )
             );

@@ -1,7 +1,6 @@
 package io.github.justedlev.spawnkeeper.mods.catalog;
 
 import io.github.justedlev.spawnkeeper.UserException;
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.mods.catalog.InstallPlan.Notice;
 import io.github.justedlev.spawnkeeper.mods.catalog.ModSide.ClientNeed;
 import io.github.justedlev.spawnkeeper.mods.catalog.ModVersion.Dependency;
@@ -10,6 +9,7 @@ import io.github.justedlev.spawnkeeper.server.Server;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -33,10 +33,10 @@ import java.util.stream.Collectors;
 /**
  * Copies the mods that players need from a server to a Minecraft client folder.
  */
+@Slf4j
 @RequiredArgsConstructor
 public final class ClientSync {
 
-    private static final AppLog LOG = AppLog.of(ClientSync.class);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
     public enum State {

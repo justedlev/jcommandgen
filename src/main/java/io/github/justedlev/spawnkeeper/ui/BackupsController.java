@@ -1,6 +1,5 @@
 package io.github.justedlev.spawnkeeper.ui;
 
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.Backups;
 import io.github.justedlev.spawnkeeper.files.Backups.Backup;
 import io.github.justedlev.spawnkeeper.files.Backups.Kind;
@@ -25,6 +24,7 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -47,9 +47,9 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+@Slf4j
 public class BackupsController {
 
-    private static final AppLog LOG = AppLog.of(BackupsController.class);
     private static final List<Integer> INTERVALS = List.of(1, 2, 3, 6, 12, 24);
     private static final int DEFAULT_INTERVAL = 24;
     /**
@@ -235,7 +235,7 @@ public class BackupsController {
                         showResult(server.automaticBackups().result());
                         refreshState();
                     }
-                }, LOG::error
+                }, error -> LOG.error("The backups were not read", error)
         );
         Path directory = server.profile().directoryPath();
         context.background().run(

@@ -10,7 +10,6 @@ import io.github.justedlev.spawnkeeper.download.QuiltCatalog;
 import io.github.justedlev.spawnkeeper.download.ServerSource;
 import io.github.justedlev.spawnkeeper.download.ServerSource.Download;
 import io.github.justedlev.spawnkeeper.download.ServerSource.Version;
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.materialfx.controls.MFXProgressBar;
@@ -30,6 +29,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.stage.DirectoryChooser;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
 import java.io.IOException;
@@ -44,9 +44,8 @@ import java.util.stream.Stream;
 /**
  * Downloads a server into a new directory, and installs it there if it needs that.
  */
+@Slf4j
 final class NewServerDialog extends Dialog<ServerProfile> {
-
-    private static final AppLog LOG = AppLog.of(NewServerDialog.class);
 
     /**
      * The names are part of the text keys.
