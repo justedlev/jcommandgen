@@ -5,7 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.OptionalInt;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -33,10 +33,10 @@ class MemorySizeTest {
     @Test
     void readsWhatItWrites() {
         for (int megabytes = 0; megabytes < 20_000; megabytes++) {
-            assertEquals(OptionalInt.of(megabytes), english.parse(english.format(megabytes)));
-            assertEquals(OptionalInt.of(megabytes), russian.parse(russian.format(megabytes)));
+            assertEquals(Optional.of(megabytes), english.parse(english.format(megabytes)));
+            assertEquals(Optional.of(megabytes), russian.parse(russian.format(megabytes)));
         }
-        assertEquals(OptionalInt.of(Integer.MAX_VALUE - 511), english.parse(english.format(Integer.MAX_VALUE - 511)));
+        assertEquals(Optional.of(Integer.MAX_VALUE - 511), english.parse(english.format(Integer.MAX_VALUE - 511)));
     }
 
     @ParameterizedTest
@@ -48,13 +48,13 @@ class MemorySizeTest {
             2048.0 mb | 2048
             """)
     void readsExactValues(String text, int megabytes) {
-        assertEquals(OptionalInt.of(megabytes), english.parse(" " + text + " "));
-        assertEquals(OptionalInt.of(megabytes), russian.parse(text));
+        assertEquals(Optional.of(megabytes), english.parse(" " + text + " "));
+        assertEquals(Optional.of(megabytes), russian.parse(text));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "GB", "-1024", "abc", "1.5", "2 TB", "1 2 GB", "999999999 GB", "99999999999"})
     void rejectsOtherTexts(String text) {
-        assertEquals(OptionalInt.empty(), english.parse(text));
+        assertEquals(Optional.empty(), english.parse(text));
     }
 }
