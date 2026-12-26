@@ -177,10 +177,8 @@ public record Configuration(
 
         private int number(String key, int lowest, int highest) {
             return value(
-                    key, "a whole number from " + lowest + " to " + highest, text -> {
-                        int number = Integer.parseInt(text);
-                        return number >= lowest && number <= highest ? Optional.of(number) : Optional.empty();
-                    }
+                    key, "a whole number from " + lowest + " to " + highest, text -> Optional.of(Integer.parseInt(text))
+                            .filter(number -> number >= lowest && number <= highest)
             );
         }
 

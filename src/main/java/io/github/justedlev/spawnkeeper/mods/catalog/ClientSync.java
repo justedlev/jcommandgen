@@ -192,8 +192,8 @@ public final class ClientSync {
                     // The library of Quilt cannot be next to the one of Fabric that the server uses.
                     boolean excluded = drafts.keySet().stream()
                             .anyMatch(key -> QuiltLibraries.exclude(target, key, project));
-                    Optional<ModVersion> added = excluded ? Optional.empty()
-                            : lookup.candidates(project, dependency).stream()
+                    List<ModVersion> candidates = excluded ? List.of() : lookup.candidates(project, dependency);
+                    Optional<ModVersion> added = candidates.stream()
                             .filter(version -> version.side().clientNeed() != ClientNeed.NONE)
                             .findFirst();
                     if (added.isEmpty()) {
@@ -302,7 +302,7 @@ public final class ClientSync {
         }
         LOG.info(server.profile().logName() + ": mods copied to a client: " + additions.size() + ", replaced there: "
                 + removals.size());
-        return removals.isEmpty() ? Optional.empty() : Optional.of(kept);
+        return Optional.of(kept).filter(folder -> !removals.isEmpty());
     }
 
     private static ModFolder.Addition copy(ModFolder folder, ModFolder.Entry entry, Path target)

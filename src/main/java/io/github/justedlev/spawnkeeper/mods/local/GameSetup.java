@@ -53,8 +53,9 @@ public record GameSetup(Loader loader, String minecraftVersion) {
         if (!client.isKnown()) {
             return Optional.of(Warning.of("mods.warning.loader.client", server.title()));
         }
-        return server.loads(client) ? Optional.empty()
-                : Optional.of(Warning.of("mods.warning.loader.different", client.title(), server.title()));
+        return Optional.of(client)
+                .filter(loader -> !server.loads(loader))
+                .map(loader -> Warning.of("mods.warning.loader.different", loader.title(), server.title()));
     }
 
     private static Optional<Warning> compareVersions(String client, String server) {
@@ -64,7 +65,8 @@ public record GameSetup(Loader loader, String minecraftVersion) {
         if (client.isEmpty()) {
             return Optional.of(Warning.of("mods.warning.version.client", server));
         }
-        return client.equals(server) ? Optional.empty()
-                : Optional.of(Warning.of("mods.warning.version.different", client, server));
+        return Optional.of(client)
+                .filter(version -> !version.equals(server))
+                .map(version -> Warning.of("mods.warning.version.different", version, server));
     }
 }

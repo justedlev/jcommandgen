@@ -42,15 +42,21 @@ final class ModLookup {
      */
     List<ModVersion> candidates(String project, Dependency dependency)
             throws IOException, InterruptedException, UserException {
-        Optional<ModVersion> chosen = dependency.versionId() == null ? Optional.empty() : pinned(dependency)
+        Optional<ModVersion> chosen = pinned(dependency)
                 .filter(version -> version.projectId().equals(project) && version.file() != null
                         && version.fits(target));
         return chosen.isPresent() ? List.of(chosen.get()) : catalog.versions(project, target);
     }
 
+    /**
+     * Returns the version that the author of the mod chose, or nothing if there is none or it is not in the catalog.
+     */
     private Optional<ModVersion> pinned(Dependency dependency)
             throws IOException, InterruptedException, UserException {
         String id = dependency.versionId();
+        if (id == null) {
+            return Optional.empty();
+        }
         if (!pinned.containsKey(id)) {
             pinned.put(id, catalog.versions(List.of(id)).get(id));
         }

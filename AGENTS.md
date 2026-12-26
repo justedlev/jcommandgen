@@ -44,7 +44,8 @@ The entry point is `SpawnkeeperLauncher`. JavaFX refuses to start `SpawnkeeperAp
   `try`/`catch` where work must stop at the first error or be undone. Never hide an exception in a `Try`, `Optional`, or
   stream.
 - **Optional chains.** Write one chain from the source to the final value, with each step as its own `map` or `filter`.
-  Use `isPresent` and `get` only if the next step throws a checked exception.
+  Use `isPresent` and `get` only if the next step throws a checked exception. Never choose between an empty and a filled
+  `Optional` with a ternary: use `filter`, or an `if` with an early return.
 - **Vavr.** Use only `Try`, and only to replace one type of exception with a default value: `of` with the first call
   that can fail, `map` or `mapTry` for each further step, `recover` with the exact exception, then `get`. Do not use
   `getOrElse`, `getOrNull`, `toJavaOptional`, or `toJavaStream`, which hide every exception; only

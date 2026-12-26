@@ -97,7 +97,10 @@ public final class ForgeFiles {
     public static Optional<String> installedVersion(Path directory, String serverFile) throws IOException {
         for (String script : isRunScript(serverFile) ? List.of(serverFile) : RUN_SCRIPTS) {
             Path file = directory.resolve(script);
-            Optional<String> version = Files.isRegularFile(file) ? findVersion(file) : Optional.empty();
+            if (!Files.isRegularFile(file)) {
+                continue;
+            }
+            Optional<String> version = findVersion(file);
             if (version.isPresent()) {
                 return version;
             }

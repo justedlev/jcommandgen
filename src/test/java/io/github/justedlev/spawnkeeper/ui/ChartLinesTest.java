@@ -5,8 +5,6 @@ import io.github.justedlev.spawnkeeper.server.UsageHistory;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.OptionalDouble;
-import java.util.OptionalInt;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,15 +17,14 @@ class ChartLinesTest {
      */
     private static UsageHistory.Point point(long nanos, int players) {
         return new UsageHistory.Point(
-                nanos, players < 0 ? OptionalInt.empty() : OptionalInt.of(players),
+                nanos, IntStream.of(players).filter(count -> count >= 0).findFirst(),
                 ResourceUsage.UNKNOWN
         );
     }
 
     private static List<List<ChartLines.Position>> lines(List<UsageHistory.Point> points, long from, long step) {
         return ChartLines.of(
-                points, point -> point.players().isEmpty() ? OptionalDouble.empty()
-                        : OptionalDouble.of(point.players().getAsInt()), from, step
+                points, point -> point.players().stream().asDoubleStream().findFirst(), from, step
         );
     }
 
