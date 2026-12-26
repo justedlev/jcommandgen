@@ -13,6 +13,7 @@ import java.nio.file.FileSystemException;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.MissingResourceException;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,7 +34,8 @@ public final class SafeThrowableConverter extends LogEventPatternConverter {
      * The status of a service, or the number that the system gives when a program cannot be started.
      */
     private static final Pattern CODE = Pattern.compile(
-            "(?:HTTP \\d{3}|(?:CreateProcess |Exec failed, )?error(?:=|: )\\d{1,5})\\b");
+            "(?:HTTP \\d{3}|(?:CreateProcess |Exec failed, )?error(?:=|: )\\d{1,5})\\b"
+    );
     /**
      * Frequent messages of the operating system.
      */
@@ -69,7 +71,10 @@ public final class SafeThrowableConverter extends LogEventPatternConverter {
             output.append(": ").append(user.key());
             StackTraceElement[] trace = user.getStackTrace();
             if (trace.length > 0) {
-                output.append(" (").append(trace[0].getFileName()).append(':').append(trace[0].getLineNumber())
+                output.append(" (")
+                        .append(trace[0].getFileName())
+                        .append(':')
+                        .append(trace[0].getLineNumber())
                         .append(')');
             }
         } else if (error != null) {
@@ -108,24 +113,25 @@ public final class SafeThrowableConverter extends LogEventPatternConverter {
         if (message == null) {
             return type;
         }
-        String harmless = harmless(error, message);
-        return type + (harmless == null ? " (message left out)" : ": " + harmless.replaceAll("\\p{Cntrl}+", " "));
+        return type + harmless(error, message)
+                .map(text -> ": " + text.replaceAll("\\p{Cntrl}+", " "))
+                .orElse(" (message left out)");
     }
 
-    private static String harmless(Throwable error, String message) {
+    private static Optional<String> harmless(Throwable error, String message) {
         return switch (error) {
             // The rest of the message is the path.
-            case FileSystemException file -> file.getReason();
+            case FileSystemException file -> Optional.ofNullable(file.getReason());
             // These describe the code and not the data.
-            case NullPointerException e -> message;
-            case IndexOutOfBoundsException e -> message;
-            case ClassCastException e -> message;
-            case MissingResourceException e -> message;
-            case NoClassDefFoundError e -> message;
-            case OutOfMemoryError e -> message;
+            case NullPointerException e -> Optional.of(message);
+            case IndexOutOfBoundsException e -> Optional.of(message);
+            case ClassCastException e -> Optional.of(message);
+            case MissingResourceException e -> Optional.of(message);
+            case NoClassDefFoundError e -> Optional.of(message);
+            case OutOfMemoryError e -> Optional.of(message);
             default -> {
                 Matcher code = CODE.matcher(message);
-                yield code.lookingAt() ? code.group() : SYSTEM.contains(message) ? message : null;
+                yield code.lookingAt() ? Optional.of(code.group()) : Optional.of(message).filter(SYSTEM::contains);
             }
         };
     }
@@ -151,5 +157,4 @@ public final class SafeThrowableConverter extends LogEventPatternConverter {
             return description;
         }
     }
-
 }

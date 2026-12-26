@@ -48,8 +48,12 @@ public final class LogSystem {
         set("file-size", maxFileSize);
         // Log4j always keeps one older file, so a single file needs the list below.
         set("highest-index", Math.max(1, configuration.logFiles() - 1));
-        set("unwanted-indexes", IntStream.rangeClosed(configuration.logFiles(), MAX_FILES)
-                .mapToObj(String::valueOf).collect(Collectors.joining("|")));
+        set(
+                "unwanted-indexes",
+                IntStream.rangeClosed(configuration.logFiles(), MAX_FILES)
+                        .mapToObj(String::valueOf)
+                        .collect(Collectors.joining("|"))
+        );
         IOException problem = null;
         try {
             Files.createDirectories(directory);
