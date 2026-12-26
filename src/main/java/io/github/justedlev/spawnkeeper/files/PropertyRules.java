@@ -17,7 +17,8 @@ public final class PropertyRules {
             // The server accepts port 0, but then listens on a random port.
             "server-port", new Range(1, 65535),
             "max-players", new Range(0, Integer.MAX_VALUE),
-            "view-distance", new Range(2, 32));
+            "view-distance", new Range(2, 32)
+    );
 
     /**
      * Returns the value to save. Spaces around a known number are removed, because the server would use the default
@@ -42,5 +43,4 @@ public final class PropertyRules {
 
     private record Range(int min, int max) {
     }
-
 }

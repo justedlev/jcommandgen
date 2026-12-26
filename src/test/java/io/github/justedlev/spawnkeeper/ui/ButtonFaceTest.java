@@ -32,9 +32,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The positions are from the original button: https://uiverse.io/Voxybuns/lucky-fireant-71 */
+/**
+ * The positions are from the original button: https://uiverse.io/Voxybuns/lucky-fireant-71
+ */
 @ExtendWith(JavaFxExtension.class)
 @Timeout(60)
 class ButtonFaceTest {
@@ -50,7 +55,8 @@ class ButtonFaceTest {
         TestWindow.onInterface(() -> {
             VBox root = new VBox(nodes);
             root.getStylesheets().addAll(Stream.of("style.css", "theme-dark.css")
-                    .map(name -> Themes.class.getResource("/gui/" + name).toExternalForm()).toList());
+                    .map(name -> Themes.class.getResource("/gui/" + name).toExternalForm())
+                    .toList());
             stage = new Stage();
             stage.setScene(new Scene(root, 500, 400));
             stage.show();
@@ -126,33 +132,41 @@ class ButtonFaceTest {
         for (ButtonBase button : List.of(text, icon, inStrip, toggle)) {
             for (String state : List.of("hover", "armed", "focused", "disabled")) {
                 set(button, state, true);
-                awaitPosition(button, switch (state) {
-                    case "hover" -> BELOW_MOUSE;
-                    case "armed" -> PRESSED;
-                    default -> NORMAL;
-                });
-                assertEquals(before, TestWindow.onInterface(() -> {
-                    stage.getScene().getRoot().layout();
-                    return all.stream().map(ButtonFaceTest::place).toList();
-                }), state);
+                awaitPosition(
+                        button, switch (state) {
+                            case "hover" -> BELOW_MOUSE;
+                            case "armed" -> PRESSED;
+                            default -> NORMAL;
+                        }
+                );
+                assertEquals(
+                        before, TestWindow.onInterface(() -> {
+                            stage.getScene().getRoot().layout();
+                            return all.stream().map(ButtonFaceTest::place).toList();
+                        }), state
+                );
                 set(button, state, false);
                 awaitPosition(button, NORMAL);
             }
         }
     }
 
-    /** A container that cuts off its content must not cut off the raised face. */
+    /**
+     * A container that cuts off its content must not cut off the raised face.
+     */
     @ParameterizedTest
     @ValueSource(strings = {"hover", "armed", "focused"})
     void drawsFaceInsideButton(String state) throws Exception {
         MFXButton button = button("Start", "");
         show(button);
         set(button, state, true);
-        awaitPosition(button, switch (state) {
-            case "hover" -> BELOW_MOUSE;
-            case "armed" -> PRESSED;
-            default -> NORMAL;
-        });
+        awaitPosition(
+                button, switch (state) {
+                    case "hover" -> BELOW_MOUSE;
+                    case "armed" -> PRESSED;
+                    default -> NORMAL;
+                }
+        );
         Bounds drawn = TestWindow.onInterface(() -> {
             Region face = face(button);
             double top = face.getBackground().getFills().getFirst().getInsets().getTop();
@@ -191,8 +205,10 @@ class ButtonFaceTest {
         TestWindow.onInterface(() -> {
             other.requestFocus();
             stage.getScene().getRoot().applyCss();
-            assertEquals(List.of(Color.web("#e8e8e8"), Color.web("#86c84f"), Color.web("#f0897b")),
-                    Stream.of(normal, primary, danger).map(ButtonFaceTest::color).toList());
+            assertEquals(
+                    List.of(Color.web("#e8e8e8"), Color.web("#86c84f"), Color.web("#f0897b")),
+                    Stream.of(normal, primary, danger).map(ButtonFaceTest::color).toList()
+            );
             assertEquals(2, face(primary).getBackground().getFills().size());
             assertEquals(Cursor.HAND, primary.getCursor());
             return null;
@@ -217,7 +233,9 @@ class ButtonFaceTest {
         awaitPosition(button, BELOW_MOUSE);
     }
 
-    /** The skin replaces its parts when the text or the icon changes. */
+    /**
+     * The skin replaces its parts when the text or the icon changes.
+     */
     @Test
     void movesNewIcon() throws Exception {
         MFXButton button = button("", "");
@@ -251,8 +269,11 @@ class ButtonFaceTest {
             awaitPosition(button, BELOW_MOUSE);
         }
         TestWindow.onInterface(() -> {
-            assertEquals(List.of(), Stream.of(comboBox, spinner)
-                    .flatMap(control -> control.lookupAll(".button-face").stream()).toList());
+            assertEquals(
+                    List.of(), Stream.of(comboBox, spinner)
+                            .flatMap(control -> control.lookupAll(".button-face").stream())
+                            .toList()
+            );
             return null;
         });
     }
@@ -280,7 +301,9 @@ class ButtonFaceTest {
         });
     }
 
-    /** Without the drawing, which moves. */
+    /**
+     * Without the drawing, which moves.
+     */
     private static Bounds place(Region region) {
         return new BoundingBox(region.getLayoutX(), region.getLayoutY(), region.getWidth(), region.getHeight());
     }
@@ -293,12 +316,16 @@ class ButtonFaceTest {
         return (Region) button.lookup(".button-face");
     }
 
-    /** Waits for the end of the animation. The text and the icon must be at the same place as the face. */
+    /**
+     * Waits for the end of the animation. The text and the icon must be at the same place as the face.
+     */
     private static void awaitPosition(ButtonBase button, double expected) throws Exception {
-        TestWindow.awaitTrue("The face is not at " + expected, () -> {
-            ObservableList<Node> parts = button.getChildrenUnmodifiable();
-            return parts.size() > 1 && parts.stream().allMatch(part -> Math.abs(part.getTranslateY() - expected) < 0.01);
-        });
+        TestWindow.awaitTrue(
+                "The face is not at " + expected, () -> {
+                    ObservableList<Node> parts = button.getChildrenUnmodifiable();
+                    return parts.size() > 1 && parts.stream()
+                            .allMatch(part -> Math.abs(part.getTranslateY() - expected) < 0.01);
+                }
+        );
     }
-
 }

@@ -7,7 +7,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ArgumentsTest {
 
@@ -21,8 +23,10 @@ class ArgumentsTest {
 
     @Test
     void keepsOtherCharactersLiterally() throws Exception {
-        assertEquals(List.of("C:\\dir\\", "it's", "$HOME", "%PATH%", "a&b", "мир"),
-                Arguments.split("\"C:\\dir\\\" it's $HOME %PATH% a&b мир"));
+        assertEquals(
+                List.of("C:\\dir\\", "it's", "$HOME", "%PATH%", "a&b", "мир"),
+                Arguments.split("\"C:\\dir\\\" it's $HOME %PATH% a&b мир")
+        );
     }
 
     @Test
@@ -35,8 +39,9 @@ class ArgumentsTest {
     @ParameterizedTest
     @ValueSource(strings = {"a\nb", "\"a\r\nb\"", "\"a\u001A\"", "a\0"})
     void rejectsControlCharacters(String line) {
-        assertEquals("error.arguments.control",
-                assertThrows(UserException.class, () -> Arguments.split(line)).key());
+        assertEquals(
+                "error.arguments.control",
+                assertThrows(UserException.class, () -> Arguments.split(line)).key()
+        );
     }
-
 }

@@ -21,7 +21,13 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(120)
 class QuiltCatalogTest {
@@ -43,11 +49,15 @@ class QuiltCatalogTest {
         service.serve("/manifest", "{'versions':[{'id':'1.21.1','type':'release','url':'B/minecraft'}]}");
         serveMinecraft(21, hash("SHA-1", MINECRAFT));
         service.serve("/server.jar", MINECRAFT);
-        service.serve("/v3/versions/game", "[{'version':'26.4-pre-1','stable':false},"
-                + "{'version':'1.21.1','stable':true}]");
+        service.serve(
+                "/v3/versions/game", "[{'version':'26.4-pre-1','stable':false},"
+                        + "{'version':'1.21.1','stable':true}]"
+        );
         serveInstaller(Behavior.SUCCEED);
-        catalog = new QuiltCatalog(service.uri(),
-                new VersionCatalog(service.uri().resolve("manifest"), TIMEOUT), TIMEOUT);
+        catalog = new QuiltCatalog(
+                service.uri(),
+                new VersionCatalog(service.uri().resolve("manifest"), TIMEOUT), TIMEOUT
+        );
     }
 
     @AfterEach
@@ -60,8 +70,10 @@ class QuiltCatalogTest {
     }
 
     private void serveMinecraft(int javaVersion, String sha1) {
-        service.serve("/minecraft", "{'javaVersion':{'majorVersion':" + javaVersion + "},'downloads':{'server':"
-                + "{'url':'B/server.jar','size':" + MINECRAFT.length + ",'sha1':'" + sha1 + "'}}}");
+        service.serve(
+                "/minecraft", "{'javaVersion':{'majorVersion':" + javaVersion + "},'downloads':{'server':"
+                        + "{'url':'B/server.jar','size':" + MINECRAFT.length + ",'sha1':'" + sha1 + "'}}}"
+        );
     }
 
     private void serveInstaller(Behavior behavior) throws Exception {
@@ -71,9 +83,11 @@ class QuiltCatalogTest {
     }
 
     private void serveInstallers(String sha256) {
-        service.serve("/v3/versions/installer", "[{'version':'0.16.0-beta.1','url':'B/beta.jar'},"
-                + "{'version':'0.15.1','url':'B/installer.jar','hashes':{'sha256':'" + sha256 + "'}},"
-                + "{'version':'0.15.0','url':'B/old.jar'}]");
+        service.serve(
+                "/v3/versions/installer", "[{'version':'0.16.0-beta.1','url':'B/beta.jar'},"
+                        + "{'version':'0.15.1','url':'B/installer.jar','hashes':{'sha256':'" + sha256 + "'}},"
+                        + "{'version':'0.15.0','url':'B/old.jar'}]"
+        );
     }
 
     private Version version(String id) throws Exception {
@@ -82,7 +96,12 @@ class QuiltCatalogTest {
 
     private UserException failure(String id) throws Exception {
         Version version = version(id);
-        return assertThrows(UserException.class, () -> catalog.download(version, directory, share -> { }));
+        return assertThrows(
+                UserException.class, () -> catalog.download(
+                        version, directory, share -> {
+                        }
+                )
+        );
     }
 
     @Test
@@ -94,24 +113,36 @@ class QuiltCatalogTest {
 
     @Test
     void installsServerThatCanBeStarted() throws Exception {
-        var download = catalog.download(version("1.21.1"), directory, share -> { });
+        var download = catalog.download(
+                version("1.21.1"), directory, share -> {
+                }
+        );
         assertEquals(directory.resolve("quilt-server-launch.jar"), download.jar());
         assertEquals(21, download.javaVersion());
         try (var files = Files.list(directory)) {
             // The installer and its messages are not needed anymore.
-            assertEquals(List.of("libraries", "quilt-server-launch.jar", "server.jar"),
-                    files.map(file -> file.getFileName().toString()).sorted().toList());
+            assertEquals(
+                    List.of("libraries", "quilt-server-launch.jar", "server.jar"),
+                    files.map(file -> file.getFileName().toString()).sorted().toList()
+            );
         }
         assertArrayEquals(MINECRAFT, Files.readAllBytes(directory.resolve("server.jar")));
         List<String> command = LaunchCommand.of(ServerProfile.create("Quilt", download.jar()));
         assertEquals("quilt-server-launch.jar", command.get(command.indexOf("-jar") + 1));
     }
 
-    /** The installer itself works with any Java, so the user can choose another one for the server afterwards. */
+    /**
+     * The installer itself works with any Java, so the user can choose another one for the server afterwards.
+     */
     @Test
     void installsServerThatNeedsNewerJava() throws Exception {
         serveMinecraft(99, hash("SHA-1", MINECRAFT));
-        assertEquals(99, catalog.download(version("1.21.1"), directory, share -> { }).javaVersion());
+        assertEquals(
+                99, catalog.download(
+                        version("1.21.1"), directory, share -> {
+                        }
+                ).javaVersion()
+        );
     }
 
     @Test
@@ -124,7 +155,10 @@ class QuiltCatalogTest {
 
         // The user can try again with the same name.
         serveInstaller(Behavior.SUCCEED);
-        assertTrue(Files.exists(catalog.download(version("1.21.1"), directory, share -> { }).jar()));
+        assertTrue(Files.exists(catalog.download(
+                version("1.21.1"), directory, share -> {
+                }
+        ).jar()));
     }
 
     @Test
@@ -163,7 +197,10 @@ class QuiltCatalogTest {
         CompletableFuture<Throwable> result = new CompletableFuture<>();
         Thread work = new Thread(() -> {
             try {
-                catalog.download(version, directory, share -> { });
+                catalog.download(
+                        version, directory, share -> {
+                        }
+                );
                 result.complete(null);
             } catch (Throwable e) {
                 result.complete(e);
@@ -181,5 +218,4 @@ class QuiltCatalogTest {
         assertFalse(installer.isAlive());
         assertFalse(Files.exists(directory));
     }
-
 }

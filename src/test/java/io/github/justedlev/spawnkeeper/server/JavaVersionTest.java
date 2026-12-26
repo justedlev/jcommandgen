@@ -9,7 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JavaVersionTest {
 
@@ -56,5 +57,4 @@ class JavaVersionTest {
         return JavaVersion.of(ServerProfile.create("Test", directory.resolve("server.jar"))
                 .withPaths(directory.toString(), javaPath));
     }
-
 }

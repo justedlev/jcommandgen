@@ -29,7 +29,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ServerModsTest {
 
@@ -91,8 +96,11 @@ class ServerModsTest {
 
         Overview overview = service.load(server);
         assertEquals(List.of("Mod A", "Mod B", "Mod C"), overview.mods().stream().map(InstalledMod::title).toList());
-        assertEquals(List.of("Mod A"), ServerMods.dependents(overview, overview.mods().get(1)).stream()
-                .map(InstalledMod::title).toList());
+        assertEquals(
+                List.of("Mod A"), ServerMods.dependents(overview, overview.mods().get(1)).stream()
+                        .map(InstalledMod::title)
+                        .toList()
+        );
         assertProblem("error.catalog.installed", () -> install("A"));
     }
 
@@ -127,7 +135,10 @@ class ServerModsTest {
 
         InstallPlan plan = install("A");
         assertEquals(List.of("a2", "b2"), ids(plan));
-        service.apply(server, plan, value -> { });
+        service.apply(
+                server, plan, value -> {
+                }
+        );
         assertEquals(List.of("A-a2.jar", "B-b2.jar"), ModFolderTest.names(mods));
         UserException missing = assertThrows(UserException.class, () -> install("C"));
         assertEquals(List.of("Mod C", "Quilt", "1.21.1"), List.of(missing.arguments()));
@@ -156,15 +167,19 @@ class ServerModsTest {
     @Test
     void replacesModsOfQuiltThatDoNotFitServer() throws Exception {
         useQuilt("1.21.1");
-        put("a1", modrinth.version("a1", "A").with("loaders", List.of("quilt"))
-                .with("game_versions", List.of("1.20.1")).content);
+        put(
+                "a1", modrinth.version("a1", "A").with("loaders", List.of("quilt"))
+                        .with("game_versions", List.of("1.20.1")).content
+        );
         modrinth.version("a2", "A");
         assertEquals(Set.of("a2"), updates());
     }
 
     @ParameterizedTest
-    @CsvSource({QuiltLibraries.FABRIC_API + ", " + QuiltLibraries.QUILTED_FABRIC_API,
-            QuiltLibraries.FABRIC_KOTLIN + ", " + QuiltLibraries.QUILT_KOTLIN})
+    @CsvSource(
+            {QuiltLibraries.FABRIC_API + ", " + QuiltLibraries.QUILTED_FABRIC_API,
+                    QuiltLibraries.FABRIC_KOTLIN + ", " + QuiltLibraries.QUILT_KOTLIN}
+    )
     void neverInstallsLibraryOfFabricAndQuiltTogether(String fabric, String quilt) throws Exception {
         useQuilt("1.21.1");
         modrinth.version("f1", fabric);
@@ -179,35 +194,55 @@ class ServerModsTest {
         assertProblem("error.catalog.incompatible", () -> install(fabric, quilt));
         assertProblem("error.catalog.incompatible", () -> install(fabric, "B"));
 
-        service.apply(server, install("A"), value -> { });
+        service.apply(
+                server, install("A"), value -> {
+                }
+        );
         InstallPlan plan = install("B");
         assertEquals(List.of("b1", "q1"), ids(plan));
-        assertEquals(List.of("Mod " + fabric),
-                plan.changes().get(1).replaced().stream().map(InstalledMod::title).toList());
-        service.apply(server, plan, value -> { });
-        assertEquals(Stream.of("A-a1.jar", "B-b1.jar", quilt + "-q1.jar").sorted().toList(),
-                ModFolderTest.names(mods).stream().sorted().toList());
+        assertEquals(
+                List.of("Mod " + fabric),
+                plan.changes().get(1).replaced().stream().map(InstalledMod::title).toList()
+        );
+        service.apply(
+                server, plan, value -> {
+                }
+        );
+        assertEquals(
+                Stream.of("A-a1.jar", "B-b1.jar", quilt + "-q1.jar").sorted().toList(),
+                ModFolderTest.names(mods).stream().sorted().toList()
+        );
 
         assertEquals(List.of("c1"), ids(install("C")));
         assertProblem("error.catalog.incompatible", () -> install(fabric));
         Overview overview = service.load(server);
         InstalledMod library = overview.mods().stream().filter(mod -> mod.isProject(quilt)).findFirst().orElseThrow();
-        assertEquals(List.of("Mod A", "Mod B"), ServerMods.dependents(overview, library).stream()
-                .map(InstalledMod::title).toList());
+        assertEquals(
+                List.of("Mod A", "Mod B"), ServerMods.dependents(overview, library).stream()
+                        .map(InstalledMod::title)
+                        .toList()
+        );
     }
 
     @Test
     void replacesLibraryOfQuiltForOtherMinecraftVersion() throws Exception {
         useQuilt("1.21.1");
-        put("q1", modrinth.version("q1", QuiltLibraries.QUILTED_FABRIC_API).with("loaders", List.of("quilt"))
-                .with("game_versions", List.of("1.20.1")).content);
+        put(
+                "q1", modrinth.version("q1", QuiltLibraries.QUILTED_FABRIC_API).with("loaders", List.of("quilt"))
+                        .with("game_versions", List.of("1.20.1")).content
+        );
         modrinth.version("f1", QuiltLibraries.FABRIC_API);
         modrinth.version("a1", "A").needs("required", QuiltLibraries.FABRIC_API, null);
-        service.apply(server, install("A"), value -> { });
+        service.apply(
+                server, install("A"), value -> {
+                }
+        );
         assertEquals(List.of("A-a1.jar", QuiltLibraries.FABRIC_API + "-f1.jar"), ModFolderTest.names(mods));
     }
 
-    /** Only Quilt has this rule. */
+    /**
+     * Only Quilt has this rule.
+     */
     @Test
     void keepsLibrariesOfOtherLoaders() throws Exception {
         modrinth.version("f1", QuiltLibraries.FABRIC_API);
@@ -216,8 +251,10 @@ class ServerModsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"minecraftforge/forge/1.21.1-52.1.22, Forge, forge, neoforge",
-            "neoforged/neoforge/21.1.268, NeoForge, neoforge, forge"})
+    @CsvSource(
+            {"minecraftforge/forge/1.21.1-52.1.22, Forge, forge, neoforge",
+                    "neoforged/neoforge/21.1.268, NeoForge, neoforge, forge"}
+    )
     void installsAndUpdatesModsOfForge(String version, String title, String loader, String other) throws Exception {
         useForge(version);
         modrinth.version("a1", "A").with("loaders", List.of(loader)).needs("required", "B", null);
@@ -235,7 +272,10 @@ class ServerModsTest {
         assertEquals("error.catalog.dependency", dependency.key());
         assertEquals(List.of("Mod D", "Mod C", title, "1.21.1"), List.of(dependency.arguments()));
 
-        service.apply(server, install("A"), value -> { });
+        service.apply(
+                server, install("A"), value -> {
+                }
+        );
         assertEquals(List.of("A-a1.jar", "B-b1.jar"), ModFolderTest.names(mods));
         assertEquals(Map.of(), service.load(server).updates());
 
@@ -244,7 +284,10 @@ class ServerModsTest {
         Overview overview = service.load(server);
         InstallPlan plan = service.planUpdate(overview, overview.mods());
         assertEquals(List.of("a4"), plan.changes().stream().map(change -> change.version().id()).toList());
-        service.apply(server, plan, value -> { });
+        service.apply(
+                server, plan, value -> {
+                }
+        );
         assertEquals(List.of("A-a4.jar", "B-b1.jar"), ModFolderTest.names(mods));
     }
 
@@ -253,7 +296,12 @@ class ServerModsTest {
         modrinth.version("a1", "A").with("loaders", List.of("fabric", "forge"));
         InstallPlan plan = install("A");
         useForge("minecraftforge/forge/1.21.1-52.1.22");
-        assertProblem("error.catalog.server-changed", () -> service.apply(server, plan, value -> { }));
+        assertProblem(
+                "error.catalog.server-changed", () -> service.apply(
+                        server, plan, value -> {
+                        }
+                )
+        );
         assertFalse(Files.exists(mods));
     }
 
@@ -268,10 +316,12 @@ class ServerModsTest {
         assertProblem("error.catalog.no-version", () -> install("B"));
         assertProblem("error.catalog.dependency", () -> install("C"));
         assertProblem("error.catalog.incompatible", () -> install("D", "E"));
-        assertProblem("error.catalog.incompatible", () -> {
-            put("d1");
-            install("E");
-        });
+        assertProblem(
+                "error.catalog.incompatible", () -> {
+                    put("d1");
+                    install("E");
+                }
+        );
     }
 
     @Test
@@ -280,8 +330,10 @@ class ServerModsTest {
         modrinth.version("b1", "B").with("environment", "client_only");
         InstallPlan plan = install("A");
         assertEquals(1, plan.changes().size());
-        assertEquals(List.of("catalog.notice.client-only", "catalog.notice.external"),
-                plan.notices().stream().map(InstallPlan.Notice::key).toList());
+        assertEquals(
+                List.of("catalog.notice.client-only", "catalog.notice.external"),
+                plan.notices().stream().map(InstallPlan.Notice::key).toList()
+        );
     }
 
     @Test
@@ -294,10 +346,20 @@ class ServerModsTest {
         put("f1", modrinth.version("f1", "F").content);
         for (String damaged : List.of("A", "B")) {
             InstallPlan plan = install(damaged);
-            assertProblem("error.download.checksum", () -> service.apply(server, plan, value -> { }));
+            assertProblem(
+                    "error.download.checksum", () -> service.apply(
+                            server, plan, value -> {
+                            }
+                    )
+            );
         }
         InstallPlan outside = install("C");
-        assertProblem("error.catalog.file-name", () -> service.apply(server, outside, value -> { }));
+        assertProblem(
+                "error.catalog.file-name", () -> service.apply(
+                        server, outside, value -> {
+                        }
+                )
+        );
         assertProblem("error.catalog.no-version", () -> install("D"));
         assertProblem("error.catalog.no-version", () -> install("E"));
         assertEquals(List.of("f1.jar"), ModFolderTest.names(mods));
@@ -321,7 +383,10 @@ class ServerModsTest {
 
         InstallPlan plan = service.planUpdate(overview, overview.mods().subList(0, 1));
         assertEquals("a1.jar", plan.changes().get(0).replaced().get(0).entry().fileName());
-        service.apply(server, plan, value -> { });
+        service.apply(
+                server, plan, value -> {
+                }
+        );
         assertEquals(List.of("A-a2.jar", "C-c1.jar", "b1.jar", "own.jar"), ModFolderTest.names(mods));
         assertEquals(Map.of(), service.load(server).updates());
     }
@@ -345,7 +410,12 @@ class ServerModsTest {
         InstalledMod mod = service.load(server).mods().get(0);
         server.whileStopped(() -> {
             assertTrue(server.isBusy());
-            assertProblem("error.server.busy", () -> service.apply(server, plan, value -> { }));
+            assertProblem(
+                    "error.server.busy", () -> service.apply(
+                            server, plan, value -> {
+                            }
+                    )
+            );
             assertProblem("error.server.busy", () -> service.remove(server, mod));
             assertProblem("error.server.busy", server::start);
             return null;
@@ -353,7 +423,12 @@ class ServerModsTest {
         assertFalse(modrinth.requests.contains("/files/b1"));
 
         ModTargetTest.launcher(directory.resolve("server"), "1.20.1");
-        assertProblem("error.catalog.server-changed", () -> service.apply(server, plan, value -> { }));
+        assertProblem(
+                "error.catalog.server-changed", () -> service.apply(
+                        server, plan, value -> {
+                        }
+                )
+        );
         service.remove(server, mod);
         assertEquals(List.of(), ModFolderTest.names(mods));
         assertFalse(server.isBusy());
@@ -374,8 +449,11 @@ class ServerModsTest {
     void readsUnknownSideAsUnknown() {
         assertEquals(ModSide.UNKNOWN, ModSide.of("something new"));
         assertEquals(ModSide.SERVER_ONLY, ModSide.of("server_only"));
-        assertEquals(Set.of(ModSide.CLIENT_ONLY, ModSide.SINGLEPLAYER_ONLY), Set.of(ModSide.values()).stream()
-                .filter(side -> !side.worksOnServer()).collect(Collectors.toSet()));
+        assertEquals(
+                Set.of(ModSide.CLIENT_ONLY, ModSide.SINGLEPLAYER_ONLY), Set.of(ModSide.values()).stream()
+                        .filter(side -> !side.worksOnServer())
+                        .collect(Collectors.toSet())
+        );
     }
 
     private void useForge(String version) throws Exception {
@@ -396,17 +474,28 @@ class ServerModsTest {
         try (LogFile log = LogFile.start(directory.resolve("log"))) {
             modrinth.version("a2", "A");
             Overview overview = service.load(server);
-            service.apply(server, service.planUpdate(overview, overview.mods()), value -> { });
+            service.apply(
+                    server, service.planUpdate(overview, overview.mods()), value -> {
+                    }
+            );
             modrinth.version("b1", "B");
-            service.apply(server, install("B"), value -> { });
+            service.apply(
+                    server, install("B"), value -> {
+                    }
+            );
             for (InstalledMod mod : service.load(server).mods()) {
                 service.remove(server, mod);
             }
-            List<String> messages = log.read().lines().map(line -> line.replaceFirst(".* : Server \\w{8}: ", ""))
+            List<String> messages = log.read().lines()
+                    .map(line -> line.replaceFirst(".* : Server \\w{8}: ", ""))
                     .toList();
-            assertEquals(List.of("updated a mod to A-a2.jar from A-a1.jar", "installed the mod B-b1.jar",
-                    "removed the mod A-a2.jar", "removed the mod (unknown to Modrinth)",
-                    "removed the mod B-b1.jar"), messages);
+            assertEquals(
+                    List.of(
+                            "updated a mod to A-a2.jar from A-a1.jar", "installed the mod B-b1.jar",
+                            "removed the mod A-a2.jar", "removed the mod (unknown to Modrinth)",
+                            "removed the mod B-b1.jar"
+                    ), messages
+            );
         }
     }
 
@@ -419,8 +508,11 @@ class ServerModsTest {
     }
 
     private InstallPlan install(String... projects) throws Exception {
-        return service.planInstall(service.load(server), List.of(projects).stream()
-                .map(id -> new ModProject(id, "Mod " + id, "", "", 0)).toList());
+        return service.planInstall(
+                service.load(server), List.of(projects).stream()
+                        .map(id -> new ModProject(id, "Mod " + id, "", "", 0))
+                        .toList()
+        );
     }
 
     private void put(String id) throws IOException {
@@ -435,5 +527,4 @@ class ServerModsTest {
     private static void assertProblem(String key, Executable action) {
         assertEquals(key, assertThrows(UserException.class, action).key());
     }
-
 }

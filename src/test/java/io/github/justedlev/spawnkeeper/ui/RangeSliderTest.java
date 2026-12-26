@@ -19,13 +19,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(JavaFxExtension.class)
 @Timeout(60)
 class RangeSliderTest {
 
-    /** The slider goes from 512 to 8192 in 15 steps of 40 pixels, between two handles of 12 pixels. */
+    /**
+     * The slider goes from 512 to 8192 in 15 steps of 40 pixels, between two handles of 12 pixels.
+     */
     private static final int STEP_WIDTH = 40;
     private static final int START = 12;
 
@@ -171,8 +174,10 @@ class RangeSliderTest {
         TestWindow.onInterface(() -> {
             slider = new RangeSlider();
             slider.setLimits(512, 8192, 512, 6144, value -> value + " units");
-            slider.setHandles("Start", value -> moves.add("low " + value),
-                    "Maximum", value -> moves.add("high " + value));
+            slider.setHandles(
+                    "Start", value -> moves.add("low " + value),
+                    "Maximum", value -> moves.add("high " + value)
+            );
             slider.show(low, high);
             new Scene(new Pane(slider));
             slider.resize(2 * START + 15 * STEP_WIDTH, 22);
@@ -194,8 +199,10 @@ class RangeSliderTest {
     }
 
     private void press(String handle, KeyCode key) {
-        Event.fireEvent(handle(handle),
-                new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, false, false, false, false));
+        Event.fireEvent(
+                handle(handle),
+                new KeyEvent(KeyEvent.KEY_PRESSED, "", key.getName(), key, false, false, false, false)
+        );
     }
 
     private void click(double x) {
@@ -210,8 +217,9 @@ class RangeSliderTest {
     }
 
     private void mouse(EventType<MouseEvent> type, double x, boolean still) {
-        Event.fireEvent(slider, new MouseEvent(type, x, 11, x, 11, MouseButton.PRIMARY, 1, false, false, false, false,
-                true, false, false, false, false, still, null));
+        Event.fireEvent(slider, new MouseEvent(
+                type, x, 11, x, 11, MouseButton.PRIMARY, 1, false, false, false, false,
+                true, false, false, false, false, still, null
+        ));
     }
-
 }

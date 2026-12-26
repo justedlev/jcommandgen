@@ -14,7 +14,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class ModFolderTest {
@@ -34,11 +35,17 @@ class ModFolderTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"../evil.jar", "..\\evil.jar", "/tmp/evil.jar", "C:evil.jar", "a/b.jar", ".jar", ".hidden.jar",
-            "evil.exe", "", "nul.jar", "COM1.x.jar", "line\nbreak.jar", "zero\0.jar", "what?.jar"})
+    @ValueSource(
+            strings = {"../evil.jar", "..\\evil.jar", "/tmp/evil.jar", "C:evil.jar", "a/b.jar", ".jar", ".hidden.jar",
+                    "evil.exe", "", "nul.jar", "COM1.x.jar", "line\nbreak.jar", "zero\0.jar", "what?.jar"}
+    )
     void refusesUnsafeNames(String name) throws IOException {
-        assertEquals("error.catalog.file-name", assertThrows(UserException.class,
-                () -> folder.change(List.of(), List.of(new Addition(source, name)), null)).key());
+        assertEquals(
+                "error.catalog.file-name", assertThrows(
+                        UserException.class,
+                        () -> folder.change(List.of(), List.of(new Addition(source, name)), null)
+                ).key()
+        );
         assertEquals(List.of(), names(mods));
         assertEquals(List.of("mods", "source"), names(directory));
     }
@@ -64,15 +71,27 @@ class ModFolderTest {
     @Test
     void neverOverwritesOtherFiles() throws IOException {
         Files.writeString(mods.resolve("a.jar"), "user");
-        assertEquals("error.catalog.file-exists", assertThrows(UserException.class,
-                () -> folder.change(List.of(), List.of(new Addition(source, "a.jar")), null)).key());
-        assertEquals("error.catalog.file-exists", assertThrows(UserException.class, () -> folder.change(List.of(),
-                List.of(new Addition(source, "b.jar"), new Addition(source, "B.jar")), null)).key());
+        assertEquals(
+                "error.catalog.file-exists", assertThrows(
+                        UserException.class,
+                        () -> folder.change(List.of(), List.of(new Addition(source, "a.jar")), null)
+                ).key()
+        );
+        assertEquals(
+                "error.catalog.file-exists", assertThrows(
+                        UserException.class, () -> folder.change(
+                                List.of(),
+                                List.of(new Addition(source, "b.jar"), new Addition(source, "B.jar")), null
+                        )
+                ).key()
+        );
         assertEquals("user", Files.readString(mods.resolve("a.jar")));
         assertEquals(List.of("a.jar"), names(mods));
     }
 
-    /** A server can run as another user than the application. */
+    /**
+     * A server can run as another user than the application.
+     */
     @Test
     void addedModsHaveTheUsualPermissions() throws Exception {
         assumeTrue(Files.getFileStore(mods).supportsFileAttributeView("posix"));
@@ -104,8 +123,10 @@ class ModFolderTest {
         // The second file cannot be moved there, after the first one has been.
         Path kept = Files.createDirectory(directory.resolve("kept"));
         Files.writeString(Files.createDirectory(kept.resolve("b.jar")).resolve("x"), "x");
-        assertThrows(IOException.class,
-                () -> folder.change(folder.list(), List.of(new Addition(source, "a.jar")), kept));
+        assertThrows(
+                IOException.class,
+                () -> folder.change(folder.list(), List.of(new Addition(source, "a.jar")), kept)
+        );
         assertEquals("old a", Files.readString(mods.resolve("a.jar")));
         assertEquals("old b", Files.readString(mods.resolve("b.jar")));
         assertEquals(List.of("a.jar", "b.jar"), names(mods));
@@ -116,8 +137,12 @@ class ModFolderTest {
         Files.writeString(mods.resolve("a.jar"), "old");
         var entries = folder.list();
         Files.writeString(mods.resolve("a.jar"), "changed by the user");
-        assertEquals("error.catalog.changed", assertThrows(UserException.class,
-                () -> folder.change(entries, List.of(), null)).key());
+        assertEquals(
+                "error.catalog.changed", assertThrows(
+                        UserException.class,
+                        () -> folder.change(entries, List.of(), null)
+                ).key()
+        );
         assertEquals("changed by the user", Files.readString(mods.resolve("a.jar")));
     }
 
@@ -126,5 +151,4 @@ class ModFolderTest {
             return files.map(file -> file.getFileName().toString()).sorted().toList();
         }
     }
-
 }

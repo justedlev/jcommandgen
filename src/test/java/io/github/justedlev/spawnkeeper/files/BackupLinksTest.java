@@ -19,9 +19,15 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Worlds that are links or contain links. */
+/**
+ * Worlds that are links or contain links.
+ */
 @Timeout(30)
 class BackupLinksTest {
 
@@ -139,8 +145,10 @@ class BackupLinksTest {
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(empty))) {
             zip.putNextEntry(new ZipEntry("world/"));
         }
-        assertEquals("error.backup.empty",
-                assertThrows(UserException.class, () -> Backups.restore(server, empty)).key());
+        assertEquals(
+                "error.backup.empty",
+                assertThrows(UserException.class, () -> Backups.restore(server, empty)).key()
+        );
         assertTrue(Files.isSymbolicLink(server.resolve("world")));
         assertEquals("current", Files.readString(server.resolve("world/level.dat")));
     }
@@ -193,5 +201,4 @@ class BackupLinksTest {
             throw e;
         }
     }
-
 }

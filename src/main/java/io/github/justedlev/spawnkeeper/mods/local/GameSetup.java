@@ -13,25 +13,34 @@ public record GameSetup(Loader loader, String minecraftVersion) {
 
     static final GameSetup UNKNOWN = new GameSetup(Loader.UNKNOWN, "");
 
-    /** A problem to show to the user. The key refers to a text in the {@code i18n} resource bundle. */
+    /**
+     * A problem to show to the user. The key refers to a text in the {@code i18n} resource bundle.
+     */
     public record Warning(String key, List<Object> arguments) {
 
         private static Warning of(String key, Object... arguments) {
             return new Warning(key, List.of(arguments));
         }
-
     }
 
-    /** Fills in what is not known here. */
+    /**
+     * Fills in what is not known here.
+     */
     GameSetup or(GameSetup other) {
-        return new GameSetup(loader.isKnown() ? loader : other.loader,
-                minecraftVersion.isEmpty() ? other.minecraftVersion : minecraftVersion);
+        return new GameSetup(
+                loader.isKnown() ? loader : other.loader,
+                minecraftVersion.isEmpty() ? other.minecraftVersion : minecraftVersion
+        );
     }
 
-    /** Reasons why mods of the client may not work on the server. */
+    /**
+     * Reasons why mods of the client may not work on the server.
+     */
     static List<Warning> compare(GameSetup client, GameSetup server) {
-        return Stream.of(compareLoaders(client.loader, server.loader),
-                compareVersions(client.minecraftVersion, server.minecraftVersion)).flatMap(Optional::stream).toList();
+        return Stream.of(
+                compareLoaders(client.loader, server.loader),
+                compareVersions(client.minecraftVersion, server.minecraftVersion)
+        ).flatMap(Optional::stream).toList();
     }
 
     private static Optional<Warning> compareLoaders(Loader client, Loader server) {
@@ -58,5 +67,4 @@ public record GameSetup(Loader loader, String minecraftVersion) {
         return client.equals(server) ? Optional.empty()
                 : Optional.of(Warning.of("mods.warning.version.different", client, server));
     }
-
 }

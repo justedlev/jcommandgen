@@ -16,7 +16,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FilesTest {
 
@@ -25,14 +28,18 @@ class FilesTest {
 
     @Test
     void updatesOnlyChangedProperties() throws IOException {
-        Path file = Files.writeString(directory.resolve("server.properties"),
-                "#Minecraft\nmotd=Hi \\\n  there\npvp=true\ncustom\\:key=C\\:\\\\x\n");
+        Path file = Files.writeString(
+                directory.resolve("server.properties"),
+                "#Minecraft\nmotd=Hi \\\n  there\npvp=true\ncustom\\:key=C\\:\\\\x\n"
+        );
         assertEquals("C:\\x", PropertiesFile.read(file).get("custom:key"));
         assertEquals("Hi there", PropertiesFile.read(file).get("motd"));
 
         PropertiesFile.update(file, Map.of("pvp", "false", "level-seed", " a\\b=Привет"));
-        assertEquals(List.of("#Minecraft", "motd=Hi \\", "  there", "pvp=false", "custom\\:key=C\\:\\\\x"),
-                Files.readAllLines(file).subList(0, 5));
+        assertEquals(
+                List.of("#Minecraft", "motd=Hi \\", "  there", "pvp=false", "custom\\:key=C\\:\\\\x"),
+                Files.readAllLines(file).subList(0, 5)
+        );
         assertEquals(" a\\b=Привет", PropertiesFile.read(file).get("level-seed"));
     }
 
@@ -53,8 +60,10 @@ class FilesTest {
 
     @Test
     void quotesStartScripts() throws Exception {
-        ServerProfile profile = new ServerProfile("id", "A", "/srv/it's 100%", "my server.jar",
-                1024, 2048, "/opt/java", "", "", false, true, false);
+        ServerProfile profile = new ServerProfile(
+                "id", "A", "/srv/it's 100%", "my server.jar",
+                1024, 2048, "/opt/java", "", "", false, true, false
+        );
         String shell = StartScript.shell(profile);
         assertTrue(shell.contains("cd '/srv/it'\\''s 100%' || exit 1\n"), shell);
         assertTrue(shell.contains("'-jar' 'my server.jar' 'nogui'"), shell);
@@ -65,33 +74,45 @@ class FilesTest {
 
     @Test
     void quotesCustomArgumentsInScripts() throws Exception {
-        ServerProfile profile = new ServerProfile("id", "A", "/srv", "a.jar", 1024, 2048, "/opt/java",
-                "\"-Da=b & calc\" -Db=%PATH% \"-Dc=C:\\my dir\\\\\"", "it's;$(id)`id` |more >x ^&", false, false, false);
+        ServerProfile profile = new ServerProfile(
+                "id", "A", "/srv", "a.jar", 1024, 2048, "/opt/java",
+                "\"-Da=b & calc\" -Db=%PATH% \"-Dc=C:\\my dir\\\\\"", "it's;$(id)`id` |more >x ^&", false, false, false
+        );
         String shell = StartScript.shell(profile);
-        assertTrue(shell.endsWith(" '-Da=b & calc' '-Db=%PATH%' '-Dc=C:\\my dir\\\\' '-jar' 'a.jar' 'nogui'"
-                + " 'it'\\''s;$(id)`id`' '|more' '>x' '^&'\n"), shell);
+        assertTrue(
+                shell.endsWith(" '-Da=b & calc' '-Db=%PATH%' '-Dc=C:\\my dir\\\\' '-jar' 'a.jar' 'nogui'"
+                        + " 'it'\\''s;$(id)`id`' '|more' '>x' '^&'\n"), shell
+        );
         String batch = StartScript.batch(profile);
-        assertTrue(batch.endsWith(" \"-Da=b & calc\" \"-Db=%%PATH%%\" \"-Dc=C:\\my dir\\\\\\\\\" \"-jar\" \"a.jar\""
-                + " \"nogui\" \"it's;$(id)`id`\" \"|more\" \">x\" \"^&\"\r\npause\r\n"), batch);
+        assertTrue(
+                batch.endsWith(" \"-Da=b & calc\" \"-Db=%%PATH%%\" \"-Dc=C:\\my dir\\\\\\\\\" \"-jar\" \"a.jar\""
+                        + " \"nogui\" \"it's;$(id)`id`\" \"|more\" \">x\" \"^&\"\r\npause\r\n"), batch
+        );
     }
 
     @Test
     void doesNotWriteScriptWithInvalidArguments() {
-        ServerProfile profile = new ServerProfile("id", "A", "/srv", "a.jar", 1024, 2048, "", "",
-                "\"a\ncalc\"", false, false, false);
+        ServerProfile profile = new ServerProfile(
+                "id", "A", "/srv", "a.jar", 1024, 2048, "", "",
+                "\"a\ncalc\"", false, false, false
+        );
         Path file = directory.resolve("start.cmd");
         assertThrows(UserException.class, () -> StartScript.write(profile, file));
         assertFalse(Files.exists(file));
     }
 
-    /** Runs the script with the scripting language of this system and compares what Java received. */
+    /**
+     * Runs the script with the scripting language of this system and compares what Java received.
+     */
     @Test
     void scriptPassesArgumentsUnchanged() throws Exception {
         boolean windows = System.getProperty("os.name").startsWith("Windows");
         ServerProfile created = ServerProfile.create("A", ArgumentPrinter.createJar(directory));
-        ServerProfile profile = new ServerProfile("id", "A", created.directory(), created.jarName(), 512, 512, "",
+        ServerProfile profile = new ServerProfile(
+                "id", "A", created.directory(), created.jarName(), 512, 512, "",
                 "\"-Dprinted=a & echo b\\\" -Dother=1",
-                "it's $(id) `id` %PATH% $HOME ; & | > < ^ ! C:\\dir\\ \"two words\\\" \"\" * end", false, false, false);
+                "it's $(id) `id` %PATH% $HOME ; & | > < ^ ! C:\\dir\\ \"two words\\\" \"\" * end", false, false, false
+        );
         Path script = directory.resolve(windows ? "start.cmd" : "start.sh");
         StartScript.write(profile, script);
         ProcessBuilder builder = windows
@@ -103,8 +124,12 @@ class FilesTest {
         process.getOutputStream().close();
         assertTrue(process.waitFor(30, TimeUnit.SECONDS));
         List<String> printed = Files.readAllLines(output).stream().filter(line -> line.startsWith("[")).toList();
-        assertEquals(List.of("[a & echo b\\]", "[nogui]", "[it's]", "[$(id)]", "[`id`]", "[%PATH%]", "[$HOME]", "[;]",
-                "[&]", "[|]", "[>]", "[<]", "[^]", "[!]", "[C:\\dir\\]", "[two words\\]", "[]", "[*]", "[end]"), printed);
+        assertEquals(
+                List.of(
+                        "[a & echo b\\]", "[nogui]", "[it's]", "[$(id)]", "[`id`]", "[%PATH%]", "[$HOME]", "[;]",
+                        "[&]", "[|]", "[>]", "[<]", "[^]", "[!]", "[C:\\dir\\]", "[two words\\]", "[]", "[*]", "[end]"
+                ), printed
+        );
     }
 
     @Test
@@ -135,8 +160,10 @@ class FilesTest {
     void damagedOrUnsafeArchiveLeavesWorldUntouched() throws Exception {
         write("world/level.dat", "current");
         write("backups/broken.zip", "not a zip");
-        assertThrows(UserException.class,
-                () -> Backups.restore(directory, directory.resolve("backups/broken.zip")));
+        assertThrows(
+                UserException.class,
+                () -> Backups.restore(directory, directory.resolve("backups/broken.zip"))
+        );
         Path unsafe = directory.resolve("backups/unsafe.zip");
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(unsafe))) {
             zip.putNextEntry(new ZipEntry("../../evil.txt"));
@@ -163,8 +190,10 @@ class FilesTest {
     @Test
     void refusesWorldOutsideServer() throws IOException {
         Files.writeString(directory.resolve("server.properties"), "level-name=../other\n");
-        assertEquals("error.backup.level-name",
-                assertThrows(UserException.class, () -> Backups.create(directory)).key());
+        assertEquals(
+                "error.backup.level-name",
+                assertThrows(UserException.class, () -> Backups.create(directory)).key()
+        );
     }
 
     private void write(String path, String content) throws IOException {
@@ -184,9 +213,10 @@ class FilesTest {
         Files.writeString(home.resolve(".spawnkeeper").resolve("settings.json"), "{\"language\":\"ru\"}");
         assertEquals(new AppStorage.Settings("ru", Map.of(), true, Theme.DARK, true), storage.loadSettings());
         // A newer version may have more themes.
-        Files.writeString(home.resolve(".spawnkeeper").resolve("settings.json"),
-                "{\"language\":\"ru\",\"theme\":\"OCEAN\"}");
+        Files.writeString(
+                home.resolve(".spawnkeeper").resolve("settings.json"),
+                "{\"language\":\"ru\",\"theme\":\"OCEAN\"}"
+        );
         assertEquals(new AppStorage.Settings("ru", Map.of(), true, Theme.DARK, true), storage.loadSettings());
     }
-
 }

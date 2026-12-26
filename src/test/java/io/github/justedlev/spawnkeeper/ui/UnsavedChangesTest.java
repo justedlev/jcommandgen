@@ -16,10 +16,12 @@ class UnsavedChangesTest {
     private final FakeForm launch = new FakeForm();
     private final List<List<String>> questions = new ArrayList<>();
     private Choice answer;
-    private final UnsavedChanges changes = new UnsavedChanges(names -> {
-        questions.add(names);
-        return answer;
-    }, rules.form("rules"), launch.form("launch"));
+    private final UnsavedChanges changes = new UnsavedChanges(
+            names -> {
+                questions.add(names);
+                return answer;
+            }, rules.form("rules"), launch.form("launch")
+    );
 
     @Test
     void doesNotAskWithoutChanges() {
@@ -87,12 +89,12 @@ class UnsavedChangesTest {
         private int saves;
 
         private UnsavedChanges.Form form(String name) {
-            return new UnsavedChanges.Form(name, () -> changed, () -> {
+            return new UnsavedChanges.Form(
+                    name, () -> changed, () -> {
                 saves++;
                 changed = !valid;
-            });
+            }
+            );
         }
-
     }
-
 }

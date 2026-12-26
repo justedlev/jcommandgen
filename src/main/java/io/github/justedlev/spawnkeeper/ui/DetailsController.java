@@ -18,11 +18,15 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
-/** The part of the dashboard with details that change rarely, most of them also known for a stopped server. */
+/**
+ * The part of the dashboard with details that change rarely, most of them also known for a stopped server.
+ */
 public class DetailsController {
 
     private static final String UNKNOWN = "\u2013";
-    /** Reading large worlds is slow and keeps the disk busy. */
+    /**
+     * Reading large worlds is slow and keeps the disk busy.
+     */
     private static final Duration PAUSE = Duration.ofMinutes(1);
 
     /**
@@ -41,34 +45,53 @@ public class DetailsController {
     private final LatestValue<Facts> facts;
     private final LatestValue<StorageUse> storage;
 
-    @FXML private Label lastStart;
-    @FXML private Label crashes;
-    @FXML private Label automaticRestarts;
-    @FXML private Label serverType;
-    @FXML private Label minecraftVersion;
-    @FXML private Label javaVersion;
-    @FXML private Label worldsSize;
-    @FXML private Label backupsSize;
-    @FXML private Label totalSize;
-    @FXML private Label freeSpace;
-    @FXML private Label lastBackup;
-    @FXML private Label backupResult;
-    @FXML private Label nextBackup;
+    @FXML
+    private Label lastStart;
+    @FXML
+    private Label crashes;
+    @FXML
+    private Label automaticRestarts;
+    @FXML
+    private Label serverType;
+    @FXML
+    private Label minecraftVersion;
+    @FXML
+    private Label javaVersion;
+    @FXML
+    private Label worldsSize;
+    @FXML
+    private Label backupsSize;
+    @FXML
+    private Label totalSize;
+    @FXML
+    private Label freeSpace;
+    @FXML
+    private Label lastBackup;
+    @FXML
+    private Label backupResult;
+    @FXML
+    private Label nextBackup;
 
     public DetailsController(UiContext context) {
         texts = context.texts();
         usageTexts = new UsageTexts(texts);
         facts = new LatestValue<>(context.background(), PAUSE, DetailsController::readFacts);
-        storage = new LatestValue<>(context.background(), PAUSE,
-                server -> StorageUse.measure(server.profile().directoryPath()));
+        storage = new LatestValue<>(
+                context.background(), PAUSE,
+                server -> StorageUse.measure(server.profile().directoryPath())
+        );
     }
 
     private static Facts readFacts(Server server) {
-        return new Facts(ServerSoftware.detect(server.profile()), JavaVersion.of(server.profile()).orElse(""),
+        return new Facts(
+                ServerSoftware.detect(server.profile()), JavaVersion.of(server.profile()).orElse(""),
                 // The tab with the backups shows the error.
                 Try.of(() -> Backups.last(server.profile().directoryPath()))
-                        .recover(IOException.class, e -> Optional.empty()).get().orElse(null),
-                server.allowsBackupWhileRunning());
+                        .recover(IOException.class, e -> Optional.empty())
+                        .get()
+                        .orElse(null),
+                server.allowsBackupWhileRunning()
+        );
     }
 
     /**
@@ -155,5 +178,4 @@ public class DetailsController {
     private static String orDash(String value) {
         return value.isEmpty() ? UNKNOWN : value;
     }
-
 }

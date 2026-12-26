@@ -20,7 +20,9 @@ import java.util.stream.Stream;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class JavaVersion {
 
-    /** Returns, for example, {@code 21.0.5}, or empty if it is not known. */
+    /**
+     * Returns, for example, {@code 21.0.5}, or empty if it is not known.
+     */
     public static Optional<String> of(ServerProfile profile) {
         try {
             return read(Path.of(profile.javaPath().isEmpty() ? LaunchCommand.defaultJava() : profile.javaPath()));
@@ -38,8 +40,12 @@ public final class JavaVersion {
         // On Linux, /usr/bin/java is a link to the real one.
         Path bin = executable.toRealPath().getParent();
         // Java 8 can also have its programs in "jre/bin".
-        Optional<Path> release = Stream.iterate(bin, Objects::nonNull, Path::getParent).skip(1).limit(2)
-                .map(home -> home.resolve("release")).filter(Files::isRegularFile).findFirst();
+        Optional<Path> release = Stream.iterate(bin, Objects::nonNull, Path::getParent)
+                .skip(1)
+                .limit(2)
+                .map(home -> home.resolve("release"))
+                .filter(Files::isRegularFile)
+                .findFirst();
         if (release.isEmpty()) {
             return Optional.empty();
         }
@@ -50,5 +56,4 @@ public final class JavaVersion {
         return Optional.of(properties.getProperty("JAVA_VERSION", "").replace("\"", "").trim())
                 .filter(version -> !version.isEmpty());
     }
-
 }

@@ -23,15 +23,21 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
-/** Reads the descriptions in mod files. Mods are untrusted, so none of their code is loaded. */
+/**
+ * Reads the descriptions in mod files. Mods are untrusted, so none of their code is loaded.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ModReader {
 
     private static final long MAX_UNPACKED = 128L * 1024 * 1024;
     private static final int MAX_DEPTH = 3;
-    private static final List<String> DESCRIPTIONS = List.of(ModMetadata.FABRIC_FILE, ModMetadata.QUILT_FILE,
-            ModMetadata.FORGE_FILE, ModMetadata.NEOFORGE_FILE);
-    /** Where Forge and NeoForge keep the libraries packed inside a mod. */
+    private static final List<String> DESCRIPTIONS = List.of(
+            ModMetadata.FABRIC_FILE, ModMetadata.QUILT_FILE,
+            ModMetadata.FORGE_FILE, ModMetadata.NEOFORGE_FILE
+    );
+    /**
+     * Where Forge and NeoForge keep the libraries packed inside a mod.
+     */
     private static final String FORGE_LIBRARIES = "META-INF/jarjar/";
 
     /**
@@ -49,7 +55,8 @@ final class ModReader {
                         .ifPresent(metadata -> descriptions.put(metadata.loader(), metadata));
             }
             Set<String> listedLibraries = descriptions.values().stream()
-                    .flatMap(metadata -> metadata.bundled().stream()).collect(Collectors.toSet());
+                    .flatMap(metadata -> metadata.bundled().stream())
+                    .collect(Collectors.toSet());
             Set<ModMetadata> bundled = readBundled(archive, listedLibraries);
             return describe(file, descriptions, bundled, loader);
         } catch (IllegalArgumentException e) {
@@ -58,9 +65,12 @@ final class ModReader {
         }
     }
 
-    private static ModFile describe(Path file, Map<Loader, ModMetadata> descriptions, Set<ModMetadata> bundled,
-                                    Loader loader) {
-        Set<String> provided = bundled.stream().flatMap(library -> library.ids().stream())
+    private static ModFile describe(
+            Path file, Map<Loader, ModMetadata> descriptions, Set<ModMetadata> bundled,
+            Loader loader
+    ) {
+        Set<String> provided = bundled.stream()
+                .flatMap(library -> library.ids().stream())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         String fileName = file.getFileName().toString();
         if (descriptions.isEmpty()) {
@@ -73,11 +83,15 @@ final class ModReader {
         // What the packed libraries need is left out: the loader ignores a library it cannot use.
         Set<String> dependencies = new LinkedHashSet<>(chosen.dependencies());
         dependencies.removeAll(provided);
-        return new ModFile(file, chosen.name().isEmpty() ? fileName : chosen.name(), chosen.version(),
-                Set.copyOf(descriptions.keySet()), chosen.side(), chosen.ids(), provided, dependencies);
+        return new ModFile(
+                file, chosen.name().isEmpty() ? fileName : chosen.name(), chosen.version(),
+                Set.copyOf(descriptions.keySet()), chosen.side(), chosen.ids(), provided, dependencies
+        );
     }
 
-    /** Returns nothing if there is no such description, or it is not usable. */
+    /**
+     * Returns nothing if there is no such description, or it is not usable.
+     */
     private static Optional<ModMetadata> parse(String name, Content content, String jarVersion)
             throws IOException {
         try {
@@ -99,7 +113,8 @@ final class ModReader {
         Set<ModMetadata> found = new LinkedHashSet<>();
         Budget budget = new Budget(MAX_UNPACKED);
         List<? extends ZipEntry> libraries = archive.stream()
-                .filter(entry -> isLibrary(entry.getName(), listedLibraries)).toList();
+                .filter(entry -> isLibrary(entry.getName(), listedLibraries))
+                .toList();
         for (ZipEntry library : libraries) {
             try (InputStream input = archive.getInputStream(library)) {
                 readLibrary(input, budget, 1, found);
@@ -137,7 +152,5 @@ final class ModReader {
     private interface Content {
 
         Optional<byte[]> read() throws IOException;
-
     }
-
 }

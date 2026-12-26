@@ -11,7 +11,9 @@ import java.nio.file.StandardCopyOption;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class SafeFiles {
 
-    /** Replaces the file in one step, so an interrupted write never leaves it half-written. */
+    /**
+     * Replaces the file in one step, so an interrupted write never leaves it half-written.
+     */
     static void write(Path file, byte[] content) throws IOException {
         Files.createDirectories(file.getParent());
         Path temporary = file.resolveSibling("." + file.getFileName() + ".tmp");
@@ -22,5 +24,4 @@ final class SafeFiles {
             Files.deleteIfExists(temporary);
         }
     }
-
 }

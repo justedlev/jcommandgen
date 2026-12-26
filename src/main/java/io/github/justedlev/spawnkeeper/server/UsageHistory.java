@@ -7,10 +7,14 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 
-/** The measurements of one server during the last hour, only kept in memory. All methods are thread-safe. */
+/**
+ * The measurements of one server during the last hour, only kept in memory. All methods are thread-safe.
+ */
 public final class UsageHistory {
 
-    /** How far back the measurements go. */
+    /**
+     * How far back the measurements go.
+     */
     public static final Duration LENGTH = Duration.ofHours(1);
 
     private final ArrayDeque<Point> points = new ArrayDeque<>();
@@ -28,10 +32,11 @@ public final class UsageHistory {
         private boolean isGap() {
             return players.isEmpty() && usage.equals(ResourceUsage.UNKNOWN);
         }
-
     }
 
-    /** Begins a new run of the server, which has its own highest values. */
+    /**
+     * Begins a new run of the server, which has its own highest values.
+     */
     synchronized void begin(long nanos) {
         gap(nanos);
         highestCpu = OptionalDouble.empty();
@@ -47,7 +52,9 @@ public final class UsageHistory {
         dropOld(point.nanos());
     }
 
-    /** Marks that the server is not measured now, so that charts do not connect the values before and after. */
+    /**
+     * Marks that the server is not measured now, so that charts do not connect the values before and after.
+     */
     synchronized void gap(long nanos) {
         if (!points.isEmpty() && !points.getLast().isGap()) {
             points.addLast(new Point(nanos, OptionalInt.empty(), ResourceUsage.UNKNOWN));
@@ -61,24 +68,31 @@ public final class UsageHistory {
         }
     }
 
-    /** All measurements, the oldest first. Points without any value separate the runs of the server. */
+    /**
+     * All measurements, the oldest first. Points without any value separate the runs of the server.
+     */
     public synchronized List<Point> points() {
         return List.copyOf(points);
     }
 
-    /** The last measurement, or unknown values if the server is not measured. */
+    /**
+     * The last measurement, or unknown values if the server is not measured.
+     */
     public synchronized ResourceUsage latest() {
         return points.isEmpty() ? ResourceUsage.UNKNOWN : points.getLast().usage();
     }
 
-    /** The highest share of the processors since the last start of the server. */
+    /**
+     * The highest share of the processors since the last start of the server.
+     */
     public synchronized OptionalDouble highestCpu() {
         return highestCpu;
     }
 
-    /** The highest number of bytes since the last start of the server. */
+    /**
+     * The highest number of bytes since the last start of the server.
+     */
     public synchronized OptionalLong highestMemory() {
         return highestMemory;
     }
-
 }

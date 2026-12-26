@@ -24,22 +24,30 @@ import java.util.regex.Pattern;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ForgeFiles {
 
-    /** Names of the scripts that the installers create. */
+    /**
+     * Names of the scripts that the installers create.
+     */
     public static final List<String> RUN_SCRIPTS = List.of("run.sh", "run.bat");
-    /** Options for Java that belong to the user. An update keeps this file. */
+    /**
+     * Options for Java that belong to the user. An update keeps this file.
+     */
     private static final String USER_ARGUMENTS = "user_jvm_args.txt";
 
     private static final Pattern ARGUMENT_FILE = Pattern.compile(
             "@\"?(libraries[/\\\\]net[/\\\\](?:minecraftforge|neoforged)[/\\\\](?:forge|neoforge)[/\\\\][^/\\\\\\s\"']+)"
                     + "[/\\\\](?:unix|win)_args\\.txt");
     private static final Pattern COMMENT = Pattern.compile("\\s*(?:#|::|@?rem\\b).*", Pattern.CASE_INSENSITIVE);
-    /** Files next to the scripts that look like the server. Current versions of Forge start the shim themselves. */
+    /**
+     * Files next to the scripts that look like the server. Current versions of Forge start the shim themselves.
+     */
     private static final Pattern OTHER_JAR = Pattern.compile("(?:neo)?forge-.*-(?:shim|installer)\\.jar");
 
     private static final Pattern MEMORY = Pattern.compile(
             "(-Xms|-ms|-XX:InitialHeapSize=|-Xmx|-mx|-XX:MaxHeapSize=)(\\d{1,15})([kmgt]?)", Pattern.CASE_INSENSITIVE);
 
-    /** Memory limits in megabytes. Null if they are not set. */
+    /**
+     * Memory limits in megabytes. Null if they are not set.
+     */
     public record Memory(Integer min, Integer max) {
     }
 
@@ -47,7 +55,9 @@ public final class ForgeFiles {
         return RUN_SCRIPTS.contains(fileName);
     }
 
-    /** Returns the file that starts the server when the user has chosen the given one, and checks a run script. */
+    /**
+     * Returns the file that starts the server when the user has chosen the given one, and checks a run script.
+     */
     public static Path serverFile(Path chosen) throws UserException, IOException {
         Path directory = chosen.toAbsolutePath().getParent();
         String name = chosen.getFileName().toString();
@@ -106,12 +116,16 @@ public final class ForgeFiles {
                 .map(version -> directory.resolve(script));
     }
 
-    /** Returns the file with the user's own options for Java, or nothing if there is none. */
+    /**
+     * Returns the file with the user's own options for Java, or nothing if there is none.
+     */
     public static Optional<String> userArgumentFile(Path directory) {
         return Optional.of(USER_ARGUMENTS).filter(file -> Files.isRegularFile(directory.resolve(file)));
     }
 
-    /** Reads the memory limits from the user's own options for Java. */
+    /**
+     * Reads the memory limits from the user's own options for Java.
+     */
     public static Memory memory(Path directory) throws IOException {
         Integer min = null;
         Integer max = null;
@@ -149,14 +163,16 @@ public final class ForgeFiles {
     }
 
     private static Optional<String> findVersion(Path runScript) throws IOException {
-        return lines(runScript).stream().filter(line -> !COMMENT.matcher(line).matches())
-                .map(ARGUMENT_FILE::matcher).filter(Matcher::find)
-                .map(matcher -> matcher.group(1).replace('\\', '/')).findFirst();
+        return lines(runScript).stream()
+                .filter(line -> !COMMENT.matcher(line).matches())
+                .map(ARGUMENT_FILE::matcher)
+                .filter(Matcher::find)
+                .map(matcher -> matcher.group(1).replace('\\', '/'))
+                .findFirst();
     }
 
     private static List<String> lines(Path file) throws IOException {
         // The user can edit these files in any encoding. This one accepts every byte, and the options are ASCII.
         return Files.readAllLines(file, StandardCharsets.ISO_8859_1);
     }
-
 }

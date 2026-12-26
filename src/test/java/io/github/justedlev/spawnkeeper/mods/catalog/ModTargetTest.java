@@ -17,7 +17,8 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ModTargetTest {
 
@@ -48,28 +49,38 @@ class ModTargetTest {
 
     @Test
     void acceptsNeoForgeServers() throws Exception {
-        assertEquals(new ModTarget(Loader.NEOFORGE, "1.21.1"),
-                ModTarget.detect(profile(forge(directory, "neoforged/neoforge/21.1.77"))));
+        assertEquals(
+                new ModTarget(Loader.NEOFORGE, "1.21.1"),
+                ModTarget.detect(profile(forge(directory, "neoforged/neoforge/21.1.77")))
+        );
         // A test version for a snapshot does not tell its Minecraft version for certain.
         Path snapshot = Files.createDirectory(directory.resolve("snapshot"));
-        assertProblem("error.catalog.unknown-version",
-                forge(snapshot, "neoforged/neoforge/26.1.0.0-alpha.2+snapshot-1"));
+        assertProblem(
+                "error.catalog.unknown-version",
+                forge(snapshot, "neoforged/neoforge/26.1.0.0-alpha.2+snapshot-1")
+        );
         // NeoForge for Minecraft 1.20.1 runs mods for Forge.
         Path early = Files.createDirectory(directory.resolve("early"));
-        assertEquals(new ModTarget(Loader.FORGE, "1.20.1"),
-                ModTarget.detect(profile(forge(early, "neoforged/forge/1.20.1-47.1.106"))));
+        assertEquals(
+                new ModTarget(Loader.FORGE, "1.20.1"),
+                ModTarget.detect(profile(forge(early, "neoforged/forge/1.20.1-47.1.106")))
+        );
     }
 
     @Test
     void acceptsForgeServers() throws Exception {
-        assertEquals(new ModTarget(Loader.FORGE, "1.20.1"),
-                ModTarget.detect(profile(forge(directory, "minecraftforge/forge/1.20.1-47.4.32"))));
+        assertEquals(
+                new ModTarget(Loader.FORGE, "1.20.1"),
+                ModTarget.detect(profile(forge(directory, "minecraftforge/forge/1.20.1-47.4.32")))
+        );
         assertEquals(new ModTarget(Loader.FORGE, "1.20.1"), ModTarget.detect(profile(directory.resolve("run.bat"))));
         Path old = Files.writeString(directory.resolve("forge-1.16.5-36.2.34.jar"), "");
         assertEquals(new ModTarget(Loader.FORGE, "1.16.5"), ModTarget.detect(profile(old)));
     }
 
-    /** These files can remain from another server, so they do not tell what the chosen file starts. */
+    /**
+     * These files can remain from another server, so they do not tell what the chosen file starts.
+     */
     @Test
     void doesNotGuessFromOtherFiles() throws Exception {
         Path script = forge(directory, "minecraftforge/forge/1.20.1-47.4.32");
@@ -109,16 +120,24 @@ class ModTargetTest {
     }
 
     static Path launcher(Path directory, String gameVersion) throws IOException {
-        return jar(directory.resolve("fabric.jar"), LAUNCHER,
-                Map.of("install.properties", "fabric-loader-version=0.16.14\ngame-version=" + gameVersion));
+        return jar(
+                directory.resolve("fabric.jar"), LAUNCHER,
+                Map.of("install.properties", "fabric-loader-version=0.16.14\ngame-version=" + gameVersion)
+        );
     }
 
-    /** Creates the files that the installer of Quilt leaves, and returns the one that starts the server. */
+    /**
+     * Creates the files that the installer of Quilt leaves, and returns the one that starts the server.
+     */
     static Path quilt(Path directory, String gameVersion) throws IOException {
-        jar(directory.resolve("server.jar"), "net.minecraft.bundler.Main",
-                Map.of("version.json", "{\"id\":\"" + gameVersion + "\"}"));
-        return jar(directory.resolve("quilt-server-launch.jar"),
-                "org.quiltmc.loader.impl.launch.server.QuiltServerLauncher", Map.of());
+        jar(
+                directory.resolve("server.jar"), "net.minecraft.bundler.Main",
+                Map.of("version.json", "{\"id\":\"" + gameVersion + "\"}")
+        );
+        return jar(
+                directory.resolve("quilt-server-launch.jar"),
+                "org.quiltmc.loader.impl.launch.server.QuiltServerLauncher", Map.of()
+        );
     }
 
     /**
@@ -128,17 +147,24 @@ class ModTargetTest {
      */
     static Path forge(Path directory, String version) throws IOException {
         Files.createDirectories(directory.resolve("libraries/net/" + version));
-        Files.writeString(directory.resolve("run.bat"),
-                "java @user_jvm_args.txt @libraries/net/" + version + "/win_args.txt %*\r\n");
-        return Files.writeString(directory.resolve("run.sh"),
-                "java @user_jvm_args.txt @libraries/net/" + version + "/unix_args.txt \"$@\"\n");
+        Files.writeString(
+                directory.resolve("run.bat"),
+                "java @user_jvm_args.txt @libraries/net/" + version + "/win_args.txt %*\r\n"
+        );
+        return Files.writeString(
+                directory.resolve("run.sh"),
+                "java @user_jvm_args.txt @libraries/net/" + version + "/unix_args.txt \"$@\"\n"
+        );
     }
 
     private static Path jar(Path jar, String main, Map<String, String> entries) throws IOException {
         Manifest manifest = new Manifest();
         manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
         manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, main);
-        try (OutputStream file = Files.newOutputStream(jar); JarOutputStream output = new JarOutputStream(file, manifest)) {
+        try (
+                OutputStream file = Files.newOutputStream(jar);
+                JarOutputStream output = new JarOutputStream(file, manifest)
+        ) {
             for (Map.Entry<String, String> entry : entries.entrySet()) {
                 output.putNextEntry(new JarEntry(entry.getKey()));
                 output.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
@@ -146,5 +172,4 @@ class ModTargetTest {
         }
         return jar;
     }
-
 }

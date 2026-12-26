@@ -21,9 +21,15 @@ import java.time.Duration;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The main events of a server are in the log file, and nothing private is. */
+/**
+ * The main events of a server are in the log file, and nothing private is.
+ */
 @Timeout(60)
 class EventLogTest {
 
@@ -43,8 +49,10 @@ class EventLogTest {
         folder = Files.createDirectory(home.resolve("Folder of Anna"));
         manager = new ServerManager(AppStorage.inHome(home), Configuration.defaults());
         ServerProfile created = ServerProfile.create("Server of Anna", FakeServer.createJar(folder));
-        server = manager.add(new ServerProfile(ID + "-0000-4000-8000-000000000000", created.name(),
-                created.directory(), created.jarName(), 512, 512, "", "-Dtoken=hunter2", "", false, false, true));
+        server = manager.add(new ServerProfile(
+                ID + "-0000-4000-8000-000000000000", created.name(),
+                created.directory(), created.jarName(), 512, 512, "", "-Dtoken=hunter2", "", false, false, true
+        ));
         Eula.setAccepted(folder, true);
         Files.writeString(folder.resolve("server.properties"), "rcon.password=hunter2\nserver-ip=\n");
         Files.writeString(Files.createDirectory(folder.resolve("world")).resolve("level.dat"), "world");
@@ -75,8 +83,10 @@ class EventLogTest {
 
     private void assertLogged(String level, String type, String message) throws IOException {
         String text = log.read();
-        assertTrue(text.lines().anyMatch(line -> line.contains(" " + level + " ") && line.contains("." + type + " ")
-                && line.contains(" : Server " + ID + ": " + message)), () -> message + "\n" + text);
+        assertTrue(
+                text.lines().anyMatch(line -> line.contains(" " + level + " ") && line.contains("." + type + " ")
+                        && line.contains(" : Server " + ID + ": " + message)), () -> message + "\n" + text
+        );
     }
 
     @Test
@@ -126,6 +136,11 @@ class EventLogTest {
         Path renamed = Files.move(backup, backup.resolveSibling("World of Anna.zip"));
         WorldBackup.restore(server, renamed);
         assertLogged("INFO", "WorldBackup", "restored the backup (name chosen by the user)");
+        WorldBackup.restoreAndDeleteCurrent(server, renamed);
+        assertLogged(
+                "INFO", "WorldBackup",
+                "restored the backup (name chosen by the user) without keeping the replaced world"
+        );
         WorldBackup.delete(server, renamed);
         assertLogged("INFO", "WorldBackup", "deleted the backup (name chosen by the user)");
 
@@ -171,7 +186,9 @@ class EventLogTest {
         assertTrue(Files.exists(folder));
     }
 
-    /** A folder that disappears or a full disk must not stop a server. */
+    /**
+     * A folder that disappears or a full disk must not stop a server.
+     */
     @Test
     void worksAfterLogWasClosed() throws Exception {
         String text = log.read();
@@ -180,5 +197,4 @@ class EventLogTest {
         awaitRunning();
         assertEquals(text, log.read());
     }
-
 }

@@ -7,7 +7,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.OptionalInt;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MemorySizeTest {
 
@@ -27,7 +27,9 @@ class MemorySizeTest {
         assertEquals(inRussian, russian.format(megabytes));
     }
 
-    /** Otherwise showing a server would change its limits. */
+    /**
+     * Otherwise showing a server would change its limits.
+     */
     @Test
     void readsWhatItWrites() {
         for (int megabytes = 0; megabytes < 20_000; megabytes++) {
@@ -55,5 +57,4 @@ class MemorySizeTest {
     void rejectsOtherTexts(String text) {
         assertEquals(OptionalInt.empty(), english.parse(text));
     }
-
 }

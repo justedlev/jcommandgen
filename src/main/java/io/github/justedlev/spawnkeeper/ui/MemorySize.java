@@ -7,7 +7,9 @@ import java.util.OptionalInt;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Writes memory limits in readable units without rounding them, and reads what users type. */
+/**
+ * Writes memory limits in readable units without rounding them, and reads what users type.
+ */
 final class MemorySize {
 
     private static final int MB_PER_GB = 1024;
@@ -22,7 +24,9 @@ final class MemorySize {
         locale = Locale.forLanguageTag(texts.language());
     }
 
-    /** Uses gigabytes only for whole and half ones, so {@link #parse} returns the same number. */
+    /**
+     * Uses gigabytes only for whole and half ones, so {@link #parse} returns the same number.
+     */
     String format(int megabytes) {
         if (megabytes < MB_PER_GB || megabytes % (MB_PER_GB / 2) != 0) {
             return texts.get("unit.mb", megabytes);
@@ -57,5 +61,4 @@ final class MemorySize {
     private boolean isUnit(String unit, String key, String english) {
         return unit.equalsIgnoreCase(texts.get(key, "").strip()) || unit.equalsIgnoreCase(english);
     }
-
 }

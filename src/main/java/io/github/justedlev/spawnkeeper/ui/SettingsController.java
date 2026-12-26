@@ -24,13 +24,17 @@ import java.util.List;
 import java.util.OptionalLong;
 import java.util.stream.Collectors;
 
-/** Edits how a server is launched. */
+/**
+ * Edits how a server is launched.
+ */
 public class SettingsController {
 
     private static final long SYSTEM_RAM_MB = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean.class)
             .getTotalMemorySize() / (1024 * 1024);
     private static final int RAM_STEP_MB = 512;
-    /** What the system needs for itself. The slider marks the values that leave less. */
+    /**
+     * What the system needs for itself. The slider marks the values that leave less.
+     */
     private static final int SYSTEM_RESERVE_MB = 2048;
 
     private static final int LISTED_FILES = 10;
@@ -45,21 +49,36 @@ public class SettingsController {
     private boolean loading;
     private boolean deleting;
 
-    @FXML private MFXTextField name;
-    @FXML private RangeSlider ram;
-    @FXML private TextField minRam;
-    @FXML private TextField maxRam;
-    @FXML private Label ramHint;
-    @FXML private MFXTextField jar;
-    @FXML private MFXTextField java;
-    @FXML private MFXTextField javaArguments;
-    @FXML private MFXTextField serverArguments;
-    @FXML private MFXToggleButton autoRestart;
-    @FXML private MFXToggleButton skipOutdated;
-    @FXML private MFXToggleButton serverWindow;
-    @FXML private Label status;
-    @FXML private MFXButton saveButton;
-    @FXML private MFXButton removeButton;
+    @FXML
+    private MFXTextField name;
+    @FXML
+    private RangeSlider ram;
+    @FXML
+    private TextField minRam;
+    @FXML
+    private TextField maxRam;
+    @FXML
+    private Label ramHint;
+    @FXML
+    private MFXTextField jar;
+    @FXML
+    private MFXTextField java;
+    @FXML
+    private MFXTextField javaArguments;
+    @FXML
+    private MFXTextField serverArguments;
+    @FXML
+    private MFXToggleButton autoRestart;
+    @FXML
+    private MFXToggleButton skipOutdated;
+    @FXML
+    private MFXToggleButton serverWindow;
+    @FXML
+    private Label status;
+    @FXML
+    private MFXButton saveButton;
+    @FXML
+    private MFXButton removeButton;
 
     public SettingsController(UiContext context) {
         this.context = context;
@@ -71,10 +90,12 @@ public class SettingsController {
     void initialize() {
         initializeMemory();
         java.setPromptText(texts.get("settings.java.prompt", LaunchCommand.defaultJava()));
-        List<ObservableValue<?>> inputs = List.of(name.textProperty(), minRam.textProperty(), maxRam.textProperty(),
+        List<ObservableValue<?>> inputs = List.of(
+                name.textProperty(), minRam.textProperty(), maxRam.textProperty(),
                 jar.textProperty(), java.textProperty(), javaArguments.textProperty(),
                 serverArguments.textProperty(), autoRestart.selectedProperty(), skipOutdated.selectedProperty(),
-                serverWindow.selectedProperty());
+                serverWindow.selectedProperty()
+        );
         inputs.forEach(input -> input.addListener((observable, old, value) -> {
             if (!loading) {
                 setChanged(true);
@@ -82,15 +103,21 @@ public class SettingsController {
         }));
     }
 
-    /** The fields contain the values of the form. The slider follows them, and only changes them if the user moves it. */
+    /**
+     * The fields contain the values of the form. The slider follows them, and only changes them if the user moves it.
+     */
     private void initializeMemory() {
         // Up to the last whole step that this computer has, but never without any space to move.
         int steps = Math.max(1, (int) Math.min(Integer.MAX_VALUE, SYSTEM_RAM_MB - ServerProfile.LOWEST_RAM_MB)
                 / RAM_STEP_MB);
-        ram.setLimits(ServerProfile.LOWEST_RAM_MB, ServerProfile.LOWEST_RAM_MB + steps * RAM_STEP_MB, RAM_STEP_MB,
-                (int) Math.min(Integer.MAX_VALUE, SYSTEM_RAM_MB - SYSTEM_RESERVE_MB), memorySize::format);
-        ram.setHandles(texts.get("settings.ram.min"), value -> minRam.setText(memorySize.format(value)),
-                texts.get("settings.ram.max"), value -> maxRam.setText(memorySize.format(value)));
+        ram.setLimits(
+                ServerProfile.LOWEST_RAM_MB, ServerProfile.LOWEST_RAM_MB + steps * RAM_STEP_MB, RAM_STEP_MB,
+                (int) Math.min(Integer.MAX_VALUE, SYSTEM_RAM_MB - SYSTEM_RESERVE_MB), memorySize::format
+        );
+        ram.setHandles(
+                texts.get("settings.ram.min"), value -> minRam.setText(memorySize.format(value)),
+                texts.get("settings.ram.max"), value -> maxRam.setText(memorySize.format(value))
+        );
         minRam.textProperty().addListener((observable, old, value) -> showMemory());
         maxRam.textProperty().addListener((observable, old, value) -> showMemory());
     }
@@ -105,8 +132,9 @@ public class SettingsController {
         } catch (UserException e) {
             problem = texts.get(e.key(), e.arguments());
         }
-        ramHint.setText(problem.isEmpty() ? texts.get("settings.ram.hint", memoryOfComputer(),
-                memorySize.format(SYSTEM_RESERVE_MB)) : problem);
+        ramHint.setText(problem.isEmpty()
+                ? texts.get("settings.ram.hint", memoryOfComputer(), memorySize.format(SYSTEM_RESERVE_MB))
+                : problem);
         ramHint.getStyleClass().setAll("label", problem.isEmpty() ? "muted" : "field-error");
     }
 
@@ -118,7 +146,9 @@ public class SettingsController {
         onSaved = action;
     }
 
-    /** Sets the changes to ask about before the server is removed. */
+    /**
+     * Sets the changes to ask about before the server is removed.
+     */
     void setUnsavedChanges(UnsavedChanges changes) {
         unsavedChanges = changes;
     }
@@ -210,8 +240,10 @@ public class SettingsController {
 
     @FXML
     void remove() {
-        if (!context.dialogs().confirm(texts.get("settings.remove.confirm", server.profile().name()),
-                texts.get("settings.remove")) || !unsavedChanges.canLeave()) {
+        if (!context.dialogs().confirm(
+                texts.get("settings.remove.confirm", server.profile().name()),
+                texts.get("settings.remove")
+        ) || !unsavedChanges.canLeave()) {
             return;
         }
         try {
@@ -222,39 +254,45 @@ public class SettingsController {
         }
     }
 
-    /** Deletes the server with its files. {@link MainController} notices when it has left the list. */
+    /**
+     * Deletes the server with its files. {@link MainController} notices when it has left the list.
+     */
     void delete() {
         if (deleting) {
             return;
         }
         deleting = true;
         Server target = server;
-        context.background().run(() -> context.manager().inspectFiles(target), contents -> {
-            if (context.dialogs().confirmIrreversible(describe(target, contents), texts.get("delete.action"))) {
-                delete(target, contents);
-            } else {
-                deleting = false;
-            }
-        }, error -> {
-            deleting = false;
-            context.dialogs().error(error);
-        });
+        context.background().run(
+                () -> context.manager().inspectFiles(target), contents -> {
+                    if (context.dialogs().confirmIrreversible(describe(target, contents), texts.get("delete.action"))) {
+                        delete(target, contents);
+                    } else {
+                        deleting = false;
+                    }
+                }, error -> {
+                    deleting = false;
+                    context.dialogs().error(error);
+                }
+        );
     }
 
     private void delete(Server target, ServerFiles.Contents contents) {
         if (server == target) {
             status.setText(texts.get("delete.running"));
         }
-        context.background().run(() -> {
-            context.manager().delete(target, contents);
-            return null;
-        }, result -> deleting = false, error -> {
-            deleting = false;
-            if (server == target) {
-                status.setText("");
-            }
-            context.dialogs().error(error);
-        });
+        context.background().run(
+                () -> {
+                    context.manager().delete(target, contents);
+                    return null;
+                }, result -> deleting = false, error -> {
+                    deleting = false;
+                    if (server == target) {
+                        status.setText("");
+                    }
+                    context.dialogs().error(error);
+                }
+        );
     }
 
     private String describe(Server target, ServerFiles.Contents contents) {
@@ -267,7 +305,9 @@ public class SettingsController {
     }
 
     private String names(List<Path> files) {
-        String names = files.stream().limit(LISTED_FILES).map(file -> file.getFileName().toString())
+        String names = files.stream()
+                .limit(LISTED_FILES)
+                .map(file -> file.getFileName().toString())
                 .collect(Collectors.joining(", "));
         int more = files.size() - LISTED_FILES;
         return more > 0 ? texts.get("delete.more", names, more) : names;
@@ -286,10 +326,11 @@ public class SettingsController {
     private ServerProfile read() throws UserException {
         Memory memory = readMemory();
         ServerProfile current = server.profile();
-        return new ServerProfile(current.id(), name.getText().trim(), current.directory(), jar.getText(),
-                memory.min(), memory.max(),
+        return new ServerProfile(
+                current.id(), name.getText().trim(), current.directory(), jar.getText(), memory.min(), memory.max(),
                 java.getText(), javaArguments.getText(), serverArguments.getText(),
-                serverWindow.isSelected(), skipOutdated.isSelected(), autoRestart.isSelected());
+                serverWindow.isSelected(), skipOutdated.isSelected(), autoRestart.isSelected()
+        );
     }
 
     private File existingDirectory() {
@@ -302,8 +343,9 @@ public class SettingsController {
         status.setText(changed ? texts.get("unsaved") : "");
     }
 
-    /** The limits in the form, in megabytes. */
+    /**
+     * The limits in the form, in megabytes.
+     */
     private record Memory(int min, int max) {
     }
-
 }

@@ -25,7 +25,9 @@ public class RangeSlider extends Region {
     private static final double HANDLE_WIDTH = 12;
     private static final double HANDLE_HEIGHT = 22;
     private static final double TRACK_HEIGHT = 6;
-    /** Different from the other part, so that not only the color shows it. */
+    /**
+     * Different from the other part, so that not only the color shows it.
+     */
     private static final double MARKED_HEIGHT = 12;
     private static final int PAGE_STEPS = 4;
     private static final PseudoClass MARKED = PseudoClass.getPseudoClass("marked");
@@ -45,7 +47,9 @@ public class RangeSlider extends Region {
     private IntFunction<String> format = Integer::toString;
 
     private Handle dragged;
-    /** From the value of the dragged handle to the mouse. */
+    /**
+     * From the value of the dragged handle to the mouse.
+     */
     private double dragOffset;
 
     public RangeSlider() {
@@ -75,13 +79,17 @@ public class RangeSlider extends Region {
         requestLayout();
     }
 
-    /** Sets the names of the handles, and what happens when the user moves one of them. */
+    /**
+     * Sets the names of the handles, and what happens when the user moves one of them.
+     */
     void setHandles(String lowName, IntConsumer onLow, String highName, IntConsumer onHigh) {
         low.setUp(lowName, onLow);
         high.setUp(highName, onHigh);
     }
 
-    /** Shows exactly these values, without calling the actions for moved handles. */
+    /**
+     * Shows exactly these values, without calling the actions for moved handles.
+     */
     void show(int newLow, int newHigh) {
         low.setValue(newLow);
         high.setValue(newHigh);
@@ -184,7 +192,9 @@ public class RangeSlider extends Region {
         return part;
     }
 
-    /** Can be moved with the keyboard, and is a slider of its own for screen readers. */
+    /**
+     * Can be moved with the keyboard, and is a slider of its own for screen readers.
+     */
     private final class Handle extends Region {
 
         private int value;
@@ -213,7 +223,9 @@ public class RangeSlider extends Region {
             }
         }
 
-        /** Stops at the other handle. */
+        /**
+         * Stops at the other handle.
+         */
         private void move(int target) {
             int allowed = this == low ? Math.min(target, high.value) : Math.max(target, low.value);
             if (allowed != value) {
@@ -222,7 +234,9 @@ public class RangeSlider extends Region {
             }
         }
 
-        /** Moves to the closest step in this direction first if the value is between two steps. */
+        /**
+         * Moves to the closest step in this direction first if the value is between two steps.
+         */
         private void increase(int steps) {
             if (value < max) {
                 move(Math.clamp(min + (long) (Math.floorDiv(value - min, step) + steps) * step, min, max));
@@ -282,7 +296,6 @@ public class RangeSlider extends Region {
                 default -> super.executeAccessibleAction(action, parameters);
             }
         }
-
     }
 
 }
