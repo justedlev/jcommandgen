@@ -3,7 +3,7 @@ package io.github.justedlev.spawnkeeper.ui;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Locale;
-import java.util.OptionalInt;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -39,23 +39,26 @@ final class MemorySize {
      * Returns megabytes, or empty if the text is not a size. A number without a unit is in megabytes. The English units
      * work in every language. Gigabytes are rounded to whole megabytes, because 1.3 GB is not a whole number of them.
      */
-    OptionalInt parse(String text) {
-        Matcher matcher = TYPED.matcher(text.strip());
-        if (!matcher.matches()) {
-            return OptionalInt.empty();
-        }
-        BigDecimal number = new BigDecimal(matcher.group(1).replace(',', '.'));
-        String unit = matcher.group(2);
-        BigDecimal megabytes;
+    Optional<Integer> parse(String text) {
+        return Optional.of(TYPED.matcher(text.strip()))
+                .filter(Matcher::matches)
+                .flatMap(typed -> megabytes(new BigDecimal(typed.group(1).replace(',', '.')), typed.group(2)))
+                .filter(megabytes -> megabytes.scale() <= 0)
+                .filter(megabytes -> megabytes.compareTo(LARGEST) <= 0)
+                .map(BigDecimal::intValueExact);
+    }
+
+    /**
+     * Returns empty if the unit is unknown. Only a number that was typed in megabytes can still have decimal places.
+     */
+    private Optional<BigDecimal> megabytes(BigDecimal number, String unit) {
         if (isUnit(unit, "unit.gb", "GB")) {
-            megabytes = number.multiply(BigDecimal.valueOf(MB_PER_GB)).setScale(0, RoundingMode.HALF_UP);
-        } else if (unit.isEmpty() || isUnit(unit, "unit.mb", "MB")) {
-            megabytes = number.stripTrailingZeros();
-        } else {
-            return OptionalInt.empty();
+            return Optional.of(number.multiply(BigDecimal.valueOf(MB_PER_GB)).setScale(0, RoundingMode.HALF_UP));
         }
-        return megabytes.scale() > 0 || megabytes.compareTo(LARGEST) > 0 ? OptionalInt.empty()
-                : OptionalInt.of(megabytes.intValueExact());
+        if (unit.isEmpty() || isUnit(unit, "unit.mb", "MB")) {
+            return Optional.of(number.stripTrailingZeros());
+        }
+        return Optional.empty();
     }
 
     private boolean isUnit(String unit, String key, String english) {
