@@ -27,7 +27,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ClientSyncTest {
 
@@ -95,7 +97,12 @@ class ClientSyncTest {
         assertEquals(Set.of("B", "C"), item(plan, "Mod A").requires());
         assertEquals(List.of("catalog.sync.dependency"), plan.notices().stream().map(InstallPlan.Notice::key).toList());
 
-        assertEquals(Optional.empty(), sync.apply(server, plan, plan.items(), value -> { }));
+        assertEquals(
+                Optional.empty(), sync.apply(
+                        server, plan, plan.items(), value -> {
+                        }
+                )
+        );
         assertEquals(List.of("C-c1.jar", "E-e1.jar", "a1.jar", "b1.jar", "own.jar"), ModFolderTest.names(clientMods));
         assertEquals("content of c1", Files.readString(clientMods.resolve("C-c1.jar")));
         assertEquals(List.of("mods"), ModFolderTest.names(client));
@@ -120,7 +127,10 @@ class ClientSyncTest {
         assertEquals("a2.jar", other.replaced().get(0).entry().fileName());
         assertEquals(State.CONFLICT, item(plan, "Mod B").state());
 
-        Path kept = sync.apply(server, plan, List.of(other), value -> { }).orElseThrow();
+        Path kept = sync.apply(
+                server, plan, List.of(other), value -> {
+                }
+        ).orElseThrow();
         assertEquals(List.of("B1.jar", "a1.jar", "own.jar"), ModFolderTest.names(clientMods));
         assertEquals("another mod with the same name", Files.readString(clientMods.resolve("B1.jar")));
         assertEquals(client.toRealPath(), kept.getParent());
@@ -137,11 +147,26 @@ class ClientSyncTest {
         Plan replaced = sync.plan(server, client);
 
         Files.writeString(clientMods.resolve("a2.jar"), "changed by the user");
-        assertProblem("error.catalog.changed", () -> sync.apply(server, replaced, replaced.items(), value -> { }));
+        assertProblem(
+                "error.catalog.changed", () -> sync.apply(
+                        server, replaced, replaced.items(), value -> {
+                        }
+                )
+        );
         Files.writeString(clientMods.resolve("a1.jar"), "added by the user");
-        assertProblem("error.catalog.file-exists", () -> sync.apply(server, added, added.items(), value -> { }));
+        assertProblem(
+                "error.catalog.file-exists", () -> sync.apply(
+                        server, added, added.items(), value -> {
+                        }
+                )
+        );
         Files.writeString(serverMods.resolve("a1.jar"), "changed on the server");
-        assertProblem("error.catalog.changed", () -> sync.apply(server, added, added.items(), value -> { }));
+        assertProblem(
+                "error.catalog.changed", () -> sync.apply(
+                        server, added, added.items(), value -> {
+                        }
+                )
+        );
 
         assertEquals(List.of("a1.jar", "a2.jar"), ModFolderTest.names(clientMods));
         assertEquals("changed by the user", Files.readString(clientMods.resolve("a2.jar")));
@@ -156,7 +181,12 @@ class ClientSyncTest {
                 .file("hashes", Map.of("sha512", "0".repeat(128)));
         put(serverMods, "a1");
         Plan plan = sync.plan(server, client);
-        assertProblem("error.download.checksum", () -> sync.apply(server, plan, plan.items(), value -> { }));
+        assertProblem(
+                "error.download.checksum", () -> sync.apply(
+                        server, plan, plan.items(), value -> {
+                        }
+                )
+        );
         assertEquals(List.of(), ModFolderTest.names(clientMods));
     }
 
@@ -166,8 +196,10 @@ class ClientSyncTest {
         modrinth.version("b1", "B").with("game_versions", List.of("1.20.1"));
         put(serverMods, "a1");
         put(clientMods, "b1");
-        assertEquals(List.of("catalog.sync.other-version", "catalog.sync.incompatible"),
-                sync.plan(server, client).notices().stream().map(InstallPlan.Notice::key).toList());
+        assertEquals(
+                List.of("catalog.sync.other-version", "catalog.sync.incompatible"),
+                sync.plan(server, client).notices().stream().map(InstallPlan.Notice::key).toList()
+        );
     }
 
     @ParameterizedTest
@@ -185,9 +217,14 @@ class ClientSyncTest {
         put(clientMods, "c1");
 
         Plan plan = sync.plan(server, client);
-        assertEquals(List.of(new InstallPlan.Notice("catalog.sync.other-version", List.of(title, "1.21.1", "Mod C"))),
-                plan.notices());
-        sync.apply(server, plan, plan.items(), value -> { });
+        assertEquals(
+                List.of(new InstallPlan.Notice("catalog.sync.other-version", List.of(title, "1.21.1", "Mod C"))),
+                plan.notices()
+        );
+        sync.apply(
+                server, plan, plan.items(), value -> {
+                }
+        );
         assertEquals(List.of("B-b1.jar", "a1.jar", "c1.jar"), ModFolderTest.names(clientMods));
     }
 
@@ -207,7 +244,10 @@ class ClientSyncTest {
         assertEquals(Set.of(QuiltLibraries.QUILTED_FABRIC_API), item(plan, "Mod A").requires());
         Item library = item(plan, "Mod " + QuiltLibraries.QUILTED_FABRIC_API);
         assertEquals(State.CONFLICT, library.state());
-        sync.apply(server, plan, plan.items(), value -> { });
+        sync.apply(
+                server, plan, plan.items(), value -> {
+                }
+        );
         assertEquals(List.of("a1.jar", "q1.jar"), ModFolderTest.names(clientMods));
     }
 
@@ -233,8 +273,10 @@ class ClientSyncTest {
         put(serverMods, "a1");
         put(serverMods, "f1");
         Plan plan = sync.plan(server, client);
-        assertEquals(Set.of("Mod A", "Mod B", "Mod " + QuiltLibraries.FABRIC_API),
-                plan.items().stream().map(Item::title).collect(Collectors.toSet()));
+        assertEquals(
+                Set.of("Mod A", "Mod B", "Mod " + QuiltLibraries.FABRIC_API),
+                plan.items().stream().map(Item::title).collect(Collectors.toSet())
+        );
         assertEquals(List.of("catalog.sync.dependency"), plan.notices().stream().map(InstallPlan.Notice::key).toList());
     }
 
@@ -255,7 +297,10 @@ class ClientSyncTest {
         Plan plan = sync.plan(server, instance);
         assertEquals(game.toRealPath().resolve("mods"), plan.folder());
         assertEquals("catalog.sync.no-folder", plan.notices().get(0).key());
-        sync.apply(server, plan, plan.items(), value -> { });
+        sync.apply(
+                server, plan, plan.items(), value -> {
+                }
+        );
         assertEquals(List.of("a1.jar"), ModFolderTest.names(game.resolve("mods")));
 
         assertProblem("error.sync.server-folder", () -> sync.plan(server, serverMods));
@@ -274,5 +319,4 @@ class ClientSyncTest {
     private static void assertProblem(String key, Executable action) {
         assertEquals(key, assertThrows(UserException.class, action).key());
     }
-
 }

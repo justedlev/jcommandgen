@@ -20,7 +20,9 @@ public final class ReleaseNotice {
     private boolean started;
     private String found;
 
-    /** @param save saves the choice of the user */
+    /**
+     * @param save saves the choice of the user
+     */
     public ReleaseNotice(ReleaseCheck check, Background background, boolean enabled, Consumer<Boolean> save) {
         this.check = check;
         this.background = background;
@@ -28,12 +30,16 @@ public final class ReleaseNotice {
         this.save = save;
     }
 
-    /** The version of this build, or null: only the packaged jar file knows it. */
+    /**
+     * The version of this build, or null: only the packaged jar file knows it.
+     */
     static String currentVersion() {
         return ReleaseNotice.class.getPackage().getImplementationVersion();
     }
 
-    /** The newer version to tell the user about, or null. */
+    /**
+     * The newer version to tell the user about, or null.
+     */
     ReadOnlyStringProperty newVersion() {
         return newVersion.getReadOnlyProperty();
     }
@@ -49,22 +55,25 @@ public final class ReleaseNotice {
         start();
     }
 
-    /** Checks in the background, unless this is turned off or has already been done. */
+    /**
+     * Checks in the background, unless this is turned off or has already been done.
+     */
     void start() {
         if (!enabled || started) {
             return;
         }
         started = true;
-        background.run(() -> check.newerThan(currentVersion()), version -> {
-            found = version.orElse(null);
-            update();
-        }, error -> {
-            // Being offline is normal, and the check is not important enough to interrupt the user.
-        });
+        background.run(
+                () -> check.newerThan(currentVersion()), version -> {
+                    found = version.orElse(null);
+                    update();
+                }, error -> {
+                    // Being offline is normal, and the check is not important enough to interrupt the user.
+                }
+        );
     }
 
     private void update() {
         newVersion.set(enabled ? found : null);
     }
-
 }

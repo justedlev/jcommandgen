@@ -7,7 +7,9 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 
-/** The {@code eula.txt} file, without which a Minecraft server refuses to start. */
+/**
+ * The {@code eula.txt} file, without which a Minecraft server refuses to start.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Eula {
 
@@ -25,5 +27,4 @@ public final class Eula {
     private static Path file(Path serverDirectory) {
         return serverDirectory.resolve("eula.txt");
     }
-
 }

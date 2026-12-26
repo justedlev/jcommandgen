@@ -28,7 +28,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(60)
 class BackupSchedulerTest {
@@ -46,7 +53,9 @@ class BackupSchedulerTest {
     private ServerManager manager;
     private Server server;
 
-    /** Stands still until a test moves it, and can do something in the middle of a backup. */
+    /**
+     * Stands still until a test moves it, and can do something in the middle of a backup.
+     */
     private static final class TestClock extends Clock {
 
         private Instant now = Instant.parse("2026-01-02T00:00:00Z");
@@ -73,7 +82,6 @@ class BackupSchedulerTest {
         public Clock withZone(ZoneId zone) {
             throw new UnsupportedOperationException();
         }
-
     }
 
     @BeforeEach
@@ -105,7 +113,9 @@ class BackupSchedulerTest {
         }
     }
 
-    /** Reads everything from the saved files, as after a restart of the application. The server is stopped. */
+    /**
+     * Reads everything from the saved files, as after a restart of the application. The server is stopped.
+     */
     private void reopen() throws Exception {
         server.process().kill();
         awaitInactive();
@@ -389,8 +399,10 @@ class BackupSchedulerTest {
 
     @Test
     void savesTheScheduleNextToTheServers() throws Exception {
-        assertEquals(SCHEDULE, new ServerManager(AppStorage.inHome(home), Configuration.defaults()).servers().get(0)
-                .automaticBackups().schedule());
+        assertEquals(
+                SCHEDULE, new ServerManager(AppStorage.inHome(home), Configuration.defaults()).servers().get(0)
+                        .automaticBackups().schedule()
+        );
 
         // Data from a version without automatic backups.
         Files.delete(home.resolve(".spawnkeeper/backups.json"));
@@ -398,11 +410,15 @@ class BackupSchedulerTest {
         assertEquals(server.profile(), loaded.profile());
         assertEquals(BackupSchedule.OFF, loaded.automaticBackups().schedule());
 
-        Files.writeString(home.resolve(".spawnkeeper/backups.json"),
-                "{\"" + server.profile().id() + "\": {\"intervalHours\": 5}, \"removed\": {\"new\": true}}");
-        assertEquals(new BackupSchedule(5, 10), new ServerManager(AppStorage.inHome(home), Configuration.defaults())
-                .servers().get(0)
-                .automaticBackups().schedule());
+        Files.writeString(
+                home.resolve(".spawnkeeper/backups.json"),
+                "{\"" + server.profile().id() + "\": {\"intervalHours\": 5}, \"removed\": {\"new\": true}}"
+        );
+        assertEquals(
+                new BackupSchedule(5, 10), new ServerManager(AppStorage.inHome(home), Configuration.defaults())
+                        .servers().get(0)
+                        .automaticBackups().schedule()
+        );
 
         // Starting with empty settings would overwrite the saved ones.
         Files.writeString(home.resolve(".spawnkeeper/backups.json"), "{");
@@ -435,14 +451,22 @@ class BackupSchedulerTest {
     void backsUpOnTheChosenDays() throws Exception {
         // A Friday.
         clock.now = at("2026-01-02T04:00");
-        manager.updateBackups(server, BackupSchedule.weekly(Set.of(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
-                LocalTime.of(4, 0), 10, clock.now));
+        manager.updateBackups(
+                server, BackupSchedule.weekly(
+                        Set.of(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
+                        LocalTime.of(4, 0), 10, clock.now
+                )
+        );
         start();
         for (int hour = 0; hour < 14 * 24; hour++) {
             checkAfter(Duration.ofHours(1));
         }
-        assertEquals(List.of("auto-2026-01-05_04-00-00.zip", "auto-2026-01-09_04-00-00.zip",
-                "auto-2026-01-12_04-00-00.zip", "auto-2026-01-16_04-00-00.zip"), backups());
+        assertEquals(
+                List.of(
+                        "auto-2026-01-05_04-00-00.zip", "auto-2026-01-09_04-00-00.zip",
+                        "auto-2026-01-12_04-00-00.zip", "auto-2026-01-16_04-00-00.zip"
+                ), backups()
+        );
         assertEquals(at("2026-01-19T04:00"), next());
     }
 
@@ -529,7 +553,9 @@ class BackupSchedulerTest {
         assertEquals(at("2024-01-03T04:00"), next());
     }
 
-    /** On 2026-03-29, the clocks in Berlin go from 02:00 to 03:00. */
+    /**
+     * On 2026-03-29, the clocks in Berlin go from 02:00 to 03:00.
+     */
     @Test
     void backsUpOnceWhenTheSetTimeIsSkipped() throws Exception {
         clock.zone = ZoneId.of("Europe/Berlin");
@@ -544,7 +570,9 @@ class BackupSchedulerTest {
         assertEquals(at("2026-03-31T02:30"), next());
     }
 
-    /** On 2026-10-25, the clocks in Berlin go from 03:00 back to 02:00. */
+    /**
+     * On 2026-10-25, the clocks in Berlin go from 03:00 back to 02:00.
+     */
     @Test
     void backsUpOnceWhenTheSetTimeComesTwice() throws Exception {
         clock.zone = ZoneId.of("Europe/Berlin");
@@ -582,8 +610,10 @@ class BackupSchedulerTest {
     @Test
     void savesSetTimes() throws Exception {
         Set<DayOfWeek> days = Set.of(DayOfWeek.SUNDAY, DayOfWeek.MONDAY);
-        for (BackupSchedule schedule : List.of(BackupSchedule.daily(LocalTime.of(4, 0), 3, clock.now),
-                BackupSchedule.weekly(days, LocalTime.of(23, 30), 100, clock.now))) {
+        for (BackupSchedule schedule : List.of(
+                BackupSchedule.daily(LocalTime.of(4, 0), 3, clock.now),
+                BackupSchedule.weekly(days, LocalTime.of(23, 30), 100, clock.now)
+        )) {
             manager.updateBackups(server, schedule);
             assertEquals(schedule, load().automaticBackups().schedule());
         }
@@ -592,13 +622,19 @@ class BackupSchedulerTest {
     @Test
     void replacesDamagedValues() throws Exception {
         LocalTime time = BackupSchedule.DEFAULT_TIME;
-        assertEquals(BackupSchedule.daily(time, 10, null),
-                load("{\"time\": \"25:99\", \"keep\": \"many\", \"since\": \"yesterday\"}"));
-        assertEquals(BackupSchedule.weekly(Set.of(DayOfWeek.SUNDAY), time, 5, null),
-                load("{\"time\": \"04:00\", \"days\": [\"SUNDAY\", \"NODAY\", 3], \"keep\": 5}"));
+        assertEquals(
+                BackupSchedule.daily(time, 10, null),
+                load("{\"time\": \"25:99\", \"keep\": \"many\", \"since\": \"yesterday\"}")
+        );
+        assertEquals(
+                BackupSchedule.weekly(Set.of(DayOfWeek.SUNDAY), time, 5, null),
+                load("{\"time\": \"04:00\", \"days\": [\"SUNDAY\", \"NODAY\", 3], \"keep\": 5}")
+        );
         for (String days : List.of("[]", "[\"NODAY\"]", "5", "{}")) {
-            assertEquals(BackupSchedule.weekly(BackupSchedule.DEFAULT_DAYS, time, 5, null),
-                    load("{\"time\": \"04:00\", \"days\": " + days + ", \"keep\": 5}"));
+            assertEquals(
+                    BackupSchedule.weekly(BackupSchedule.DEFAULT_DAYS, time, 5, null),
+                    load("{\"time\": \"04:00\", \"days\": " + days + ", \"keep\": 5}")
+            );
         }
         // A number that is too large must not turn into a small one, which would delete backups.
         assertEquals(new BackupSchedule(6, Integer.MAX_VALUE), load("{\"intervalHours\": 6, \"keep\": 4294967297}"));
@@ -614,9 +650,10 @@ class BackupSchedulerTest {
     }
 
     private BackupSchedule load(String saved) throws IOException {
-        Files.writeString(home.resolve(".spawnkeeper/backups.json"),
-                "{\"" + server.profile().id() + "\": " + saved + "}");
+        Files.writeString(
+                home.resolve(".spawnkeeper/backups.json"),
+                "{\"" + server.profile().id() + "\": " + saved + "}"
+        );
         return load().automaticBackups().schedule();
     }
-
 }

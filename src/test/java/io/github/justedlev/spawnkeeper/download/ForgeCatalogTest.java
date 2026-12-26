@@ -22,7 +22,12 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(120)
 class ForgeCatalogTest {
@@ -31,7 +36,9 @@ class ForgeCatalogTest {
     private static final String REPOSITORY = "/net/minecraftforge/forge/";
     private static final String INSTALLER = REPOSITORY + "1.20.1-47.4.0/forge-1.20.1-47.4.0-installer.jar";
 
-    /** Records whether the installation was announced. */
+    /**
+     * Records whether the installation was announced.
+     */
     private static final class Steps implements ServerSource.Progress {
 
         private boolean installing;
@@ -44,7 +51,6 @@ class ForgeCatalogTest {
         public void installing() {
             installing = true;
         }
-
     }
 
     @TempDir
@@ -60,11 +66,25 @@ class ForgeCatalogTest {
         service = new FakeService();
         VersionCatalog minecraft = new VersionCatalog(service.uri().resolve("manifest"), TIMEOUT);
         catalog = new ForgeCatalog(service.uri(), service.uri().resolve("promotions"), minecraft, TIMEOUT);
-        service.serve(REPOSITORY + "maven-metadata.xml", metadata("1.20.1-47.4.0", "1.9-12.16.1.1938-1.9.0",
-                "1.20.1-47.4.10", "1.20.1-47.4.9", "1.16.5-36.2.42", "1.17.1-37.1.1", "1.21-51.0.9", "1.21-51.0.33",
-                "26.1-62.0.9", "1.7.10_pre4-10.12.2.1149-prerelease", "1.18.2-40.3.12"));
-        service.serve("/promotions", "{'promos':{'1.20.1-recommended':'47.4.0','1.20.1-latest':'47.4.10',"
-                + "'1.17.1-recommended':'37.1.1','1.18.2-recommended':'40.9.9','1.16.5-recommended':'36.2.42'}}");
+        service.serve(
+                REPOSITORY + "maven-metadata.xml", metadata(
+                        "1.20.1-47.4.0",
+                        "1.9-12.16.1.1938-1.9.0",
+                        "1.20.1-47.4.10",
+                        "1.20.1-47.4.9",
+                        "1.16.5-36.2.42",
+                        "1.17.1-37.1.1",
+                        "1.21-51.0.9",
+                        "1.21-51.0.33",
+                        "26.1-62.0.9",
+                        "1.7.10_pre4-10.12.2.1149-prerelease",
+                        "1.18.2-40.3.12"
+                )
+        );
+        service.serve(
+                "/promotions", "{'promos':{'1.20.1-recommended':'47.4.0','1.20.1-latest':'47.4.10',"
+                        + "'1.17.1-recommended':'37.1.1','1.18.2-recommended':'40.9.9','1.16.5-recommended':'36.2.42'}}"
+        );
         serveMinecraft(17);
     }
 
@@ -87,8 +107,10 @@ class ForgeCatalogTest {
     private void serveInstaller(Behavior behavior) throws Exception {
         byte[] jar = FakeInstaller.jar(behavior, FakeInstaller.FORGE);
         service.serve(INSTALLER, jar);
-        service.serve(INSTALLER + ".sha256", HexFormat.of()
-                .formatHex(MessageDigest.getInstance("SHA-256").digest(jar)).getBytes(StandardCharsets.UTF_8));
+        service.serve(
+                INSTALLER + ".sha256", HexFormat.of()
+                        .formatHex(MessageDigest.getInstance("SHA-256").digest(jar)).getBytes(StandardCharsets.UTF_8)
+        );
     }
 
     private Version version(String id) throws Exception {
@@ -104,8 +126,10 @@ class ForgeCatalogTest {
     void prefersRecommendedBuilds() throws Exception {
         List<Version> versions = catalog.versions();
         // Versions before 1.17 have no run scripts, and the newest version comes first.
-        assertEquals(List.of("26.1", "1.21", "1.20.1", "1.18.2", "1.17.1"),
-                versions.stream().map(Version::id).toList());
+        assertEquals(
+                List.of("26.1", "1.21", "1.20.1", "1.18.2", "1.17.1"),
+                versions.stream().map(Version::id).toList()
+        );
         // A recommended build that the repository does not have cannot be installed.
         assertEquals(List.of(false, false, true, false, true), versions.stream().map(Version::stable).toList());
         assertEquals(service.uri().resolve(INSTALLER), versions.get(2).details());
@@ -114,8 +138,10 @@ class ForgeCatalogTest {
 
     @Test
     void rejectsMetadataWithDocumentType() {
-        service.serve(REPOSITORY + "maven-metadata.xml", ("<!DOCTYPE m [<!ENTITY e SYSTEM \"" + service.uri()
-                + "secret\">]><metadata><version>&e;</version></metadata>").getBytes(StandardCharsets.UTF_8));
+        service.serve(
+                REPOSITORY + "maven-metadata.xml", ("<!DOCTYPE m [<!ENTITY e SYSTEM \"" + service.uri()
+                        + "secret\">]><metadata><version>&e;</version></metadata>").getBytes(StandardCharsets.UTF_8)
+        );
         assertThrows(IOException.class, catalog::versions);
         assertNull(service.received("/secret"));
     }
@@ -131,8 +157,10 @@ class ForgeCatalogTest {
         assertTrue(steps.installing);
         try (var files = Files.list(directory)) {
             // The installer and its messages are not needed anymore.
-            assertEquals(List.of("libraries", "run.bat", "run.sh"),
-                    files.map(file -> file.getFileName().toString()).sorted().toList());
+            assertEquals(
+                    List.of("libraries", "run.bat", "run.sh"),
+                    files.map(file -> file.getFileName().toString()).sorted().toList()
+            );
         }
         assertTrue(LaunchCommand.of(ServerProfile.create("Forge", download.jar())).stream()
                 .anyMatch(argument -> argument.startsWith("@" + FakeInstaller.FORGE)));
@@ -143,8 +171,10 @@ class ForgeCatalogTest {
         serveInstaller(Behavior.FAIL);
         UserException failure = failure(new Steps());
         assertEquals("error.install.failed", failure.key());
-        assertEquals("Установка\njava.io.IOException: Read timed out\nThere was an error during installation",
-                failure.arguments()[0]);
+        assertEquals(
+                "Установка\njava.io.IOException: Read timed out\nThere was an error during installation",
+                failure.arguments()[0]
+        );
         assertFalse(Files.exists(directory));
 
         // The user can try again with the same name.
@@ -216,5 +246,4 @@ class ForgeCatalogTest {
         assertFalse(Files.exists(directory));
         assertNull(service.received(INSTALLER));
     }
-
 }

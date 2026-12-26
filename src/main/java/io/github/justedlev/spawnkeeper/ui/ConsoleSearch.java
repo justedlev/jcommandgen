@@ -6,17 +6,27 @@ import java.util.Optional;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
-/** Finds a text in the shown lines of the console, and follows the lines that are added and removed. */
+/**
+ * Finds a text in the shown lines of the console, and follows the lines that are added and removed.
+ */
 final class ConsoleSearch {
 
-    /** Null while nothing is searched. */
+    /**
+     * Null while nothing is searched.
+     */
     private Pattern pattern;
-    /** The lines with the text, in the order of their numbers. */
+    /**
+     * The lines with the text, in the order of their numbers.
+     */
     private final List<ConsoleLine> matches = new ArrayList<>();
-    /** The line that was found last, or null. */
+    /**
+     * The line that was found last, or null.
+     */
     private ConsoleLine current;
 
-    /** Searches other lines or another text. An empty text finds nothing. */
+    /**
+     * Searches other lines or another text. An empty text finds nothing.
+     */
     void start(String text, List<ConsoleLine> lines) {
         pattern = text.isEmpty() ? null
                 : Pattern.compile(text, Pattern.LITERAL | Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -30,7 +40,9 @@ final class ConsoleSearch {
         }
     }
 
-    /** Forgets the lines before this number, which are no longer in the console. */
+    /**
+     * Forgets the lines before this number, which are no longer in the console.
+     */
     void removeBefore(long number) {
         matches.subList(0, ConsoleLine.indexFrom(matches, number)).clear();
     }
@@ -48,13 +60,17 @@ final class ConsoleSearch {
         return matches.size();
     }
 
-    /** The place of the found line among all of them, starting with 1, or 0 if there is none. */
+    /**
+     * The place of the found line among all of them, starting with 1, or 0 if there is none.
+     */
     int position() {
         int index = current == null ? matches.size() : ConsoleLine.indexFrom(matches, current.number());
         return index < matches.size() && matches.get(index).equals(current) ? index + 1 : 0;
     }
 
-    /** Stays at the found line if it still matches. Otherwise, goes to the closest one after it. */
+    /**
+     * Stays at the found line if it still matches. Otherwise, goes to the closest one after it.
+     */
     Optional<ConsoleLine> nearest(long firstShown) {
         if (matches.isEmpty()) {
             return Optional.empty();
@@ -88,9 +104,10 @@ final class ConsoleSearch {
         return Optional.of(current);
     }
 
-    /** Where the text is in a line. */
+    /**
+     * Where the text is in a line.
+     */
     List<MatchResult> in(String line) {
         return pattern == null ? List.of() : pattern.matcher(line).results().toList();
     }
-
 }

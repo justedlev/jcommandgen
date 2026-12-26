@@ -9,7 +9,9 @@ import lombok.Getter;
 import java.io.IOException;
 import java.util.concurrent.Callable;
 
-/** A managed server: its saved profile and its process. */
+/**
+ * A managed server: its saved profile and its process.
+ */
 @Getter
 public final class Server {
 
@@ -33,7 +35,9 @@ public final class Server {
         process.start(profile);
     }
 
-    /** Whether the server's files are being backed up, restored, or deleted. */
+    /**
+     * Whether the server's files are being backed up, restored, or deleted.
+     */
     public boolean isBusy() {
         return process.isReserved();
     }
@@ -47,7 +51,9 @@ public final class Server {
                 ? process.savesOnRequest() : ServerSoftware.detect(profile).savesOnRequest();
     }
 
-    /** Changes files of the stopped server. Meanwhile it is busy: it cannot be started, removed, or backed up. */
+    /**
+     * Changes files of the stopped server. Meanwhile it is busy: it cannot be started, removed, or backed up.
+     */
     public <T> T whileStopped(Callable<T> work) throws Exception {
         synchronized (process) {
             if (process.state().isActive()) {
@@ -65,5 +71,4 @@ public final class Server {
     public void restart() {
         process.restart(profile);
     }
-
 }

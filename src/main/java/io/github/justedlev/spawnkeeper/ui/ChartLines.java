@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.OptionalDouble;
 import java.util.function.Function;
 
-/** Calculates what a chart draws. */
+/**
+ * Calculates what a chart draws.
+ */
 final class ChartLines {
 
     private static final double[] STEPS = {1, 2, 4, 6, 10};
@@ -15,7 +17,9 @@ final class ChartLines {
     private ChartLines() {
     }
 
-    /** One position of a line. */
+    /**
+     * One position of a line.
+     */
     record Position(long nanos, double value) {
     }
 
@@ -25,8 +29,10 @@ final class ChartLines {
      * <p>An hour has more measurements than a chart has pixels, so those within one step are drawn as their highest
      * value. The steps do not depend on the current time. Otherwise, old parts of the chart would flicker.
      */
-    static List<List<Position>> of(List<UsageHistory.Point> points, Function<UsageHistory.Point, OptionalDouble> value,
-                                   long from, long step) {
+    static List<List<Position>> of(
+            List<UsageHistory.Point> points, Function<UsageHistory.Point, OptionalDouble> value,
+            long from, long step
+    ) {
         List<List<Position>> lines = new ArrayList<>();
         List<Position> line = null;
         for (UsageHistory.Point point : points) {
@@ -52,13 +58,17 @@ final class ChartLines {
         return lines;
     }
 
-    /** The smallest of 5, 15, 30, and 60 minutes that contains the oldest measurement. */
+    /**
+     * The smallest of 5, 15, 30, and 60 minutes that contains the oldest measurement.
+     */
     static int minutes(List<UsageHistory.Point> points, long now) {
         double age = points.isEmpty() ? 0 : (now - points.getFirst().nanos()) / 60e9;
         return age <= 5 ? 5 : age <= 15 ? 15 : age <= 30 ? 30 : 60;
     }
 
-    /** A round number that is not smaller than the value, and whose half is also round. */
+    /**
+     * A round number that is not smaller than the value, and whose half is also round.
+     */
     static double roundUp(double value) {
         double power = Math.pow(10, Math.floor(Math.log10(value)));
         for (double step : STEPS) {
@@ -70,10 +80,11 @@ final class ChartLines {
         return 10 * power;
     }
 
-    /** Like {@link #roundUp}, for bytes: 1, 1.5, or 2 times a power of two. */
+    /**
+     * Like {@link #roundUp}, for bytes: 1, 1.5, or 2 times a power of two.
+     */
     static double roundUpBytes(double value) {
         double power = Math.pow(2, Math.floor(Math.log(value) / Math.log(2) + 1e-9));
         return value <= power ? power : value <= 1.5 * power ? 1.5 * power : 2 * power;
     }
-
 }

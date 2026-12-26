@@ -15,7 +15,9 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Creates, restores, and deletes backups in coordination with the server process. */
+/**
+ * Creates, restores, and deletes backups in coordination with the server process.
+ */
 @Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WorldBackup {
@@ -25,7 +27,9 @@ public final class WorldBackup {
         Path create(Path serverDirectory) throws IOException, UserException;
     }
 
-    /** Backs up the world. A running server is told to pause automatic saving meanwhile. */
+    /**
+     * Backs up the world. A running server is told to pause automatic saving meanwhile.
+     */
     public static Path create(Server server) throws IOException, UserException, InterruptedException {
         server.process().reserve(false);
         try {
@@ -58,8 +62,10 @@ public final class WorldBackup {
         try {
             Path created;
             try {
-                created = createRunning(server,
-                        directory -> Backups.createAutomatic(directory, LocalDateTime.now(clock)));
+                created = createRunning(
+                        server,
+                        directory -> Backups.createAutomatic(directory, LocalDateTime.now(clock))
+                );
             } catch (IOException | UserException e) {
                 // A server that was stopped meanwhile is not a problem. It is backed up when it runs again.
                 if (process.state() != ServerState.RUNNING) {
@@ -73,8 +79,10 @@ public final class WorldBackup {
             BackupSchedule schedule = automatic.schedule();
             if (schedule.enabled()) {
                 try {
-                    int deleted = Backups.deleteOldAutomatic(server.profile().directoryPath(), created,
-                            schedule.keep());
+                    int deleted = Backups.deleteOldAutomatic(
+                            server.profile().directoryPath(), created,
+                            schedule.keep()
+                    );
                     if (deleted > 0) {
                         LOG.info(server.profile().logName() + ": deleted old automatic backups: " + deleted);
                     }
@@ -118,7 +126,9 @@ public final class WorldBackup {
         }
     }
 
-    /** Replaces the world with a backup, and keeps the current world in the folder with the backups. */
+    /**
+     * Replaces the world with a backup, and keeps the current world in the folder with the backups.
+     */
     public static void restore(Server server, Path backup) throws IOException, UserException {
         server.process().reserve(true);
         try {
@@ -156,7 +166,9 @@ public final class WorldBackup {
         }
     }
 
-    /** Deletes a backup permanently. The server can be running, because it does not use its backups. */
+    /**
+     * Deletes a backup permanently. The server can be running, because it does not use its backups.
+     */
     public static void delete(Server server, Path backup) throws IOException, UserException {
         server.process().reserve(false);
         try {
@@ -170,9 +182,10 @@ public final class WorldBackup {
         }
     }
 
-    /** Only in one line, because the interface shows the error, which logs its stack trace. */
+    /**
+     * Only in one line, because the interface shows the error, which logs its stack trace.
+     */
     private static void logFailure(Server server, String message, Throwable error) {
         LOG.warn(server.profile().logName() + ": " + message + ": " + SafeThrowableConverter.describe(error));
     }
-
 }

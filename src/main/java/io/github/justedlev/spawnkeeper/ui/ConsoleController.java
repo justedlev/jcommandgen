@@ -52,9 +52,12 @@ public class ConsoleController {
     private static final Duration LOGS_CHECK = Duration.ofSeconds(1);
     private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss");
 
-    /** The style classes of the lines. */
+    /**
+     * The style classes of the lines.
+     */
     private static final List<String> LOOKS = Stream.of(ConsoleLine.Kind.values())
-            .map(kind -> kind.name().toLowerCase(Locale.ROOT)).toList();
+            .map(kind -> kind.name().toLowerCase(Locale.ROOT))
+            .toList();
 
     private final UiContext context;
     private final Texts texts;
@@ -63,33 +66,55 @@ public class ConsoleController {
     private Server server;
     private long position;
     private ConsoleScroll scroll;
-    /** All lines, also those that the filter hides. */
+    /**
+     * All lines, also those that the filter hides.
+     */
     private final List<ConsoleLine> all = new ArrayList<>();
     private final BooleanProperty empty = new SimpleBooleanProperty(true);
     private final ConsoleSearch search = new ConsoleSearch();
-    /** The found line whose text must still be scrolled into view, or null. */
+    /**
+     * The found line whose text must still be scrolled into view, or null.
+     */
     private ConsoleLine unseen;
     private final LatestValue<Boolean> logsExist;
     private final BooleanProperty noLogs = new SimpleBooleanProperty(true);
 
-    @FXML private Label javaHint;
-    @FXML private MFXButton clearButton;
-    @FXML private ToggleButton wrapButton;
-    @FXML private ToggleButton filterButton;
-    @FXML private MFXButton copyAllButton;
-    @FXML private MFXButton saveButton;
-    @FXML private MFXButton logsButton;
-    @FXML private MFXButton endButton;
-    @FXML private HBox findBar;
-    @FXML private TextField findField;
-    @FXML private Label findCount;
-    @FXML private MFXButton previousButton;
-    @FXML private MFXButton nextButton;
-    @FXML private ListView<ConsoleLine> lines;
-    @FXML private Label playersTitle;
-    @FXML private ListView<String> players;
-    @FXML private MFXTextField command;
-    @FXML private MFXButton sendButton;
+    @FXML
+    private Label javaHint;
+    @FXML
+    private MFXButton clearButton;
+    @FXML
+    private ToggleButton wrapButton;
+    @FXML
+    private ToggleButton filterButton;
+    @FXML
+    private MFXButton copyAllButton;
+    @FXML
+    private MFXButton saveButton;
+    @FXML
+    private MFXButton logsButton;
+    @FXML
+    private MFXButton endButton;
+    @FXML
+    private HBox findBar;
+    @FXML
+    private TextField findField;
+    @FXML
+    private Label findCount;
+    @FXML
+    private MFXButton previousButton;
+    @FXML
+    private MFXButton nextButton;
+    @FXML
+    private ListView<ConsoleLine> lines;
+    @FXML
+    private Label playersTitle;
+    @FXML
+    private ListView<String> players;
+    @FXML
+    private MFXTextField command;
+    @FXML
+    private MFXButton sendButton;
 
     public ConsoleController(UiContext context) {
         this.context = context;
@@ -134,8 +159,10 @@ public class ConsoleController {
         logs.disableProperty().bind(noLogs);
         MenuItem clear = item("console.clear", this::clear);
         clear.disableProperty().bind(empty);
-        return new ContextMenu(copy, copyAll, new SeparatorMenuItem(), item("console.find", this::openFind), filter, end,
-                new SeparatorMenuItem(), save, logs, new SeparatorMenuItem(), clear);
+        return new ContextMenu(
+                copy, copyAll, new SeparatorMenuItem(), item("console.find", this::openFind), filter, end,
+                new SeparatorMenuItem(), save, logs, new SeparatorMenuItem(), clear
+        );
     }
 
     private MenuItem item(String key, Runnable action) {
@@ -236,8 +263,10 @@ public class ConsoleController {
     private void filter() {
         List<ConsoleLine> selected = List.copyOf(lines.getSelectionModel().getSelectedItems());
         scroll.replace(all.stream().filter(this::isShown).toList(), lines.getSelectionModel().getSelectedIndex());
-        int[] indices = selected.stream().filter(this::isShown)
-                .mapToInt(line -> ConsoleLine.indexFrom(lines.getItems(), line.number())).toArray();
+        int[] indices = selected.stream()
+                .filter(this::isShown)
+                .mapToInt(line -> ConsoleLine.indexFrom(lines.getItems(), line.number()))
+                .toArray();
         if (indices.length > 0) {
             lines.getSelectionModel().selectIndices(indices[0], indices);
         }
@@ -341,19 +370,24 @@ public class ConsoleController {
         nextButton.setDisable(count == 0);
     }
 
-    /** The cells mark the found texts when they are laid out. */
+    /**
+     * The cells mark the found texts when they are laid out.
+     */
     private void updateMarks() {
         lines.lookupAll(".list-cell").stream().map(Parent.class::cast).forEach(Parent::requestLayout);
     }
 
-    /** A long line can contain the text far away from its beginning. */
+    /**
+     * A long line can contain the text far away from its beginning.
+     */
     private void showMatch(ConsoleLine line, Bounds match) {
         int index = ConsoleLine.indexFrom(lines.getItems(), line.number());
         if (index >= lines.getItems().size() || !lines.getItems().get(index).equals(line)) {
             return;
         }
         scroll.show(index, match.getMinY(), match.getHeight());
-        lines.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
+        lines.lookupAll(".scroll-bar").stream()
+                .map(ScrollBar.class::cast)
                 .filter(bar -> bar.getOrientation() == Orientation.HORIZONTAL && bar.isVisible())
                 .filter(bar -> match.getMinX() < bar.getValue() || match.getMaxX() > bar.getValue() + bar.getWidth())
                 .forEach(bar -> bar.setValue(Math.clamp(match.getMinX() - bar.getWidth() / 3, 0, bar.getMax())));
@@ -375,20 +409,27 @@ public class ConsoleController {
 
     void saveTo(File file) {
         List<String> saved = all.stream().map(ConsoleLine::text).toList();
-        context.background().run(() -> Files.write(file.toPath(), saved),
-                path -> context.dialogs().info(texts.get("console.save.done", path)), context.dialogs()::error);
+        context.background().run(
+                () -> Files.write(file.toPath(), saved),
+                path -> context.dialogs().info(texts.get("console.save.done", path)), context.dialogs()::error
+        );
     }
 
     @FXML
     void openLogs() {
         File folder = logs(server);
-        context.background().run(() -> {
-            FolderOpener.open(folder.toPath(), context.configuration().folderTimeout());
-            return null;
-        }, done -> { }, context.dialogs()::error);
+        context.background().run(
+                () -> {
+                    FolderOpener.open(folder.toPath(), context.configuration().folderTimeout());
+                    return null;
+                }, done -> {
+                }, context.dialogs()::error
+        );
     }
 
-    /** Minecraft creates it when the server starts for the first time. */
+    /**
+     * Minecraft creates it when the server starts for the first time.
+     */
     private static File logs(Server server) {
         return server.profile().directoryPath().resolve("logs").toFile();
     }
@@ -434,7 +475,9 @@ public class ConsoleController {
     private final class LineCell extends ListCell<ConsoleLine> {
 
         private final ConsoleText text = new ConsoleText();
-        /** The background of the found texts. It is behind the text and does not change the size of the cell. */
+        /**
+         * The background of the found texts. It is behind the text and does not change the size of the cell.
+         */
         private final Path marks = new Path();
 
         private LineCell() {
@@ -482,7 +525,6 @@ public class ConsoleController {
                 }
             }
         }
-
     }
 
     private final class PlayerCell extends ListCell<String> {
@@ -515,7 +557,5 @@ public class ConsoleController {
             setGraphic(empty ? null : new MFXFontIcon("fas-user", 12));
             setContextMenu(empty ? null : menu);
         }
-
     }
-
 }

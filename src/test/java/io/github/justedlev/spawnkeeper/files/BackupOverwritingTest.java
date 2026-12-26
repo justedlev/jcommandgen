@@ -26,10 +26,17 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
-/** Restores that delete the current world. */
+/**
+ * Restores that delete the current world.
+ */
 @Timeout(30)
 class BackupOverwritingTest {
 
@@ -93,8 +100,10 @@ class BackupOverwritingTest {
         write(server.resolve("world/a.dat"), "current");
 
         assertRefused("error.backup.damaged", write(backups.resolve("text.zip"), "not a zip"));
-        assertRefused("error.backup.damaged",
-                Files.write(backups.resolve("cut-off.zip"), Arrays.copyOf(complete, complete.length - 30)));
+        assertRefused(
+                "error.backup.damaged",
+                Files.write(backups.resolve("cut-off.zip"), Arrays.copyOf(complete, complete.length - 30))
+        );
 
         // Reading from the start stops at the second file, as if the archive ended there. Their order can differ.
         byte[] damaged = complete.clone();
@@ -173,8 +182,10 @@ class BackupOverwritingTest {
         Path backup = Backups.create(server);
         FileTree.delete(server.resolve("world"), new ArrayList<>());
         Path level = write(disk.resolve("world/level.dat"), "current");
-        Process process = new ProcessBuilder("cmd", "/c", "mklink", "/J",
-                server.resolve("world").toString(), disk.resolve("world").toString())
+        Process process = new ProcessBuilder(
+                "cmd", "/c", "mklink", "/J",
+                server.resolve("world").toString(), disk.resolve("world").toString()
+        )
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectErrorStream(true).start();
         assertEquals(0, process.waitFor());
 
@@ -208,7 +219,9 @@ class BackupOverwritingTest {
             assertFalse(Files.exists(server.resolve("world/locked")));
 
             Backup replaced = Backups.list(server).stream()
-                    .filter(found -> found.kind() == Kind.REPLACED_WORLD).findFirst().orElseThrow();
+                    .filter(found -> found.kind() == Kind.REPLACED_WORLD)
+                    .findFirst()
+                    .orElseThrow();
             assertTrue(left.get(0).startsWith(replaced.file()));
             assertFalse(Files.exists(replaced.file().resolve("world/level.dat")));
 
@@ -236,13 +249,17 @@ class BackupOverwritingTest {
     }
 
     private void assertRefused(String key, Path backup) throws IOException {
-        assertEquals(key,
-                assertThrows(UserException.class, () -> Backups.restoreAndDeleteCurrent(server, backup)).key());
+        assertEquals(
+                key,
+                assertThrows(UserException.class, () -> Backups.restoreAndDeleteCurrent(server, backup)).key()
+        );
         assertCurrentWorldStays(backup);
         Files.delete(backup);
     }
 
-    /** Also checks that nothing else is left in the folder with the backups. */
+    /**
+     * Also checks that nothing else is left in the folder with the backups.
+     */
     private void assertCurrentWorldStays(Path... expectedBackups) throws IOException {
         assertEquals("current", Files.readString(server.resolve("world/a.dat")));
         assertTrue(FileTree.children(backups).stream().noneMatch(Files::isDirectory));
@@ -269,7 +286,9 @@ class BackupOverwritingTest {
         return archive;
     }
 
-    /** Returns where the name of a file is in its local header, which comes before the list at the end. */
+    /**
+     * Returns where the name of a file is in its local header, which comes before the list at the end.
+     */
     private static int indexOf(byte[] archive, String name) {
         byte[] wanted = name.getBytes();
         for (int i = 0; i <= archive.length - wanted.length; i++) {
@@ -319,5 +338,4 @@ class BackupOverwritingTest {
             throw e;
         }
     }
-
 }

@@ -12,7 +12,9 @@ import javafx.scene.layout.VBox;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-/** Contents of the dialogs that describe the application. */
+/**
+ * Contents of the dialogs that describe the application.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class InfoPanes {
 
@@ -28,17 +30,21 @@ final class InfoPanes {
         logo.setFitHeight(48);
         Label name = new Label("Spawnkeeper");
         name.getStyleClass().add("brand-name");
-        VBox title = new VBox(name, caption(version == null ? texts.get("about.development")
-                : texts.get("about.version", version)));
+        VBox title = new VBox(
+                name, caption(version == null ? texts.get("about.development")
+                : texts.get("about.version", version))
+        );
         HBox header = new HBox(10, logo, title);
         header.setAlignment(Pos.CENTER_LEFT);
         Hyperlink site = link(context, texts.get("about.website"), website);
         Hyperlink license = link(context, texts.get("about.license"), website + "/blob/main/LICENSE");
         Hyperlink thirdParty = new Hyperlink(texts.get("help.third-party"));
         thirdParty.setOnAction(event -> showThirdParty.run());
-        return new VBox(14, header, text(texts.get("about.description")), text(texts.get("about.features")),
+        return new VBox(
+                14, header, text(texts.get("about.description")), text(texts.get("about.features")),
                 caption(texts.get("about.copyright")),
-                new HBox(12, site, license, thirdParty));
+                new HBox(12, site, license, thirdParty)
+        );
     }
 
     static Node thirdParty(UiContext context) {
@@ -85,5 +91,4 @@ final class InfoPanes {
         label.getStyleClass().add("caption");
         return label;
     }
-
 }

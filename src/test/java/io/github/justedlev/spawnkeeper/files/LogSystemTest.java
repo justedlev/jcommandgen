@@ -24,11 +24,17 @@ import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LogSystemTest {
 
-    /** The time at the start of each line. */
+    /**
+     * The time at the start of each line.
+     */
     private static final String START = "\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}(?:Z|[+-]\\d\\d:\\d\\d) ";
     private static final Logger LOG = LoggerFactory.getLogger(LogSystemTest.class);
 
@@ -135,7 +141,9 @@ class LogSystemTest {
         assertFalse(log.contains("\tat "), log);
     }
 
-    /** Real errors of the application whose messages contain private data. */
+    /**
+     * Real errors of the application whose messages contain private data.
+     */
     @Test
     void leavesPrivateDataOut() throws Exception {
         start("logging.level=DEBUG");
@@ -170,7 +178,10 @@ class LogSystemTest {
                 SafeThrowableConverter.describe(new FileSystemException("/home/player", null, "The disk is full")));
         assertEquals("java.io.IOException: No space left on device",
                 SafeThrowableConverter.describe(new IOException("No space left on device")));
-        assertEquals("java.lang.NullPointerException: name", SafeThrowableConverter.describe(new NullPointerException("name")));
+        assertEquals(
+                "java.lang.NullPointerException: name",
+                SafeThrowableConverter.describe(new NullPointerException("name"))
+        );
         assertEquals("java.io.IOException", SafeThrowableConverter.describe(new IOException()));
         assertEquals("error.eula", SafeThrowableConverter.describe(new UserException("error.eula")));
     }
@@ -187,9 +198,11 @@ class LogSystemTest {
     @Test
     void logsUncaughtExceptions() throws Exception {
         start("");
-        onThread("worker", () -> {
-            throw new StackOverflowError();
-        });
+        onThread(
+                "worker", () -> {
+                    throw new StackOverflowError();
+                }
+        );
         String log = log();
         assertTrue(log.contains("[         worker] "), log);
         assertTrue(log.contains(": Uncaught exception"), log);
@@ -277,5 +290,4 @@ class LogSystemTest {
         assertEquals(directory.resolve(".spawnkeeper"), AppStorage.inHome(directory).logDirectory());
         assertEquals(directory.toAbsolutePath().resolve("data"), AppStorage.portable(directory).logDirectory());
     }
-
 }

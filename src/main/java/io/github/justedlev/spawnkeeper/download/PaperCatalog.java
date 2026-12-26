@@ -39,7 +39,9 @@ public final class PaperCatalog implements ServerSource {
             }
             """;
 
-    /** A project of PaperMC that provides servers. */
+    /**
+     * A project of PaperMC that provides servers.
+     */
     public enum Project {
         PAPER("paper", "Paper"), FOLIA("folia", "Folia");
 
@@ -66,7 +68,9 @@ public final class PaperCatalog implements ServerSource {
         this.downloader = new Downloader(stallTimeout);
     }
 
-    /** Each version stands for its newest stable build, or for its newest build if none is stable. */
+    /**
+     * Each version stands for its newest stable build, or for its newest build if none is stable.
+     */
     @Override
     public List<Version> versions() throws IOException, InterruptedException, UserException {
         ObjectNode query = JsonNodeFactory.instance.objectNode().put("query", VERSIONS);
@@ -80,7 +84,9 @@ public final class PaperCatalog implements ServerSource {
         return nodes.valueStream().map(this::version).flatMap(Optional::stream).toList();
     }
 
-    /** Returns nothing for a version without builds. */
+    /**
+     * Returns nothing for a version without builds.
+     */
     private Optional<Version> version(JsonNode node) {
         JsonNode stable = node.at("/stable/nodes/0/number");
         JsonNode build = stable.isMissingNode() ? node.at("/latest/nodes/0/number") : stable;
@@ -88,8 +94,10 @@ public final class PaperCatalog implements ServerSource {
             return Optional.empty();
         }
         String id = node.path("key").asText();
-        return Optional.of(new Version(id, !stable.isMissingNode(), service.resolve(
-                "v3/projects/" + project.key + "/versions/" + Downloader.encode(id) + "/builds/" + build.asInt())));
+        return Optional.of(new Version(
+                id, !stable.isMissingNode(), service.resolve(
+                "v3/projects/" + project.key + "/versions/" + Downloader.encode(id) + "/builds/" + build.asInt())
+        ));
     }
 
     @Override
@@ -101,9 +109,10 @@ public final class PaperCatalog implements ServerSource {
         if (server.isMissingNode()) {
             throw new IOException(project.title + ": no server in " + version.details());
         }
-        Path jar = downloader.server(URI.create(server.path("url").asText()), directory, server.path("size").asLong(),
-                Downloader.checksum("SHA-256", server.at("/checksums/sha256").asText()), progress);
+        Path jar = downloader.server(
+                URI.create(server.path("url").asText()), directory, server.path("size").asLong(),
+                Downloader.checksum("SHA-256", server.at("/checksums/sha256").asText()), progress
+        );
         return new Download(jar, javaVersion);
     }
-
 }

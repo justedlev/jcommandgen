@@ -9,7 +9,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SpawnkeeperApplicationTest {
 
@@ -26,12 +28,13 @@ class SpawnkeeperApplicationTest {
             new SpawnkeeperApplication().stop();
             List<String> lines = log.read().lines().toList();
             assertEquals(3, lines.size());
-            assertTrue(lines.get(0).contains("] i.g.j.s.SpawnkeeperApplication           : Spawnkeeper (development "
-                    + "version) started, Java " + System.getProperty("java.version")), lines.get(0));
+            assertTrue(
+                    lines.get(0).contains("] i.g.j.s.SpawnkeeperApplication           : Spawnkeeper (development "
+                            + "version) started, Java " + System.getProperty("java.version")), lines.get(0)
+            );
             assertTrue(lines.get(1).contains(" WARN ") && lines.get(1).contains("logging.level must be"), lines.get(1));
             assertTrue(lines.get(2).endsWith(": Spawnkeeper closes"), lines.get(2));
             assertFalse(log.read().contains("secret"));
         }
     }
-
 }

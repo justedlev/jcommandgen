@@ -24,13 +24,15 @@ final class TextEditing {
     TextEditing(MenuButton menu) {
         this.menu = menu;
         // The mouse press arrives before the focus moves, so the selection still exists here.
-        menu.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-            Node owner = menu.getScene().getFocusOwner();
-            if (owner != menu) {
-                remember(owner);
-                pressed = true;
-            }
-        });
+        menu.addEventFilter(
+                MouseEvent.MOUSE_PRESSED, event -> {
+                    Node owner = menu.getScene().getFocusOwner();
+                    if (owner != menu) {
+                        remember(owner);
+                        pressed = true;
+                    }
+                }
+        );
         menu.sceneProperty().addListener((property, old, scene) -> {
             if (scene != null) {
                 follow(scene);
@@ -38,7 +40,9 @@ final class TextEditing {
         });
     }
 
-    /** The text field that the menu edits, if there is one. */
+    /**
+     * The text field that the menu edits, if there is one.
+     */
     Optional<TextInputControl> field() {
         Scene scene = menu.getScene();
         Node owner = scene.getFocusOwner();
@@ -48,11 +52,14 @@ final class TextEditing {
     }
 
     boolean hasSelection() {
-        return field().filter(field -> field.isFocused() ? field.getSelection().getLength() > 0 : anchor != caret)
+        return field()
+                .filter(field -> field.isFocused() ? field.getSelection().getLength() > 0 : anchor != caret)
                 .isPresent();
     }
 
-    /** Returns to the text field and edits it. Does nothing if no text field was in use. */
+    /**
+     * Returns to the text field and edits it. Does nothing if no text field was in use.
+     */
     void edit(Consumer<TextInputControl> action) {
         field().ifPresent(field -> {
             if (menu.getScene().getFocusOwner() == menu) {
@@ -81,5 +88,4 @@ final class TextEditing {
             caret = field.getCaretPosition();
         }
     }
-
 }

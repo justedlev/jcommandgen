@@ -22,13 +22,19 @@ import java.util.stream.IntStream;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class LogSystem {
 
-    /** Not {@code log4j2.xml}, because Log4j would load that before the settings are known. */
+    /**
+     * Not {@code log4j2.xml}, because Log4j would load that before the settings are known.
+     */
     private static final String CONFIGURATION = "/log4j2-spawnkeeper.xml";
     private static final String PREFIX = "spawnkeeper.logging.";
-    /** The highest number that {@code logging.files} allows. */
+    /**
+     * The highest number that {@code logging.files} allows.
+     */
     private static final int MAX_FILES = 20;
 
-    /** Starts to write to files in the given directory and to log uncaught exceptions. */
+    /**
+     * Starts to write to files in the given directory and to log uncaught exceptions.
+     */
     public static void start(Path directory, Configuration configuration) {
         start(directory, configuration, configuration.logFileSize());
     }
@@ -68,5 +74,4 @@ public final class LogSystem {
             throw new IllegalStateException(e);
         }
     }
-
 }

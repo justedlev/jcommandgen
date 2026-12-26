@@ -28,7 +28,9 @@ final class ConsoleText extends TextFlow {
         return part;
     }
 
-    /** @param line null shows nothing */
+    /**
+     * @param line null shows nothing
+     */
     void show(ConsoleLine line) {
         String text = line == null ? "" : line.text();
         ConsoleLine.Header header = line == null ? ConsoleLine.Header.NONE : line.header();
@@ -40,5 +42,4 @@ final class ConsoleText extends TextFlow {
         // The message stays, because an empty line needs a height.
         List.of(beforeLevel, level, afterLevel).forEach(part -> part.setManaged(header != ConsoleLine.Header.NONE));
     }
-
 }

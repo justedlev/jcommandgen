@@ -22,7 +22,9 @@ import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 
-/** The dashboard: cards and charts with the players and resource usage of the selected server. */
+/**
+ * The dashboard: cards and charts with the players and resource usage of the selected server.
+ */
 @Slf4j
 public class OverviewController {
 
@@ -30,11 +32,15 @@ public class OverviewController {
     private static final double MB = 1024 * 1024;
     private static final String INTERNET_GUIDE =
             "https://github.com/justedlev/spawnkeeper/blob/main/docs/user-guide.md#play-over-the-internet";
-    /** The network can change at any time, for example when a VPN connects. */
+    /**
+     * The network can change at any time, for example when a VPN connects.
+     */
     private static final long ADDRESS_INTERVAL = Duration.ofSeconds(5).toNanos();
     private static final long COPY_NOTE_TIME = Duration.ofSeconds(3).toNanos();
 
-    /** What is needed to tell the address of a server, except what its process knows. */
+    /**
+     * What is needed to tell the address of a server, except what its process knows.
+     */
     private record Addresses(Server server, ServerAddress inFile, List<LocalNetwork.Address> network, long foundAt) {
     }
 
@@ -43,33 +49,56 @@ public class OverviewController {
     private final UsageTexts usageTexts;
     private final long interval;
     private String maxPlayers = "";
-    /** The server in the charts, or null if they are not up to date. */
+    /**
+     * The server in the charts, or null if they are not up to date.
+     */
     private Server charted;
     private long chartedAt;
-    /** Null until they are found, and while the dashboard is hidden. */
+    /**
+     * Null until they are found, and while the dashboard is hidden.
+     */
     private Addresses addresses;
     private boolean findingAddresses;
-    /** The result of copying, shown for a short time, or null. */
+    /**
+     * The result of copying, shown for a short time, or null.
+     */
     private String copyNote;
     private long copiedAt;
 
-    @FXML private Label playersValue;
-    @FXML private Label uptimeValue;
-    @FXML private Label portValue;
-    @FXML private ComboBox<PlayerAddress> address;
-    @FXML private MFXButton copyAddressButton;
-    @FXML private Label addressNote;
-    @FXML private Label cpuValue;
-    @FXML private Label memoryValue;
-    @FXML private Label downloadValue;
-    @FXML private Label uploadValue;
-    @FXML private Label highestCpu;
-    @FXML private Label highestMemory;
-    @FXML private UsageChart playersChart;
-    @FXML private UsageChart cpuChart;
-    @FXML private UsageChart memoryChart;
-    @FXML private UsageChart networkChart;
-    @FXML private DetailsController detailsController;
+    @FXML
+    private Label playersValue;
+    @FXML
+    private Label uptimeValue;
+    @FXML
+    private Label portValue;
+    @FXML
+    private ComboBox<PlayerAddress> address;
+    @FXML
+    private MFXButton copyAddressButton;
+    @FXML
+    private Label addressNote;
+    @FXML
+    private Label cpuValue;
+    @FXML
+    private Label memoryValue;
+    @FXML
+    private Label downloadValue;
+    @FXML
+    private Label uploadValue;
+    @FXML
+    private Label highestCpu;
+    @FXML
+    private Label highestMemory;
+    @FXML
+    private UsageChart playersChart;
+    @FXML
+    private UsageChart cpuChart;
+    @FXML
+    private UsageChart memoryChart;
+    @FXML
+    private UsageChart networkChart;
+    @FXML
+    private DetailsController detailsController;
 
     public OverviewController(UiContext context) {
         this.context = context;
@@ -87,20 +116,28 @@ public class OverviewController {
         });
         copyAddressButton.disableProperty().bind(address.valueProperty().isNull());
         address.disableProperty().bind(address.valueProperty().isNull());
-        playersChart.configure(texts, OverviewController::whole, OverviewController::whole, ChartLines::roundUp, 4,
-                new UsageChart.Series("", point -> point.players().isEmpty() ? OptionalDouble.empty()
-                        : OptionalDouble.of(point.players().getAsInt())));
-        cpuChart.configure(texts, share -> usageTexts.cpu(OptionalDouble.of(share)), share -> whole(share * 100) + "%",
-                ChartLines::roundUp, 0.1, new UsageChart.Series("", point -> point.usage().cpu()));
-        memoryChart.configure(texts, this::megabytes, this::megabytes, ChartLines::roundUpBytes, 64 * MB,
-                new UsageChart.Series("", point -> point.usage().memory().isEmpty() ? OptionalDouble.empty()
-                        : OptionalDouble.of(point.usage().memory().getAsLong())));
-        networkChart.configure(texts, this::speed, this::speed, ChartLines::roundUpBytes, 16 * 1024,
+        playersChart.configure(
+                texts, OverviewController::whole, OverviewController::whole, ChartLines::roundUp, 4,
+                new UsageChart.Series("", point -> point.players().stream().asDoubleStream().findFirst())
+        );
+        cpuChart.configure(
+                texts, share -> usageTexts.cpu(OptionalDouble.of(share)), share -> whole(share * 100) + "%",
+                ChartLines::roundUp, 0.1, new UsageChart.Series("", point -> point.usage().cpu())
+        );
+        memoryChart.configure(
+                texts, this::megabytes, this::megabytes, ChartLines::roundUpBytes, 64 * MB,
+                new UsageChart.Series("", point -> point.usage().memory().stream().asDoubleStream().findFirst())
+        );
+        networkChart.configure(
+                texts, this::speed, this::speed, ChartLines::roundUpBytes, 16 * 1024,
                 new UsageChart.Series("\u2193 ", point -> point.usage().computerDownload()),
-                new UsageChart.Series("\u2191 ", point -> point.usage().computerUpload()));
+                new UsageChart.Series("\u2191 ", point -> point.usage().computerUpload())
+        );
     }
 
-    /** Uses the values of {@code server.properties}, or their defaults. */
+    /**
+     * Uses the values of {@code server.properties}, or their defaults.
+     */
     void showProperties(Map<String, String> properties) {
         maxPlayers = properties.getOrDefault("max-players", "20");
     }
@@ -136,8 +173,10 @@ public class OverviewController {
         boolean active = server.process().state().isActive();
         playersValue.setText(active ? server.process().players().size() + " / " + maxPlayers : UNKNOWN);
         Duration uptime = server.process().uptime();
-        uptimeValue.setText(active ? String.format("%d:%02d:%02d",
-                uptime.toHours(), uptime.toMinutesPart(), uptime.toSecondsPart()) : UNKNOWN);
+        uptimeValue.setText(active ? String.format(
+                "%d:%02d:%02d",
+                uptime.toHours(), uptime.toMinutesPart(), uptime.toSecondsPart()
+        ) : UNKNOWN);
         ResourceUsage used = active ? server.usage().latest() : ResourceUsage.UNKNOWN;
         cpuValue.setText(usageTexts.cpu(used.cpu()));
         memoryValue.setText(usageTexts.memory(used.memory(), server.profile().maxRamMb()));
@@ -155,23 +194,32 @@ public class OverviewController {
         }
     }
 
-    /** Looks for the address outside the JavaFX thread, because the system can take long to list its adapters. */
+    /**
+     * Looks for the address outside the JavaFX thread, because the system can take long to list its adapters.
+     */
     private void findAddresses(Server server, long now) {
         if (findingAddresses || addresses != null && addresses.server() == server
                 && now - addresses.foundAt() < ADDRESS_INTERVAL) {
             return;
         }
         findingAddresses = true;
-        context.background().run(() -> new Addresses(server, ServerAddress.of(server.profile().directoryPath()),
-                // Without a list of adapters, players on this computer can still join.
-                Try.of(LocalNetwork::find).recover(SocketException.class, e -> List.of()).get(), System.nanoTime()),
+        context.background().run(
+                () -> new Addresses(
+                        server, ServerAddress.of(server.profile().directoryPath()),
+                        // Without a list of adapters, players on this computer can still join.
+                        Try.of(LocalNetwork::find)
+                                .recover(SocketException.class, e -> List.of())
+                                .get(),
+                        System.nanoTime()
+                ),
                 found -> {
                     findingAddresses = false;
                     addresses = found;
                 }, error -> {
                     findingAddresses = false;
                     LOG.error("The addresses of the server were not found", error);
-                });
+                }
+        );
     }
 
     private void showAddresses(Server server) {
@@ -192,13 +240,17 @@ public class OverviewController {
         showAddressNote();
     }
 
-    /** Keeps an address that the user chose instead of the first one, as long as it exists. */
+    /**
+     * Keeps an address that the user chose instead of the first one, as long as it exists.
+     */
     private void offer(List<PlayerAddress> found) {
         PlayerAddress previous = address.getSelectionModel().getSelectedIndex() > 0 ? address.getValue() : null;
         address.getItems().setAll(found);
         address.setValue(found.stream()
                 .filter(item -> previous != null && item.host().equals(previous.host()))
-                .findFirst().orElse(found.isEmpty() ? null : found.getFirst()));
+                .findFirst()
+                .or(() -> found.stream().findFirst())
+                .orElse(null));
     }
 
     private void showAddressNote() {
@@ -232,8 +284,10 @@ public class OverviewController {
         networkChart.show(points, now, OptionalDouble.empty());
         highestCpu.setText(texts.get("chart.highest", usageTexts.cpu(history.highestCpu())));
         OptionalLong memory = history.highestMemory();
-        highestMemory.setText(texts.get("chart.highest",
-                memory.isEmpty() ? UNKNOWN : megabytes(memory.getAsLong())));
+        highestMemory.setText(texts.get(
+                "chart.highest",
+                memory.isEmpty() ? UNKNOWN : megabytes(memory.getAsLong())
+        ));
     }
 
     private String megabytes(double bytes) {
@@ -247,5 +301,4 @@ public class OverviewController {
     private static String whole(double value) {
         return String.valueOf(Math.round(value));
     }
-
 }

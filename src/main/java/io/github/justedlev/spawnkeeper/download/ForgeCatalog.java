@@ -23,9 +23,13 @@ import java.util.stream.Collectors;
  */
 public final class ForgeCatalog implements ServerSource {
 
-    /** The Minecraft version and the version of Forge. Very old builds and prereleases have other forms. */
+    /**
+     * The Minecraft version and the version of Forge. Very old builds and prereleases have other forms.
+     */
     private static final Pattern BUILD = Pattern.compile("(\\d+(?:\\.\\d+)+)-(\\d+(?:\\.\\d+)+)");
-    /** Installers for older versions do not create the run scripts that {@code ForgeFiles} needs. */
+    /**
+     * Installers for older versions do not create the run scripts that {@code ForgeFiles} needs.
+     */
     private static final String OLDEST = "1.17";
 
     private final MavenInstallers installers;
@@ -33,7 +37,9 @@ public final class ForgeCatalog implements ServerSource {
     private final VersionCatalog minecraft;
     private final Downloader downloader;
 
-    /** @param minecraft tells which Java version the Minecraft server needs, because Forge does not */
+    /**
+     * @param minecraft tells which Java version the Minecraft server needs, because Forge does not
+     */
     public ForgeCatalog(Configuration configuration, VersionCatalog minecraft) {
         this(configuration.forge(), configuration.forgePromotions(), minecraft, configuration.stallTimeout());
     }
@@ -45,14 +51,19 @@ public final class ForgeCatalog implements ServerSource {
         this.minecraft = minecraft;
     }
 
-    /** Each version stands for its recommended build, or for its newest build if none is recommended. */
+    /**
+     * Each version stands for its recommended build, or for its newest build if none is recommended.
+     */
     @Override
     public List<Version> versions() throws IOException, InterruptedException, UserException {
         NavigableMap<String, List<String>> builds = installers.versions().stream()
-                .map(BUILD::matcher).filter(Matcher::matches)
+                .map(BUILD::matcher)
+                .filter(Matcher::matches)
                 .filter(build -> MavenInstallers.BY_NUMBER.compare(build.group(1), OLDEST) >= 0)
-                .collect(Collectors.groupingBy(build -> build.group(1), () -> new TreeMap<>(MavenInstallers.BY_NUMBER),
-                        Collectors.mapping(build -> build.group(2), Collectors.toList())));
+                .collect(Collectors.groupingBy(
+                        build -> build.group(1), () -> new TreeMap<>(MavenInstallers.BY_NUMBER),
+                        Collectors.mapping(build -> build.group(2), Collectors.toList())
+                ));
         JsonNode promoted = downloader.json(promotions).path("promos");
         return builds.descendingMap().entrySet().stream().map(entry -> version(entry, promoted)).toList();
     }
@@ -72,5 +83,4 @@ public final class ForgeCatalog implements ServerSource {
         int javaVersion = minecraft.javaVersion(version.id());
         return new Download(installers.install(version.details(), directory, javaVersion, progress), javaVersion);
     }
-
 }

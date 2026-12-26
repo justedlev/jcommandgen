@@ -7,7 +7,8 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UsageHistoryTest {
 
@@ -16,8 +17,12 @@ class UsageHistoryTest {
     private final UsageHistory history = new UsageHistory();
 
     private void add(long nanos, double cpu, long memory) {
-        history.add(new UsageHistory.Point(nanos, OptionalInt.of(0), new ResourceUsage(OptionalDouble.of(cpu),
-                OptionalLong.of(memory), OptionalDouble.empty(), OptionalDouble.empty())));
+        history.add(new UsageHistory.Point(
+                nanos, OptionalInt.of(0), new ResourceUsage(
+                OptionalDouble.of(cpu),
+                OptionalLong.of(memory), OptionalDouble.empty(), OptionalDouble.empty()
+        )
+        ));
     }
 
     @Test
@@ -70,5 +75,4 @@ class UsageHistoryTest {
         assertEquals(0.3, history.highestCpu().orElseThrow());
         assertEquals(50, history.highestMemory().orElseThrow());
     }
-
 }

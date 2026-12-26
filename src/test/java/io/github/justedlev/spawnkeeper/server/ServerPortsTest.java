@@ -18,7 +18,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(30)
 class ServerPortsTest {
@@ -59,8 +60,10 @@ class ServerPortsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "motd=Hi", "server-port=", "server-port=abc", "server-port=99999999999",
-            "server-port=\\u00"})
+    @ValueSource(
+            strings = {"", "motd=Hi", "server-port=", "server-port=abc", "server-port=99999999999",
+                    "server-port=\\u00"}
+    )
     void missingOrUnreadablePortIsTheDefault(String properties) throws Exception {
         write(directory, properties);
         assertEquals(new ServerAddress("", 25565), ServerAddress.of(directory));
@@ -74,21 +77,23 @@ class ServerPortsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "'', 1000, '', 1000, true",
-            "'', 1000, '', 1001, false",
-            "'', 0, '', 0, false",
-            "'', 1000, 127.0.0.1, 1000, true",
-            "0.0.0.0, 1000, 127.0.0.1, 1000, true",
-            "::, 1000, 127.0.0.1, 1000, true",
-            "127.0.0.1, 1000, 127.0.0.1, 1000, true",
-            "127.0.0.1, 1000, 127.0.0.2, 1000, false",
-            "127.0.0.1, 1000, localhost, 1000, true",
-            "::1, 1000, 0:0:0:0:0:0:0:1, 1000, true",
-            "mc.invalid, 1000, MC.invalid, 1000, true",
-            "mc.invalid, 1000, 127.0.0.1, 1000, false",
-            "999.0.0.1, 1000, 127.0.0.1, 1000, false",
-            ":bad:, 1000, 127.0.0.1, 1000, false"})
+    @CsvSource(
+            {
+                    "'', 1000, '', 1000, true",
+                    "'', 1000, '', 1001, false",
+                    "'', 0, '', 0, false",
+                    "'', 1000, 127.0.0.1, 1000, true",
+                    "0.0.0.0, 1000, 127.0.0.1, 1000, true",
+                    "::, 1000, 127.0.0.1, 1000, true",
+                    "127.0.0.1, 1000, 127.0.0.1, 1000, true",
+                    "127.0.0.1, 1000, 127.0.0.2, 1000, false",
+                    "127.0.0.1, 1000, localhost, 1000, true",
+                    "::1, 1000, 0:0:0:0:0:0:0:1, 1000, true",
+                    "mc.invalid, 1000, MC.invalid, 1000, true",
+                    "mc.invalid, 1000, 127.0.0.1, 1000, false",
+                    "999.0.0.1, 1000, 127.0.0.1, 1000, false",
+                    ":bad:, 1000, 127.0.0.1, 1000, false"}
+    )
     void comparesAddresses(String firstIp, int firstPort, String secondIp, int secondPort, boolean conflict) {
         ServerAddress first = new ServerAddress(firstIp, firstPort);
         ServerAddress second = new ServerAddress(secondIp, secondPort);
@@ -103,8 +108,10 @@ class ServerPortsTest {
         assertTrue(ServerPorts.findConflict(next, manager.servers()).isEmpty());
 
         running.start();
-        assertEquals(new ServerPorts.Conflict(running, 25565),
-                ServerPorts.findConflict(next, manager.servers()).orElseThrow());
+        assertEquals(
+                new ServerPorts.Conflict(running, 25565),
+                ServerPorts.findConflict(next, manager.servers()).orElseThrow()
+        );
         assertTrue(ServerPorts.findConflict(running, manager.servers()).isEmpty());
 
         write(running.profile().directoryPath(), "server-port=25570");
@@ -156,5 +163,4 @@ class ServerPortsTest {
         assertEquals(Map.of("motd", "Hi", "server-port", "25569"), properties(created));
         assertEquals("25568", properties(running).get("server-port"));
     }
-
 }

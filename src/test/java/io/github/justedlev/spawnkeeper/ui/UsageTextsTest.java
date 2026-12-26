@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class UsageTextsTest {
 
@@ -44,5 +44,4 @@ class UsageTextsTest {
         assertEquals("\u2013", english.size(OptionalLong.empty()));
         assertEquals("\u2013 / 4096 MB", english.memory(OptionalLong.empty(), 4096));
     }
-
 }

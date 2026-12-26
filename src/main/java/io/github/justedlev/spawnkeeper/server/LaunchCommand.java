@@ -17,12 +17,16 @@ import java.util.stream.Stream;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class LaunchCommand {
 
-    /** Builds the command as separate arguments, so no shell quoting is involved. */
+    /**
+     * Builds the command as separate arguments, so no shell quoting is involved.
+     */
     public static List<String> of(ServerProfile profile) throws UserException, IOException {
         return of(profile, isWindows());
     }
 
-    /** Builds the command for a certain system, which can be another one than this. */
+    /**
+     * Builds the command for a certain system, which can be another one than this.
+     */
     public static List<String> of(ServerProfile profile, boolean windows) throws UserException, IOException {
         boolean forge = ForgeFiles.isRunScript(profile.jarName());
         List<String> command = new ArrayList<>();
@@ -59,11 +63,15 @@ public final class LaunchCommand {
         return System.getProperty("os.name").startsWith("Windows");
     }
 
-    /** The Java running this application, or the one on the PATH when the runtime has no launcher. */
+    /**
+     * The Java running this application, or the one on the PATH when the runtime has no launcher.
+     */
     public static String defaultJava() {
         return Stream.of("java", "java.exe")
                 .map(executable -> Path.of(System.getProperty("java.home"), "bin", executable))
-                .filter(Files::isRegularFile).findFirst().map(Path::toString).orElse("java");
+                .filter(Files::isRegularFile)
+                .findFirst()
+                .map(Path::toString)
+                .orElse("java");
     }
-
 }

@@ -29,24 +29,34 @@ import java.util.regex.Pattern;
 @ConverterKeys("safeEx")
 public final class SafeThrowableConverter extends LogEventPatternConverter {
 
-    /** The status of a service, or the number that the system gives when a program cannot be started. */
+    /**
+     * The status of a service, or the number that the system gives when a program cannot be started.
+     */
     private static final Pattern CODE = Pattern.compile(
             "(?:HTTP \\d{3}|(?:CreateProcess |Exec failed, )?error(?:=|: )\\d{1,5})\\b");
-    /** Frequent messages of the operating system. */
-    private static final Set<String> SYSTEM = Set.of("No space left on device",
+    /**
+     * Frequent messages of the operating system.
+     */
+    private static final Set<String> SYSTEM = Set.of(
+            "No space left on device",
             "There is not enough space on the disk", "Input/output error", "Read-only file system",
-            "Too many open files", "Connection reset", "Broken pipe");
+            "Too many open files", "Connection reset", "Broken pipe"
+    );
 
     private SafeThrowableConverter() {
         super("SafeThrowable", "throwable");
     }
 
-    /** Log4j calls this for each use in a pattern. */
+    /**
+     * Log4j calls this for each use in a pattern.
+     */
     public static SafeThrowableConverter newInstance(String[] options) {
         return new SafeThrowableConverter();
     }
 
-    /** Otherwise Log4j would add the complete error itself. */
+    /**
+     * Otherwise Log4j would add the complete error itself.
+     */
     @Override
     public boolean handlesThrowable() {
         return true;
@@ -86,7 +96,9 @@ public final class SafeThrowableConverter extends LogEventPatternConverter {
         return copy;
     }
 
-    /** Names an error in one line: its type, and its message only if that cannot contain private data. */
+    /**
+     * Names an error in one line: its type, and its message only if that cannot contain private data.
+     */
     public static String describe(Throwable error) {
         if (error instanceof UserException user) {
             return user.key();
@@ -118,7 +130,9 @@ public final class SafeThrowableConverter extends LogEventPatternConverter {
         };
     }
 
-    /** Has the same stack trace as an error, but another description. Java prints the trace in its usual form. */
+    /**
+     * Has the same stack trace as an error, but another description. Java prints the trace in its usual form.
+     */
     private static final class Trace extends Throwable {
 
         private final String description;
@@ -136,7 +150,6 @@ public final class SafeThrowableConverter extends LogEventPatternConverter {
         public String toString() {
             return description;
         }
-
     }
 
 }

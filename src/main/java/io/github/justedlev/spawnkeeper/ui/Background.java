@@ -9,7 +9,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
-/** Runs slow work outside the JavaFX thread and reports the result back on it. */
+/**
+ * Runs slow work outside the JavaFX thread and reports the result back on it.
+ */
 public final class Background {
 
     private final ExecutorService executor = Executors.newCachedThreadPool(task -> {
@@ -24,7 +26,9 @@ public final class Background {
         this(Platform::runLater);
     }
 
-    /** @param interfaceThread runs the actions that receive the results */
+    /**
+     * @param interfaceThread runs the actions that receive the results
+     */
     Background(Executor interfaceThread) {
         this.interfaceThread = interfaceThread;
     }
@@ -40,5 +44,4 @@ public final class Background {
             }
         });
     }
-
 }

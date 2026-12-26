@@ -7,8 +7,6 @@ import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.lang.module.ModuleDescriptor;
@@ -18,6 +16,8 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 
 /**
  * Finds the installers of Forge or NeoForge in a Maven repository, and runs them. An installer downloads Minecraft and
@@ -35,19 +35,24 @@ final class MavenInstallers {
     private final URI folder;
     private final String artifact;
 
-    /** @param group the group of the artifact as a path, such as {@code net/minecraftforge} */
+    /**
+     * @param group the group of the artifact as a path, such as {@code net/minecraftforge}
+     */
     MavenInstallers(Downloader downloader, URI repository, String group, String artifact) {
         this.downloader = downloader;
         this.folder = repository.resolve(group + "/" + artifact + "/");
         this.artifact = artifact;
     }
 
-    /** Returns all versions of the artifact in the order of the repository, which can be any. */
+    /**
+     * Returns all versions of the artifact in the order of the repository, which can be any.
+     */
     List<String> versions() throws IOException, InterruptedException, UserException {
         NodeList versions = parse(downloader.content(folder.resolve("maven-metadata.xml")))
                 .getElementsByTagName("version");
         return IntStream.range(0, versions.getLength())
-                .mapToObj(index -> versions.item(index).getTextContent().trim()).toList();
+                .mapToObj(index -> versions.item(index).getTextContent().trim())
+                .toList();
     }
 
     private static Document parse(byte[] xml) throws IOException {
@@ -63,7 +68,9 @@ final class MavenInstallers {
         }
     }
 
-    /** Returns the address of the installer for a version. */
+    /**
+     * Returns the address of the installer for a version.
+     */
     URI installer(String version) {
         String encoded = Downloader.encode(version);
         return folder.resolve(encoded + "/" + artifact + "-" + encoded + "-installer.jar");
@@ -83,14 +90,25 @@ final class MavenInstallers {
         if (javaVersion > current) {
             throw new UserException("error.install.java", javaVersion, current);
         }
-        return Installation.create(directory, installation -> {
-            String checksum = new String(downloader.content(URI.create(installer + ".sha256")),
-                    StandardCharsets.UTF_8).trim();
-            downloader.file(installer, installation.installer(), 0, Downloader.checksum("SHA-256", checksum), progress);
-            progress.installing();
-            return installation.run(List.of("--installServer"),
-                    () -> ForgeFiles.installedServer(directory, LaunchCommand.isWindows()));
-        });
+        return Installation.create(
+                directory, installation -> {
+                    String checksum = new String(
+                            downloader.content(URI.create(installer + ".sha256")),
+                            StandardCharsets.UTF_8
+                    ).trim();
+                    downloader.file(
+                            installer,
+                            installation.installer(),
+                            0,
+                            Downloader.checksum("SHA-256", checksum),
+                            progress
+                    );
+                    progress.installing();
+                    return installation.run(
+                            List.of("--installServer"),
+                            () -> ForgeFiles.installedServer(directory, LaunchCommand.isWindows())
+                    );
+                }
+        );
     }
-
 }

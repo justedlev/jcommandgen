@@ -13,30 +13,38 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConfigurationTest {
 
     @TempDir
     Path directory;
 
-    /** These are the values that the application had before they could be changed. */
+    /**
+     * These are the values that the application had before they could be changed.
+     */
     @Test
     void hasDefaults() {
-        assertEquals(new Configuration(
-                URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"),
-                URI.create("https://fill.papermc.io/"),
-                URI.create("https://api.purpurmc.org/"),
-                URI.create("https://meta.fabricmc.net/"),
-                URI.create("https://meta.quiltmc.org/"),
-                URI.create("https://maven.minecraftforge.net/"),
-                URI.create("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"),
-                URI.create("https://maven.neoforged.net/releases/"),
-                URI.create("https://api.modrinth.com/v2/"),
-                URI.create("https://api.github.com/repos/justedlev/spawnkeeper/releases?per_page=20"),
-                Duration.ofSeconds(30), Duration.ofSeconds(15), Duration.ofSeconds(60), Duration.ofHours(1),
-                3, Duration.ofMinutes(10), 5000, Duration.ofSeconds(1), Duration.ofSeconds(10),
-                1024 * 1024, 2, Configuration.LogLevel.INFO), Configuration.defaults());
+        assertEquals(
+                new Configuration(
+                        URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"),
+                        URI.create("https://fill.papermc.io/"),
+                        URI.create("https://api.purpurmc.org/"),
+                        URI.create("https://meta.fabricmc.net/"),
+                        URI.create("https://meta.quiltmc.org/"),
+                        URI.create("https://maven.minecraftforge.net/"),
+                        URI.create("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"),
+                        URI.create("https://maven.neoforged.net/releases/"),
+                        URI.create("https://api.modrinth.com/v2/"),
+                        URI.create("https://api.github.com/repos/justedlev/spawnkeeper/releases?per_page=20"),
+                        Duration.ofSeconds(30), Duration.ofSeconds(15), Duration.ofSeconds(60), Duration.ofHours(1),
+                        3, Duration.ofMinutes(10), 5000, Duration.ofSeconds(1), Duration.ofSeconds(10),
+                        1024 * 1024, 2, Configuration.LogLevel.INFO
+                ), Configuration.defaults()
+        );
     }
 
     @Test
@@ -67,10 +75,12 @@ class ConfigurationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"console.lines=99", "console.lines=100001", "console.lines=many", "console.lines=",
-            "console.lines=99999999999", "server.automatic-restarts=-1", "service.paper.url=http://fill.papermc.io/",
-            "service.paper.url=file:///secret", "service.paper.url=https:/secret",
-            "service.paper.url=https://a b/secret", "service.paper.url="})
+    @ValueSource(
+            strings = {"console.lines=99", "console.lines=100001", "console.lines=many", "console.lines=",
+                    "console.lines=99999999999", "server.automatic-restarts=-1", "service.paper.url=http://fill.papermc.io/",
+                    "service.paper.url=file:///secret", "service.paper.url=https:/secret",
+                    "service.paper.url=https://a b/secret", "service.paper.url="}
+    )
     void reportsWrongValuesAndUsesDefaults(String line) {
         Configuration.Loaded loaded = Configuration.parse(line + "\nlog.files=5\n");
         assertEquals(1, loaded.problems().size());
@@ -96,8 +106,10 @@ class ConfigurationTest {
     @ValueSource(strings = {"", "secret", "SEVERE", "INFO,DEBUG", "1"})
     void usesDefaultForWrongLogLevel(String value) {
         Configuration.Loaded loaded = Configuration.parse("logging.level=" + value + "\n");
-        assertEquals(List.of("spawnkeeper.properties: logging.level must be ERROR, WARN, INFO, or DEBUG, "
-                + "so the default is used"), loaded.problems());
+        assertEquals(
+                List.of("spawnkeeper.properties: logging.level must be ERROR, WARN, INFO, or DEBUG, "
+                        + "so the default is used"), loaded.problems()
+        );
         assertEquals(Configuration.LogLevel.INFO, loaded.configuration().logLevel());
     }
 
@@ -133,11 +145,12 @@ class ConfigurationTest {
         assertEquals(1, damaged.problems().size());
     }
 
-    /** Other addresses are added to these. Without the slash, the last part would be lost. */
+    /**
+     * Other addresses are added to these. Without the slash, the last part would be lost.
+     */
     @Test
     void addsMissingSlashToServices() {
         Configuration changed = Configuration.parse("service.modrinth.url=https://example.org/api/v2").configuration();
         assertEquals(URI.create("https://example.org/api/v2/search"), changed.modrinth().resolve("search"));
     }
-
 }

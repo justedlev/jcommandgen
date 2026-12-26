@@ -21,7 +21,9 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(30)
 class ReleaseCheckTest {
@@ -40,23 +42,25 @@ class ReleaseCheckTest {
         http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         address = URI.create("http://" + http.getAddress().getAddress().getHostAddress() + ":"
                 + http.getAddress().getPort() + "/releases");
-        http.createContext("/releases", exchange -> {
-            requests.incrementAndGet();
-            received = exchange.getRequestHeaders();
-            byte[] body = answer.replace('\'', '"').getBytes(StandardCharsets.UTF_8);
-            // One more byte than is sent, so the client waits for the rest.
-            exchange.sendResponseHeaders(status, stalled ? body.length + 1 : body.length);
-            exchange.getResponseBody().write(body);
-            if (stalled) {
-                exchange.getResponseBody().flush();
-                try {
-                    finished.await();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
+        http.createContext(
+                "/releases", exchange -> {
+                    requests.incrementAndGet();
+                    received = exchange.getRequestHeaders();
+                    byte[] body = answer.replace('\'', '"').getBytes(StandardCharsets.UTF_8);
+                    // One more byte than is sent, so the client waits for the rest.
+                    exchange.sendResponseHeaders(status, stalled ? body.length + 1 : body.length);
+                    exchange.getResponseBody().write(body);
+                    if (stalled) {
+                        exchange.getResponseBody().flush();
+                        try {
+                            finished.await();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    }
+                    exchange.close();
                 }
-            }
-            exchange.close();
-        });
+        );
         http.start();
     }
 
@@ -151,8 +155,11 @@ class ReleaseCheckTest {
         newerThan("0.11.0");
         assertEquals(List.of("Spawnkeeper"), received.get("User-agent"));
         // The rest belongs to the connection itself.
-        assertTrue(List.of("Accept", "User-agent", "Host", "Connection", "Content-length", "Upgrade",
-                "Http2-settings").containsAll(received.keySet()), () -> received.keySet().toString());
+        assertTrue(
+                List.of(
+                        "Accept", "User-agent", "Host", "Connection", "Content-length", "Upgrade",
+                        "Http2-settings"
+                ).containsAll(received.keySet()), () -> received.keySet().toString()
+        );
     }
-
 }
