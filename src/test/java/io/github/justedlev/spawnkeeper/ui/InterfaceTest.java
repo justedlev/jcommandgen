@@ -1586,6 +1586,236 @@ class InterfaceTest {
         }
     }
 
+    /**
+     * The name of each line says to which level it belongs.
+     */
+    private static final List<String> LEVEL_LINES = List.of(
+            "other", "[12:00:00] [main/INFO]: info",
+            "[12:00:00] [main/DEBUG]: debug", "[12:00:00] [main/TRACE]: debug", "[12:00:00] [main/WARN]: warning",
+            "\tat com.example.warning", "> command", "\tat com.example.warning", "[12:00:00] [main/ERROR]: error",
+            "\tat com.example.error", "[12:00:00] [main/FATAL]: error", "[12:00:00] [main/INFO]: info",
+            "2013-10-01 12:00:00 [SEVERE] error"
+    );
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "ru"})
+    void choosesConsoleLevels(String language) throws Exception {
+        Texts texts = new Texts(language);
+        List<String> levels = List.of("ERROR", "WARNING", "INFO", "DEBUG", "OTHER");
+        try (TestWindow window = open(language, "First")) {
+            window.selectTab("consoleTab");
+            addLines(window, LEVEL_LINES);
+            List<MenuItem> menu = levelMenu(window, texts);
+            List<String> expected = new ArrayList<>();
+            levels.forEach(level -> expected.add(texts.get("console.level." + level)));
+            expected.addAll(List.of("", texts.get("console.filter"), texts.get("console.levels.all")));
+            assertEquals(expected, itemTexts(menu));
+            assertLevels(window, texts, "ERROR", "WARNING", "INFO", "DEBUG", "OTHER");
+            assertFalse(isFiltered(window));
+
+            // Each level alone, beginning with only one of them hidden.
+            for (String level : levels) {
+                for (String other : levels) {
+                    if (!other.equals(level)) {
+                        chooseLevel(window, texts, other);
+                        assertTrue(isFiltered(window));
+                    }
+                }
+                assertLevels(window, texts, level);
+                // One click shows everything again.
+                window.click("filterButton");
+                assertFalse(isFiltered(window));
+                assertLevels(window, texts, "ERROR", "WARNING", "INFO", "DEBUG", "OTHER");
+            }
+
+            chooseLevel(window, texts, "DEBUG");
+            assertLevels(window, texts, "ERROR", "WARNING", "INFO", "OTHER");
+            chooseLevel(window, texts, "WARNING");
+            assertLevels(window, texts, "ERROR", "INFO", "OTHER");
+            // Choosing the last hidden level is the same as turning the filter off.
+            chooseLevel(window, texts, "WARNING");
+            chooseLevel(window, texts, "DEBUG");
+            assertFalse(isFiltered(window));
+
+            window.click("filterButton");
+            assertLevels(window, texts, "ERROR", "WARNING");
+            chooseLevel(window, texts, "WARNING");
+            assertLevels(window, texts, "ERROR");
+            chooseLevel(window, texts, "ERROR");
+            assertLevels(window, texts);
+            fireLevelItem(window, texts, "console.filter");
+            assertLevels(window, texts, "ERROR", "WARNING");
+            fireLevelItem(window, texts, "console.levels.all");
+            assertFalse(isFiltered(window));
+            assertEquals(LEVEL_LINES, consoleLines(window));
+
+            // The button opens the same menu.
+            window.click("levelsButton");
+            List<MenuItem> buttonMenu = window.read(
+                    "filterButton", ToggleButton.class, button -> {
+                        assertTrue(button.getContextMenu().isShowing());
+                        return List.copyOf(button.getContextMenu().getItems());
+                    }
+            );
+            assertEquals(itemTexts(menu), itemTexts(buttonMenu));
+            chooseLevel(buttonMenu, texts, "INFO");
+            assertLevels(window, texts, "ERROR", "WARNING", "DEBUG", "OTHER");
+        }
+    }
+
+    @Test
+    void newLinesFollowChosenLevels() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("consoleTab");
+            window.click("filterButton");
+            assertEquals(
+                    texts.get("console.filter.none"),
+                    window.read("lines", ListView.class, list -> ((Label) list.getPlaceholder()).getText())
+            );
+            chooseLevel(window, texts, "WARNING");
+            addLines(window, LEVEL_LINES);
+            assertLevels(window, texts, "ERROR");
+            // A stack trace can go on in lines that arrive later, also after another level was chosen.
+            addLines(window, List.of("\tat com.example.next.error"));
+            chooseLevel(window, texts, "WARNING");
+            chooseLevel(window, texts, "ERROR");
+            Server server = window.read("serverList", ListView.class, list -> (Server) list.getItems().getFirst());
+            server.process().log().add("\tat com.example.last.error");
+            addLines(window, List.of("> list"));
+            assertLevels(window, texts, "WARNING", "> list");
+            window.click("filterButton");
+            List<String> all = new ArrayList<>(LEVEL_LINES);
+            all.addAll(List.of("\tat com.example.next.error", "\tat com.example.last.error", "> list"));
+            assertEquals(all, consoleLines(window));
+        }
+    }
+
+    @Test
+    void changingLevelsKeepsSelectionSearchAndPlace() throws Exception {
+        Texts texts = new Texts("en");
+        try (TestWindow window = open("en", "First")) {
+            window.selectTab("consoleTab");
+            addLines(window, manyLines(0, 2000));
+            awaitAtEnd(window);
+            window.click("findButton");
+            window.type("findField", "line 1006");
+            window.awaitText("findCount", texts.get("console.find.count", 1, 1));
+            awaitMarkInView(window);
+            awaitScrolled(window);
+            Object found = window.read("lines", ListView.class, list -> list.getSelectionModel().getSelectedItem());
+            double top = topOf(window, found);
+            // It is a warning, which stays while the lines around it disappear and return.
+            for (String level : List.of("INFO", "OTHER", "ERROR", "INFO")) {
+                chooseLevel(window, texts, level);
+                awaitScrolled(window);
+                assertEquals(top, topOf(window, found), 1);
+                assertEquals(List.of(found), selectedLines(window));
+                assertEquals(
+                        texts.get("console.find.count", 1, 1),
+                        window.read("findCount", Label.class, Label::getText)
+                );
+            }
+
+            // Hidden lines are neither selected nor found, and no other line takes their place.
+            chooseLevel(window, texts, "WARNING");
+            assertEquals(List.of(), selectedLines(window));
+            window.awaitText("findCount", texts.get("console.find.none"));
+            window.click("filterButton");
+            window.awaitText("findCount", texts.get("console.find.count", 1, 1));
+            awaitScrolled(window);
+            assertFalse(Double.isNaN(topOf(window, found)));
+
+            // Several selected lines stay selected, except for the hidden ones.
+            window.read(
+                    "lines", ListView.class, list -> {
+                        list.getSelectionModel().clearSelection();
+                        list.getSelectionModel().selectIndices(1005, 1006, 1016);
+                        return null;
+                    }
+            );
+            chooseLevel(window, texts, "INFO");
+            assertEquals(2, selectedLines(window).size());
+            assertTrue(selectedLines(window).stream().allMatch(line -> line.toString().contains("/WARN]")));
+        }
+    }
+
+    private static List<?> selectedLines(TestWindow window) throws Exception {
+        return window.read(
+                "lines", ListView.class,
+                list -> List.copyOf(((ListView<?>) list).getSelectionModel().getSelectedItems())
+        );
+    }
+
+    private static boolean isFiltered(TestWindow window) throws Exception {
+        return window.read("filterButton", ToggleButton.class, ToggleButton::isSelected);
+    }
+
+    private static List<MenuItem> levelMenu(TestWindow window, Texts texts) throws Exception {
+        return window.read(
+                "lines", ListView.class, list -> ((ListView<?>) list).getContextMenu().getItems().stream()
+                        .filter(item -> texts.get("console.levels").equals(item.getText()))
+                        .flatMap(item -> ((Menu) item).getItems().stream())
+                        .toList()
+        );
+    }
+
+    private static MenuItem levelItem(List<MenuItem> menu, Texts texts, String key) {
+        return menu.stream().filter(item -> texts.get(key).equals(item.getText())).findFirst().orElseThrow();
+    }
+
+    private static void fireLevelItem(TestWindow window, Texts texts, String key) throws Exception {
+        MenuItem item = levelItem(levelMenu(window, texts), texts, key);
+        TestWindow.onInterface(() -> {
+            item.fire();
+            return null;
+        });
+    }
+
+    private static void chooseLevel(TestWindow window, Texts texts, String level) throws Exception {
+        chooseLevel(levelMenu(window, texts), texts, level);
+    }
+
+    private static void chooseLevel(List<MenuItem> menu, Texts texts, String level) throws Exception {
+        CheckMenuItem item = (CheckMenuItem) levelItem(menu, texts, "console.level." + level);
+        TestWindow.onInterface(() -> {
+            // A click does both.
+            item.setSelected(!item.isSelected());
+            item.fire();
+            return null;
+        });
+    }
+
+    /**
+     * Checks the lines and both menus. Commands are always shown.
+     */
+    private static void assertLevels(TestWindow window, Texts texts, String... expected) throws Exception {
+        List<String> levels = Stream.of(expected).filter(text -> !text.startsWith(">")).toList();
+        Set<String> ends = levels.stream()
+                .map(level -> level.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+        ends.add("command");
+        List<String> lines = new ArrayList<>();
+        LEVEL_LINES.stream()
+                .filter(line -> ends.stream().anyMatch(line::endsWith))
+                .forEach(lines::add);
+        Stream.of(expected)
+                .filter(text -> text.startsWith(">"))
+                .forEach(lines::add);
+        assertEquals(lines, consoleLines(window));
+        List<String> names = levels.stream().map(level -> texts.get("console.level." + level)).toList();
+        List<MenuItem> buttonMenu = window.read(
+                "filterButton", ToggleButton.class, button -> List.copyOf(button.getContextMenu().getItems())
+        );
+        for (List<MenuItem> menu : List.of(levelMenu(window, texts), buttonMenu)) {
+            List<String> checked = TestWindow.onInterface(() -> menu.stream()
+                    .filter(item -> item instanceof CheckMenuItem check && check.isSelected())
+                    .map(MenuItem::getText)
+                    .toList());
+            assertEquals(names, checked);
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"en", "ru"})
     void copiesAndSavesConsole(String language) throws Exception {
@@ -1630,12 +1860,12 @@ class InterfaceTest {
                             .collect(Collectors.toMap(MenuItem::getText, item -> item))
             );
             assertEquals(
-                    Stream.of("copy", "copy-all", "find", "filter", "end", "save", "logs", "clear")
+                    Stream.of("copy", "copy-all", "find", "levels", "end", "save", "logs", "clear")
                             .map(key -> texts.get("console." + key))
                             .collect(Collectors.toSet()), menu.keySet()
             );
             assertEquals(
-                    Stream.of("find", "filter")
+                    Stream.of("find", "levels")
                             .map(key -> texts.get("console." + key))
                             .collect(Collectors.toSet()), enabled(menu)
             );
@@ -1652,14 +1882,15 @@ class InterfaceTest {
                     }
             );
             assertEquals(
-                    Stream.of("copy", "copy-all", "find", "filter", "save", "logs", "clear")
+                    Stream.of("copy", "copy-all", "find", "levels", "save", "logs", "clear")
                             .map(key -> texts.get("console." + key))
                             .collect(Collectors.toSet()), enabled(menu)
             );
 
             TestWindow.onInterface(() -> {
-                // A click also changes the choice, unlike fire().
-                ((CheckMenuItem) menu.get(texts.get("console.filter"))).setSelected(true);
+                ((Menu) menu.get(texts.get("console.levels"))).getItems().stream()
+                        .filter(item -> texts.get("console.filter").equals(item.getText()))
+                        .forEach(MenuItem::fire);
                 menu.get(texts.get("console.find")).fire();
                 return null;
             });
@@ -1680,7 +1911,7 @@ class InterfaceTest {
     @ValueSource(strings = {"en", "ru"})
     void consoleFitsIntoSmallestWindow(String language) throws Exception {
         List<String> buttons = List.of(
-                "findButton", "filterButton", "wrapButton", "clearButton", "copyAllButton",
+                "findButton", "filterButton", "levelsButton", "wrapButton", "clearButton", "copyAllButton",
                 "saveButton", "logsButton", "endButton", "sendButton"
         );
         try (TestWindow window = open(language, "First")) {
