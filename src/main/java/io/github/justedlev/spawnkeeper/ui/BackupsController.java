@@ -1,6 +1,5 @@
 package io.github.justedlev.spawnkeeper.ui;
 
-import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.Backups;
 import io.github.justedlev.spawnkeeper.files.Backups.Backup;
 import io.github.justedlev.spawnkeeper.files.Backups.Kind;
@@ -21,6 +20,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import lombok.CustomLog;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -42,9 +42,9 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+@CustomLog
 public class BackupsController {
 
-    private static final AppLog LOG = AppLog.of(BackupsController.class);
     private static final List<Integer> INTERVALS = List.of(1, 2, 3, 6, 12, 24);
     private static final int DEFAULT_INTERVAL = 24;
     /** Every half hour of a day. */

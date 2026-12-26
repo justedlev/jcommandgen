@@ -5,6 +5,7 @@ import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.Backups;
 import io.github.justedlev.spawnkeeper.model.BackupSchedule;
 import lombok.AccessLevel;
+import lombok.CustomLog;
 import lombok.NoArgsConstructor;
 
 import java.io.IOException;
@@ -14,10 +15,9 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 
 /** Creates, restores, and deletes backups in coordination with the server process. */
+@CustomLog
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WorldBackup {
-
-    private static final AppLog LOG = AppLog.of(WorldBackup.class);
 
     @FunctionalInterface
     private interface Copy {
