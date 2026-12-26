@@ -1,13 +1,5 @@
 # Changelog
 
-## [1.2.0](https://github.com/justedlev/spawnkeeper/compare/v1.1.0...v1.2.0) (2026-12-26)
-
-
-### 🚀 Features
-
-* show a castle keep as the application icon ([35efadc](https://github.com/justedlev/spawnkeeper/commit/35efadc9a168225d842bf49b678fafcc08d6aadb))
-* show a castle keep as the application icon ([c9bd325](https://github.com/justedlev/spawnkeeper/commit/c9bd325d08fcb0b1e4a2d6bce044ee66f84cc323))
-
 ## [1.1.0](https://github.com/justedlev/spawnkeeper/compare/v1.0.0...v1.1.0) (2026-12-26)
 
 
@@ -30,6 +22,7 @@
 * install mods from Modrinth on Quilt servers ([#148](https://github.com/justedlev/spawnkeeper/issues/148)) ([83c61e1](https://github.com/justedlev/spawnkeeper/commit/83c61e159930ea05fbc7990a7a44f597402ec3db)), refs [#112](https://github.com/justedlev/spawnkeeper/issues/112)
 * open a menu with a right-click on a server in the list ([#140](https://github.com/justedlev/spawnkeeper/issues/140)) ([431c484](https://github.com/justedlev/spawnkeeper/commit/431c484e399285ea2f21981180da9dd30d1405f0)), refs [#115](https://github.com/justedlev/spawnkeeper/issues/115)
 * schedule backups every day or every week at a set time ([#136](https://github.com/justedlev/spawnkeeper/issues/136)) ([1ae3808](https://github.com/justedlev/spawnkeeper/commit/1ae38085a2331a36730a90e4261278b7bed058e2)), refs [#124](https://github.com/justedlev/spawnkeeper/issues/124)
+* show a castle keep as the application icon ([#160](https://github.com/justedlev/spawnkeeper/issues/160)) ([35efadc](https://github.com/justedlev/spawnkeeper/commit/35efadc9a168225d842bf49b678fafcc08d6aadb))
 * show raised buttons that move when you use them ([#146](https://github.com/justedlev/spawnkeeper/issues/146)) ([670dc60](https://github.com/justedlev/spawnkeeper/commit/670dc6007146b803f3821700c5fdd0e442061b1a)), refs [#126](https://github.com/justedlev/spawnkeeper/issues/126)
 * show storage, backups, and more server details on the dashboard ([#145](https://github.com/justedlev/spawnkeeper/issues/145)) ([637bbb2](https://github.com/justedlev/spawnkeeper/commit/637bbb24821f5241b20cc876772a9b4844a9b298)), refs [#118](https://github.com/justedlev/spawnkeeper/issues/118)
 * show the server address on the dashboard and copy it with a button ([#139](https://github.com/justedlev/spawnkeeper/issues/139)) ([6173422](https://github.com/justedlev/spawnkeeper/commit/61734229679f5493471713dd27b9e12281a1ca57)), refs [#123](https://github.com/justedlev/spawnkeeper/issues/123)
