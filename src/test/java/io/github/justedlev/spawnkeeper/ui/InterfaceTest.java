@@ -1075,6 +1075,7 @@ class InterfaceTest {
 
             // New lines must not move the text while the user reads older lines. The list is full, so it loses lines too.
             scroll(window, 700);
+            awaitScrolled(window);
             assertFalse(isAtEnd(window));
             Object read = window.read("lines", ListView.class, list -> flow(list).getFirstVisibleCell().getItem());
             double top = topOf(window, read);
@@ -1234,6 +1235,7 @@ class InterfaceTest {
             List<String> all = consoleLines(window);
             awaitAtEnd(window);
             scroll(window, 700);
+            awaitScrolled(window);
             assertFalse(isAtEnd(window));
             Object read = window.read("lines", ListView.class, list -> flow(list).getFirstVisibleCell().getItem());
 
@@ -1257,6 +1259,7 @@ class InterfaceTest {
             // A line that the user selected keeps its place, so they see what happened before it.
             window.click("filterButton");
             scroll(window, 3000);
+            awaitScrolled(window);
             window.read("lines", ListView.class, list -> {
                 list.layout();
                 list.getSelectionModel().clearAndSelect(flow(list).getFirstVisibleCell().getIndex() + 2);
@@ -1570,6 +1573,14 @@ class InterfaceTest {
                     ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null));
             return null;
         });
+    }
+
+    /**
+     * Waits until the console has its final position. Call it before reading the position after scrolling: until the next
+     * frame, a layout can move the text for a moment, and only then does the console move it back.
+     */
+    private static void awaitScrolled(TestWindow window) throws Exception {
+        drawnFrames(window, 8);
     }
 
     /** The position of a line in the console, or NaN if it is not shown. */
