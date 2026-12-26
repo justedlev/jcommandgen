@@ -1,4 +1,13 @@
+<img src="src/main/resources/gui/assets/icon.png" alt="Spawnkeeper icon" width="96" height="96">
+
 # Spawnkeeper
+
+[![Build](https://github.com/justedlev/spawnkeeper/actions/workflows/build.yml/badge.svg?branch=main&event=push)](https://github.com/justedlev/spawnkeeper/actions/workflows/build.yml?query=branch%3Amain+event%3Apush)
+[![CodeQL](https://github.com/justedlev/spawnkeeper/actions/workflows/codeql.yml/badge.svg?branch=main&event=push)](https://github.com/justedlev/spawnkeeper/actions/workflows/codeql.yml?query=branch%3Amain+event%3Apush)
+[![Latest release](https://img.shields.io/github/v/release/justedlev/spawnkeeper?label=release)](https://github.com/justedlev/spawnkeeper/releases/latest)
+[![License: Apache 2.0](https://img.shields.io/github/license/justedlev/spawnkeeper)](LICENSE)
+[![JDK 25 or later](https://img.shields.io/badge/JDK-25%2B-blue)](#run-from-source)
+[![Platforms: Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-blue)](#install)
 
 A desktop manager for Minecraft servers, for Windows and Linux.
 
