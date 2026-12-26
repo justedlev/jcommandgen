@@ -1,3 +1,5 @@
+<div align="center">
+
 <img src="src/main/resources/gui/assets/icon.png" alt="Spawnkeeper icon" width="96" height="96">
 
 # Spawnkeeper
@@ -10,6 +12,8 @@
 [![Platforms: Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-blue)](#install)
 
 A desktop manager for Minecraft servers, for Windows and Linux.
+
+</div>
 
 If something does not work, please [report the problem](https://github.com/justedlev/spawnkeeper/issues/new/choose).
 
