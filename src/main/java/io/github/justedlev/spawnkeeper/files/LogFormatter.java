@@ -1,10 +1,14 @@
 package io.github.justedlev.spawnkeeper.files;
 
 import io.github.justedlev.spawnkeeper.UserException;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.layout.AbstractStringLayout;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystemException;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.IdentityHashMap;
@@ -12,9 +16,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.MissingResourceException;
 import java.util.Set;
-import java.util.logging.Formatter;
-import java.util.logging.Level;
-import java.util.logging.LogRecord;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,7 +27,7 @@ import java.util.regex.Pattern;
  * <p>There is one difference: messages of errors are left out, because they can contain private data, such as a path
  * or a line of a file. Only messages that are known to be harmless stay.
  */
-final class LogFormatter extends Formatter {
+final class LogFormatter extends AbstractStringLayout {
 
     private static final String APPLICATION = "spawnkeeper";
     private static final DateTimeFormatter TIME =
@@ -44,22 +45,18 @@ final class LogFormatter extends Formatter {
 
     private final long processId = ProcessHandle.current().pid();
 
-    @Override
-    public String format(LogRecord entry) {
-        // The record knows only the number of the thread. Handlers are called on the thread that logs.
-        String thread = Thread.currentThread().getName();
-        String line = String.format(Locale.ROOT, "%s %5s %d --- [%s] [%15s] %-40s : %s%n",
-                TIME.format(entry.getInstant().atZone(ZoneId.systemDefault())), level(entry.getLevel()), processId,
-                APPLICATION, end(thread, THREAD_LENGTH),
-                end(abbreviate(entry.getLoggerName(), LOGGER_LENGTH - 1), LOGGER_LENGTH),
-                clean(entry.getMessage()));
-        return entry.getThrown() == null ? line : line + trace(entry.getThrown());
+    LogFormatter() {
+        super(StandardCharsets.UTF_8);
     }
 
-    private static String level(Level level) {
-        int value = level.intValue();
-        return value >= Level.SEVERE.intValue() ? "ERROR" : value >= Level.WARNING.intValue() ? "WARN"
-                : value >= Level.INFO.intValue() ? "INFO" : "DEBUG";
+    @Override
+    public String toSerializable(LogEvent entry) {
+        String line = String.format(Locale.ROOT, "%s %5s %d --- [%s] [%15s] %-40s : %s%n",
+                TIME.format(Instant.ofEpochMilli(entry.getTimeMillis()).atZone(ZoneId.systemDefault())),
+                entry.getLevel(), processId, APPLICATION, end(entry.getThreadName(), THREAD_LENGTH),
+                end(abbreviate(entry.getLoggerName(), LOGGER_LENGTH - 1), LOGGER_LENGTH),
+                clean(entry.getMessage().getFormattedMessage()));
+        return entry.getThrown() == null ? line : line + trace(entry.getThrown());
     }
 
     /** Text that is too long loses its beginning, as in Logback. */

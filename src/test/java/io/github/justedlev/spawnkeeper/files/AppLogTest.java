@@ -5,12 +5,14 @@ import io.github.justedlev.spawnkeeper.Configuration;
 import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.justedlev.spawnkeeper.ui.Texts;
+import org.apache.commons.logging.LogFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
@@ -18,8 +20,8 @@ import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.logging.Logger;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -212,7 +214,7 @@ class AppLogTest {
     @Test
     void keepsMessagesOfLibrariesOut() throws IOException {
         start("log.level=DEBUG");
-        Logger.getLogger("org.example.Library").severe("library");
+        LogFactory.getLog("org.example.Library").error("library");
         assertFalse(log().contains("library"), log());
     }
 
@@ -234,6 +236,25 @@ class AppLogTest {
             // A file is replaced after the message that exceeds the limit.
             assertTrue(Files.size(path) < 2 * limit, path + ": " + Files.size(path));
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 4})
+    void keepsChosenNumberOfFiles(int count) throws IOException {
+        // Both signs have a special meaning in the file names of Log4j.
+        Path data = directory.resolve("100% ${new}");
+        Path settings = Files.writeString(directory.resolve("test.properties"), "log.files=" + count);
+        file = new LogFile(data);
+        AppLog.start(data, Configuration.load(settings).configuration(), 2000);
+        for (int i = 0; i < 200; i++) {
+            LOG.info("message " + i);
+        }
+        try (Stream<Path> list = Files.list(data)) {
+            assertEquals(IntStream.range(0, count).mapToObj(i -> "spawnkeeper." + i + ".log").toList(),
+                    list.map(path -> path.getFileName().toString()).sorted().toList());
+        }
+        assertTrue(log().endsWith(": message 199" + System.lineSeparator()), log());
+        assertTrue(Files.size(data.resolve("spawnkeeper.0.log")) < 4000);
     }
 
     @Test

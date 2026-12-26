@@ -267,8 +267,13 @@ their technical message.
 
 **Application log.** `AppLog` writes to `spawnkeeper.0.log` in the data folder and keeps one older file. Each class has
 its own log, `AppLog.of(MyClass.class)`, so its name is in every line. `LogFormatter` writes the lines like the default
-console pattern of [Spring Boot](https://docs.spring.io/spring-boot/reference/features/logging.html). It uses
-`java.util.logging`, because the pattern alone does not justify a library.
+console pattern of [Spring Boot](https://docs.spring.io/spring-boot/reference/features/logging.html).
+
+`AppLog` passes the messages to [Commons Logging](https://commons.apache.org/logging), which finds
+[Log4j](https://logging.apache.org/log4j/2.x/) on its own. `LogConfiguration` sets Log4j up in code, because the values
+come from `spawnkeeper.properties`, so a `log4j2.xml` has no effect. Always log through `AppLog` and not through one of
+the libraries, because it handles errors that can contain private data. The shutdown hook of Log4j is turned off in
+`log4j2.component.properties`, so that stopping the servers at the end is still logged.
 
 - **Events.** Log the main events with `info`, and failures that Spawnkeeper handles with `warn`. Use `debug` for
   details that only help to find an error. The setting `log.level` decides what is written.
