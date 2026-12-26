@@ -1,5 +1,43 @@
 # Changelog
 
+## [1.1.0](https://github.com/justedlev/spawnkeeper/compare/v1.0.0...v1.1.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* add a button to clear the console ([#127](https://github.com/justedlev/spawnkeeper/issues/127)) ([d328551](https://github.com/justedlev/spawnkeeper/commit/d328551eed04082df8532ffd7d22431c9847622a))
+* add a server dashboard with charts of players and resource usage ([#129](https://github.com/justedlev/spawnkeeper/issues/129)) ([e8afb82](https://github.com/justedlev/spawnkeeper/commit/e8afb8228ececaf12721e5eae4b11519ca5ff2d9))
+* add light and dark themes and one that follows the system ([#132](https://github.com/justedlev/spawnkeeper/issues/132)) ([42c92ca](https://github.com/justedlev/spawnkeeper/commit/42c92ca8e7b7bae6be1442f61cae1d85ae09a2ea)), refs [#125](https://github.com/justedlev/spawnkeeper/issues/125)
+* color the parts of console lines ([#155](https://github.com/justedlev/spawnkeeper/issues/155)) ([ab07d9d](https://github.com/justedlev/spawnkeeper/commit/ab07d9de662788bd6ea179223ec152dca13e06d0)), refs [#150](https://github.com/justedlev/spawnkeeper/issues/150)
+* create Folia servers ([#141](https://github.com/justedlev/spawnkeeper/issues/141)) ([6b3ac8d](https://github.com/justedlev/spawnkeeper/commit/6b3ac8dfde20d241317401354e14e961a36e4e40)), refs [#113](https://github.com/justedlev/spawnkeeper/issues/113)
+* create Forge servers ([#128](https://github.com/justedlev/spawnkeeper/issues/128)) ([dc5f362](https://github.com/justedlev/spawnkeeper/commit/dc5f362b544dc6585b50edb71b18ef1212b2c5e4))
+* create NeoForge servers ([#138](https://github.com/justedlev/spawnkeeper/issues/138)) ([6b5da23](https://github.com/justedlev/spawnkeeper/commit/6b5da2301187898fbaa903fbda0eda07d8e41ca0)), refs [#107](https://github.com/justedlev/spawnkeeper/issues/107)
+* create Purpur servers ([#135](https://github.com/justedlev/spawnkeeper/issues/135)) ([a51516d](https://github.com/justedlev/spawnkeeper/commit/a51516da4aadb845953b9f821536fb6d4af6d697)), refs [#108](https://github.com/justedlev/spawnkeeper/issues/108)
+* create Quilt servers ([#143](https://github.com/justedlev/spawnkeeper/issues/143)) ([b20294c](https://github.com/justedlev/spawnkeeper/commit/b20294c7872b7cf59c14489d42eda6f82c8a32c9))
+* delete a server with a button next to its name ([#134](https://github.com/justedlev/spawnkeeper/issues/134)) ([f0f32d8](https://github.com/justedlev/spawnkeeper/commit/f0f32d8d77f242a1e4131d4a43e4b48fc9afa268)), refs [#114](https://github.com/justedlev/spawnkeeper/issues/114)
+* find, filter, copy, and save the lines of the console ([5d23465](https://github.com/justedlev/spawnkeeper/commit/5d234659f46f8d397ff3334ef9a1dc1f9bfd31af))
+* find, filter, copy, and save the lines of the console ([7f6bbca](https://github.com/justedlev/spawnkeeper/commit/7f6bbca7e296eedfac868f83024ab112d38d788f)), refs [#121](https://github.com/justedlev/spawnkeeper/issues/121)
+* install mods from Modrinth on Forge servers ([#131](https://github.com/justedlev/spawnkeeper/issues/131)) ([07c5d8e](https://github.com/justedlev/spawnkeeper/commit/07c5d8e0a37656cd6192045a5171e2fd5f281f34)), refs [#109](https://github.com/justedlev/spawnkeeper/issues/109)
+* install mods from Modrinth on NeoForge servers ([#142](https://github.com/justedlev/spawnkeeper/issues/142)) ([3a2ba51](https://github.com/justedlev/spawnkeeper/commit/3a2ba51f523b4e90c8eefb8fe8974d63c148425a)), refs [#110](https://github.com/justedlev/spawnkeeper/issues/110)
+* install mods from Modrinth on Quilt servers ([#148](https://github.com/justedlev/spawnkeeper/issues/148)) ([83c61e1](https://github.com/justedlev/spawnkeeper/commit/83c61e159930ea05fbc7990a7a44f597402ec3db)), refs [#112](https://github.com/justedlev/spawnkeeper/issues/112)
+* open a menu with a right-click on a server in the list ([#140](https://github.com/justedlev/spawnkeeper/issues/140)) ([431c484](https://github.com/justedlev/spawnkeeper/commit/431c484e399285ea2f21981180da9dd30d1405f0)), refs [#115](https://github.com/justedlev/spawnkeeper/issues/115)
+* schedule backups every day or every week at a set time ([#136](https://github.com/justedlev/spawnkeeper/issues/136)) ([1ae3808](https://github.com/justedlev/spawnkeeper/commit/1ae38085a2331a36730a90e4261278b7bed058e2)), refs [#124](https://github.com/justedlev/spawnkeeper/issues/124)
+* show raised buttons that move when you use them ([#146](https://github.com/justedlev/spawnkeeper/issues/146)) ([670dc60](https://github.com/justedlev/spawnkeeper/commit/670dc6007146b803f3821700c5fdd0e442061b1a)), refs [#126](https://github.com/justedlev/spawnkeeper/issues/126)
+* show storage, backups, and more server details on the dashboard ([#145](https://github.com/justedlev/spawnkeeper/issues/145)) ([637bbb2](https://github.com/justedlev/spawnkeeper/commit/637bbb24821f5241b20cc876772a9b4844a9b298)), refs [#118](https://github.com/justedlev/spawnkeeper/issues/118)
+* show the server address on the dashboard and copy it with a button ([#139](https://github.com/justedlev/spawnkeeper/issues/139)) ([6173422](https://github.com/justedlev/spawnkeeper/commit/61734229679f5493471713dd27b9e12281a1ca57)), refs [#123](https://github.com/justedlev/spawnkeeper/issues/123)
+* wrap long lines in the console ([#144](https://github.com/justedlev/spawnkeeper/issues/144)) ([3685a59](https://github.com/justedlev/spawnkeeper/commit/3685a59697d47f43aa3c94ce288f5d8e4dc853cf))
+* write the main events to the log file in the format of Spring Boot ([#153](https://github.com/justedlev/spawnkeeper/issues/153)) ([af5ceab](https://github.com/justedlev/spawnkeeper/commit/af5ceab6bfcbf4018fc562aef54e0793c20531d5)), refs [#151](https://github.com/justedlev/spawnkeeper/issues/151)
+
+
+### 🐛 Bug Fixes
+
+* explain at once that a running Folia server cannot be backed up ([#147](https://github.com/justedlev/spawnkeeper/issues/147)) ([b889639](https://github.com/justedlev/spawnkeeper/commit/b88963934b19c3e86347e513c224ca9253bd59fd)), refs [#113](https://github.com/justedlev/spawnkeeper/issues/113)
+* keep a found line in the console in place when the window is resized ([#154](https://github.com/justedlev/spawnkeeper/issues/154)) ([ac5d374](https://github.com/justedlev/spawnkeeper/commit/ac5d374882c3b1812c91728ddc8bbd5ac22c8e1d)), refs [#121](https://github.com/justedlev/spawnkeeper/issues/121)
+* keep the place in the console after scrolling up from the end ([478d85b](https://github.com/justedlev/spawnkeeper/commit/478d85bf446623c78242a94bf56970c7f9a50cc8)), refs [#121](https://github.com/justedlev/spawnkeeper/issues/121)
+* open the World & rules tab without a delay ([#130](https://github.com/justedlev/spawnkeeper/issues/130)) ([3ffb6f4](https://github.com/justedlev/spawnkeeper/commit/3ffb6f453d9d67d64a292493d73e6431c3eaa4df)), refs [#122](https://github.com/justedlev/spawnkeeper/issues/122)
+* show Justedlev as the copyright holder ([#105](https://github.com/justedlev/spawnkeeper/issues/105)) ([93b8361](https://github.com/justedlev/spawnkeeper/commit/93b83618ae246ceb8bd994a4301a9c5b717c39a7))
+* show menus in the new colors right after the theme changes ([#133](https://github.com/justedlev/spawnkeeper/issues/133)) ([51de801](https://github.com/justedlev/spawnkeeper/commit/51de801ab1276696d096eb6cb3e54830565c8299)), refs [#125](https://github.com/justedlev/spawnkeeper/issues/125)
+
 ## [1.0.0](https://github.com/justedlev/spawnkeeper/compare/v0.11.0...v1.0.0) (2026-12-25)
 
 
