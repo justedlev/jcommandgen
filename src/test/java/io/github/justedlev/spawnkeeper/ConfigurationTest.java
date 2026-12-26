@@ -26,12 +26,17 @@ class ConfigurationTest {
         assertEquals(new Configuration(
                 URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"),
                 URI.create("https://fill.papermc.io/"),
+                URI.create("https://api.purpurmc.org/"),
                 URI.create("https://meta.fabricmc.net/"),
+                URI.create("https://meta.quiltmc.org/"),
+                URI.create("https://maven.minecraftforge.net/"),
+                URI.create("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"),
+                URI.create("https://maven.neoforged.net/releases/"),
                 URI.create("https://api.modrinth.com/v2/"),
                 URI.create("https://api.github.com/repos/justedlev/spawnkeeper/releases?per_page=20"),
                 Duration.ofSeconds(30), Duration.ofSeconds(15), Duration.ofSeconds(60), Duration.ofHours(1),
                 3, Duration.ofMinutes(10), 5000, Duration.ofSeconds(1), Duration.ofSeconds(10),
-                1024 * 1024, 2), Configuration.defaults());
+                1024 * 1024, 2, Configuration.LogLevel.INFO), Configuration.defaults());
     }
 
     @Test
@@ -77,6 +82,23 @@ class ConfigurationTest {
         assertEquals(Configuration.defaults().consoleLines(), loaded.configuration().consoleLines());
         assertEquals(Configuration.defaults().automaticRestarts(), loaded.configuration().automaticRestarts());
         assertEquals(Configuration.defaults().paper(), loaded.configuration().paper());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"DEBUG", "debug", " Debug "})
+    void readsLogLevel(String value) {
+        Configuration.Loaded loaded = Configuration.parse("log.level=" + value + "\n");
+        assertEquals(List.of(), loaded.problems());
+        assertEquals(Configuration.LogLevel.DEBUG, loaded.configuration().logLevel());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "secret", "SEVERE", "INFO,DEBUG", "1"})
+    void usesDefaultForWrongLogLevel(String value) {
+        Configuration.Loaded loaded = Configuration.parse("log.level=" + value + "\n");
+        assertEquals(List.of("spawnkeeper.properties: log.level must be ERROR, WARN, INFO, or DEBUG, "
+                + "so the default is used"), loaded.problems());
+        assertEquals(Configuration.LogLevel.INFO, loaded.configuration().logLevel());
     }
 
     @Test

@@ -6,13 +6,15 @@ If something does not work, please [report the problem](https://github.com/juste
 
 ![Spawnkeeper with a running server, its console, and the players online](docs/images/console.png)
 
-- **Several servers in one list.** Download a Vanilla, Paper, or Fabric server, or add one you already have.
+- **Several servers in one list.** Create a Vanilla, Paper, Folia, Purpur, Fabric, Quilt, Forge, or
+  NeoForge server, or add one you already have.
 - **Live console.** Start, stop, and restart servers, send commands, and restart automatically after a crash.
 - **Players.** See who is online, and kick, ban, or promote them.
-- **Resource usage.** See the CPU and memory a server uses, and the network traffic of the computer.
+- **Resource usage.** See the CPU and memory a server uses, and the network traffic of the computer, with charts of the
+  last hour.
 - **Settings without text files.** Edit `server.properties`, memory limits, and the Java version of each server.
-- **Mods.** Find mods on Modrinth and install them on a Fabric server, with the mods they need. Copy the
-  ones that players need to your own game.
+- **Mods.** Find mods on Modrinth and install them on a Fabric, Quilt, Forge, or NeoForge server, with the mods
+  they need. Copy the ones that players need to your own game.
 - **Mods from your client.** Copy the mods that the server needs too from the Minecraft client you play with.
 - **World backups.** Back up while the server is running, and restore a world when you need it.
 - **Start scripts.** Create a `.cmd` or `.sh` file that runs a server without Spawnkeeper.

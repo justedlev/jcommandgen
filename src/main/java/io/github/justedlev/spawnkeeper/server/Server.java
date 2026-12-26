@@ -3,6 +3,7 @@ package io.github.justedlev.spawnkeeper.server;
 import io.github.justedlev.spawnkeeper.Configuration;
 import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.mods.local.ServerSoftware;
 import lombok.Getter;
 
 import java.io.IOException;
@@ -16,6 +17,7 @@ public final class Server {
     private final ServerProcess process;
     private volatile ServerProfile profile;
     private final AutomaticBackups automaticBackups = new AutomaticBackups();
+    private final UsageHistory usage = new UsageHistory();
 
     Server(ServerProfile profile, Configuration configuration) {
         this.profile = profile;
@@ -34,6 +36,15 @@ public final class Server {
     /** Whether the server's files are being backed up, restored, or deleted. */
     public boolean isBusy() {
         return process.isReserved();
+    }
+
+    /**
+     * Whether the server can be backed up while it runs, which automatic backups need. This can read files, so it does
+     * not belong on the interface thread.
+     */
+    public boolean allowsBackupWhileRunning() {
+        return process.state().isActive()
+                ? process.savesOnRequest() : ServerSoftware.detect(profile).savesOnRequest();
     }
 
     /** Changes files of the stopped server. Meanwhile it is busy: it cannot be started, removed, or backed up. */

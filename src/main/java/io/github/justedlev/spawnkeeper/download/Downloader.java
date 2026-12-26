@@ -30,7 +30,6 @@ import java.util.concurrent.Flow;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.DoubleConsumer;
 
 /** Requests to the services that provide servers and mods. A request fails when no data arrives for some time. */
@@ -93,13 +92,20 @@ public final class Downloader {
      * Downloads a server to {@code server.jar} in the given directory. The file appears there only if it passes the
      * check.
      *
-     * @param size expected size for the progress, or 0 if unknown
+     * @param size expected size for the progress, or 0 to use the size that the service announces with the file
      */
     Path server(URI uri, Path directory, long size, Check check, DoubleConsumer progress)
             throws IOException, InterruptedException, UserException {
         Files.createDirectories(directory);
         Path target = directory.resolve("server.jar");
-        Path temporary = directory.resolve("server.jar.tmp");
+        file(uri, target, size, check, progress);
+        return target;
+    }
+
+    /** Downloads a file, which appears only if it passes the check. The parameters are the same as for a server. */
+    void file(URI uri, Path target, long size, Check check, DoubleConsumer progress)
+            throws IOException, InterruptedException, UserException {
+        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         try {
             fetch(uri, temporary, size, progress);
             if (!check.passes(temporary)) {
@@ -109,7 +115,6 @@ public final class Downloader {
         } finally {
             Files.deleteIfExists(temporary);
         }
-        return target;
     }
 
     static Check checksum(String algorithm, String expected) {
@@ -123,15 +128,17 @@ public final class Downloader {
 
     private void fetch(URI uri, Path target, long size, DoubleConsumer progress)
             throws IOException, InterruptedException, UserException {
-        AtomicLong received = new AtomicLong();
-        try (OutputStream output = Files.newOutputStream(target)) {
-            fetch(uri, part -> {
+        try (OutputStream output = Files.newOutputStream(target); Body body = open(HttpRequest.newBuilder(uri))) {
+            long expected = size > 0 ? size : body.size;
+            long received = 0;
+            byte[] part;
+            while ((part = body.next()) != null) {
                 output.write(part);
-                long total = received.addAndGet(part.length);
-                if (size > 0) {
-                    progress.accept(Math.min(1.0, (double) total / size));
+                received += part.length;
+                if (expected > 0) {
+                    progress.accept(Math.min(1.0, (double) received / expected));
                 }
-            });
+            }
         }
     }
 
@@ -150,6 +157,15 @@ public final class Downloader {
     }
 
     private JsonNode json(HttpRequest.Builder request) throws IOException, InterruptedException, UserException {
+        return MAPPER.readTree(content(request));
+    }
+
+    /** Reads a short answer that is not JSON. */
+    byte[] content(URI uri) throws IOException, InterruptedException, UserException {
+        return content(HttpRequest.newBuilder(uri));
+    }
+
+    private byte[] content(HttpRequest.Builder request) throws IOException, InterruptedException, UserException {
         ByteArrayOutputStream content = new ByteArrayOutputStream();
         fetch(request, part -> {
             if (content.size() + part.length > MAX_ANSWER) {
@@ -157,7 +173,7 @@ public final class Downloader {
             }
             content.write(part);
         });
-        return MAPPER.readTree(content.toByteArray());
+        return content.toByteArray();
     }
 
     private Body open(HttpRequest.Builder builder) throws IOException, InterruptedException, UserException {
@@ -176,7 +192,7 @@ public final class Downloader {
             // Has no effect on a request that has been answered.
             request.cancel(true);
         }
-        Body body = new Body(stallTimeout);
+        Body body = new Body(stallTimeout, response.headers().firstValueAsLong("Content-Length").orElse(0));
         response.body().subscribe(body);
         if (response.statusCode() != 200) {
             body.close();
@@ -216,6 +232,8 @@ public final class Downloader {
 
         private final BlockingQueue<Event> events = new LinkedBlockingQueue<>();
         private final Duration stallTimeout;
+        /** Announced size of the content, or 0 if unknown. */
+        private final long size;
         private Flow.Subscription subscription;
         private boolean closed;
 

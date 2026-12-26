@@ -15,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -165,6 +168,81 @@ class ClientSyncTest {
         put(clientMods, "b1");
         assertEquals(List.of("catalog.sync.other-version", "catalog.sync.incompatible"),
                 sync.plan(server, client).notices().stream().map(InstallPlan.Notice::key).toList());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"minecraftforge/forge/1.21.1-52.1.22, Forge, forge", "neoforged/neoforge/21.1.268, NeoForge, neoforge"})
+    void addsModsForLoaderOfServer(String version, String title, String loader) throws Exception {
+        Path files = Files.createDirectory(directory.resolve("forge"));
+        serverMods = Files.createDirectory(files.resolve("mods"));
+        server = new ServerManager(AppStorage.inHome(directory), Configuration.defaults()).add(ServerProfile.create(
+                title, ModTargetTest.forge(files, version)));
+        modrinth.version("a1", "A").with("loaders", List.of(loader)).needs("required", "B", null);
+        modrinth.version("b1", "B").with("loaders", List.of(loader)).with("environment", "client_only");
+        modrinth.version("b2", "B").with("environment", "client_only");
+        modrinth.version("c1", "C");
+        put(serverMods, "a1");
+        put(clientMods, "c1");
+
+        Plan plan = sync.plan(server, client);
+        assertEquals(List.of(new InstallPlan.Notice("catalog.sync.other-version", List.of(title, "1.21.1", "Mod C"))),
+                plan.notices());
+        sync.apply(server, plan, plan.items(), value -> { });
+        assertEquals(List.of("B-b1.jar", "a1.jar", "c1.jar"), ModFolderTest.names(clientMods));
+    }
+
+    @Test
+    void keepsLibrariesOfFabricAndQuiltApart() throws Exception {
+        useQuilt();
+        modrinth.version("f1", QuiltLibraries.FABRIC_API);
+        modrinth.version("q1", QuiltLibraries.QUILTED_FABRIC_API).with("loaders", List.of("quilt"));
+        modrinth.version("a1", "A").needs("required", QuiltLibraries.FABRIC_API, null);
+        put(serverMods, "a1");
+        put(serverMods, "q1");
+        put(clientMods, "f1");
+
+        Plan plan = sync.plan(server, client);
+        assertEquals(List.of(), plan.notices());
+        assertEquals(2, plan.items().size());
+        assertEquals(Set.of(QuiltLibraries.QUILTED_FABRIC_API), item(plan, "Mod A").requires());
+        Item library = item(plan, "Mod " + QuiltLibraries.QUILTED_FABRIC_API);
+        assertEquals(State.CONFLICT, library.state());
+        sync.apply(server, plan, plan.items(), value -> { });
+        assertEquals(List.of("a1.jar", "q1.jar"), ModFolderTest.names(clientMods));
+    }
+
+    @Test
+    void usesLibraryOfQuiltInClient() throws Exception {
+        useQuilt();
+        modrinth.version("f1", QuiltLibraries.FABRIC_API);
+        modrinth.version("q1", QuiltLibraries.QUILTED_FABRIC_API).with("loaders", List.of("quilt"));
+        modrinth.version("a1", "A").needs("required", QuiltLibraries.FABRIC_API, null);
+        put(serverMods, "a1");
+        put(clientMods, "q1");
+        assertEquals(List.of("Mod A"), sync.plan(server, client).items().stream().map(Item::title).toList());
+    }
+
+    @Test
+    void doesNotAddLibraryOfQuiltNextToFabric() throws Exception {
+        useQuilt();
+        modrinth.version("f1", QuiltLibraries.FABRIC_API);
+        modrinth.version("q1", QuiltLibraries.QUILTED_FABRIC_API).with("loaders", List.of("quilt"));
+        modrinth.version("a1", "A").needs("required", "B", null);
+        modrinth.version("b1", "B").with("environment", "client_only")
+                .needs("required", QuiltLibraries.QUILTED_FABRIC_API, null);
+        put(serverMods, "a1");
+        put(serverMods, "f1");
+        Plan plan = sync.plan(server, client);
+        assertEquals(Set.of("Mod A", "Mod B", "Mod " + QuiltLibraries.FABRIC_API),
+                plan.items().stream().map(Item::title).collect(Collectors.toSet()));
+        assertEquals(List.of("catalog.sync.dependency"), plan.notices().stream().map(InstallPlan.Notice::key).toList());
+    }
+
+    private void useQuilt() throws Exception {
+        Path files = Files.createDirectory(directory.resolve("quilt"));
+        serverMods = Files.createDirectory(files.resolve("mods"));
+        server = new ServerManager(AppStorage.inHome(directory), Configuration.defaults()).add(ServerProfile.create(
+                "Quilt", ModTargetTest.quilt(files, "1.21.1")));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.justedlev.spawnkeeper;
 
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
@@ -15,10 +16,12 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.logging.Level;
 
 /**
  * Technical settings that have no place in the interface. The defaults are in {@code spawnkeeper.properties} in the
@@ -28,13 +31,27 @@ import java.util.function.Function;
  *
  * @param stableUptime after this time without a crash, the automatic restarts are counted from the beginning
  * @param logFileSize  in bytes
+ * @param logLevel     the lowest level that is written to the log file
  */
-public record Configuration(URI mojang, URI paper, URI fabric, URI modrinth, URI releases, Duration stallTimeout,
+public record Configuration(URI mojang, URI paper, URI purpur, URI fabric, URI quilt, URI forge,
+                            URI forgePromotions, URI neoForge, URI modrinth, URI releases, Duration stallTimeout,
                             Duration releaseCheckTimeout, Duration saveTimeout, Duration backupRetryDelay,
                             int automaticRestarts, Duration stableUptime, int consoleLines, Duration usageInterval,
-                            Duration folderTimeout, int logFileSize, int logFiles) {
+                            Duration folderTimeout, int logFileSize, int logFiles, LogLevel logLevel) {
 
     public static final String FILE = "spawnkeeper.properties";
+
+    /** The levels of the log file, with the names that Spring Boot uses. */
+    @Getter
+    @RequiredArgsConstructor
+    public enum LogLevel {
+        ERROR(Level.SEVERE),
+        WARN(Level.WARNING),
+        INFO(Level.INFO),
+        DEBUG(Level.FINE);
+
+        private final Level level;
+    }
 
     /** @param problems why some values of the user are not used, for the log */
     public record Loaded(Configuration configuration, List<String> problems) {
@@ -96,7 +113,12 @@ public record Configuration(URI mojang, URI paper, URI fabric, URI modrinth, URI
             return new Configuration(
                     address("service.mojang.url"),
                     folder("service.paper.url"),
+                    folder("service.purpur.url"),
                     folder("service.fabric.url"),
+                    folder("service.quilt.url"),
+                    folder("service.forge.url"),
+                    address("service.forge-promotions.url"),
+                    folder("service.neoforge.url"),
                     folder("service.modrinth.url"),
                     address("service.releases.url"),
                     Duration.ofSeconds(number("download.stall-timeout-seconds", 1, 3600)),
@@ -109,7 +131,9 @@ public record Configuration(URI mojang, URI paper, URI fabric, URI modrinth, URI
                     Duration.ofMillis(number("usage.interval-millis", 250, 60_000)),
                     Duration.ofSeconds(number("folder.open-timeout-seconds", 1, 60)),
                     number("log.file-size-kb", 64, 102_400) * 1024,
-                    number("log.files", 1, 20));
+                    number("log.files", 1, 20),
+                    value("log.level", "ERROR, WARN, INFO, or DEBUG",
+                            text -> Optional.of(LogLevel.valueOf(text.toUpperCase(Locale.ROOT)))));
         }
 
         private int number(String key, int lowest, int highest) {

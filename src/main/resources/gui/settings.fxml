@@ -53,7 +53,7 @@
             <MFXButton text="%settings.script" onAction="#createScript"><graphic><MFXFontIcon description="fas-file-code" size="14"/></graphic></MFXButton>
             <Label fx:id="status" styleClass="muted" minWidth="0"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <MFXButton fx:id="removeButton" text="%settings.remove" onAction="#remove" minWidth="-Infinity" styleClass="button, mfx-button, danger"><graphic><MFXFontIcon description="fas-trash-can" size="14"/></graphic></MFXButton>
+            <MFXButton fx:id="removeButton" text="%settings.remove" onAction="#remove" minWidth="-Infinity" styleClass="button, mfx-button, danger"><graphic><MFXFontIcon description="fas-xmark" size="14"/></graphic></MFXButton>
         </HBox>
     </VBox>
 </MFXScrollPane>

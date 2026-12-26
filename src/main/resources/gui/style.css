@@ -4,23 +4,13 @@
  */
 @import "/io/github/palexdev/materialfx/css/DefaultTheme.css";
 
-/* Modena derives the colors of standard controls from the -fx values. */
+/*
+ * All colors come from the variables of the theme, which is in another file: theme-dark.css or theme-light.css.
+ * ThemesTest fails if a fixed color is used here, or if a variable is missing in one of the themes.
+ */
 .root {
-    -fx-base: #2b3027;
-    -fx-background: #161a14;
-    -fx-control-inner-background: #11140f;
-    -fx-accent: #4d8a2c;
-    -fx-focus-color: #86c84f;
+    -fx-focus-color: -sk-grass;
     -fx-faint-focus-color: transparent;
-    -sk-surface: #1f241c;
-    -sk-raised: #2c3328;
-    -sk-hover: #384132;
-    -sk-line: #2f362b;
-    -sk-text: #eef2ea;
-    -sk-muted: #a3ad9b;
-    -sk-grass: #86c84f;
-    -sk-warning: #ecc062;
-    -sk-danger: #f0897b;
     -fx-font-size: 13px;
     -fx-font-family: "Open Sans";
 }
@@ -28,11 +18,11 @@
 .mfx-font-icon { -mfx-color: -sk-muted; }
 
 /* Layout */
-.title-bar { -fx-background-color: #11140f; }
-.sidebar { -fx-background-color: #11140f; -fx-padding: 12 16 16 16; -fx-spacing: 10; }
+.title-bar { -fx-background-color: -sk-sidebar; }
+.sidebar { -fx-background-color: -sk-sidebar; -fx-padding: 12 16 16 16; -fx-spacing: 10; }
 .brand { -fx-padding: 0 0 14 4; }
 .header { -fx-padding: 20 24 16 24; }
-.stats { -fx-padding: 0 24 14 24; }
+.dashboard { -fx-padding: 0 24 20 24; -fx-spacing: 12; }
 .page { -fx-padding: 16 24 20 24; }
 .card { -fx-background-color: -sk-surface; -fx-background-radius: 14; -fx-padding: 16; }
 .rows { -fx-spacing: 14; -fx-padding: 0 14 0 0; }
@@ -44,59 +34,84 @@
 .muted { -fx-text-fill: -sk-muted; }
 .caption { -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
 .stat-value { -fx-font-size: 16px; -fx-font-weight: bold; }
+.detail-value { -fx-font-weight: bold; }
 .property-key { -fx-font-family: "Monospaced"; -fx-font-size: 11px; -fx-text-fill: -sk-muted; }
 .dialog-pane .hyperlink { -fx-padding: 2 0 2 0; }
 .hyperlink { -fx-text-fill: -sk-grass; }
+.small-link { -fx-font-size: 11px; -fx-padding: 0; }
 .field-error { -fx-font-size: 12px; -fx-text-fill: -sk-danger; }
-.notice { -fx-background-color: #3a3218; -fx-text-fill: #f5dc9f; -fx-padding: 12 16 12 16; -fx-background-radius: 12; }
+.notice { -fx-background-color: -sk-warning-back; -fx-text-fill: -sk-notice-text; -fx-padding: 12 16 12 16; -fx-background-radius: 12; }
 
 /* Icons and server state */
 .stat { -fx-padding: 12 16 12 16; }
+.details { -fx-padding: 10 12 10 12; -fx-spacing: 3; }
 .stat .mfx-font-icon { -mfx-color: -sk-grass; }
 .tile { -fx-background-color: -sk-raised; -fx-background-radius: 9; -fx-min-width: 34; -fx-min-height: 34; }
-.tile.running { -fx-background-color: #2f4a1f; }
+.tile.running { -fx-background-color: -sk-running-back; }
 .tile.running .mfx-font-icon { -mfx-color: -sk-grass; }
 .tile.starting .mfx-font-icon, .tile.stopping .mfx-font-icon { -mfx-color: -sk-warning; }
 .tile.crashed .mfx-font-icon { -mfx-color: -sk-danger; }
 .pill { -fx-background-color: -sk-raised; -fx-background-radius: 20; -fx-padding: 3 12 3 12; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -sk-muted; }
-.pill.running { -fx-background-color: #2f4a1f; }
-.pill.starting, .pill.stopping { -fx-background-color: #3a3218; }
-.pill.crashed { -fx-background-color: #46231e; }
+.pill.running { -fx-background-color: -sk-running-back; }
+.pill.starting, .pill.stopping { -fx-background-color: -sk-warning-back; }
+.pill.crashed { -fx-background-color: -sk-danger-back; }
 .label.running { -fx-text-fill: -sk-grass; }
 .label.starting, .label.stopping { -fx-text-fill: -sk-warning; }
 .label.crashed { -fx-text-fill: -sk-danger; }
 .label.warning { -fx-text-fill: -sk-warning; }
 
-/* MaterialFX ships a light theme only, so its colors are replaced here. */
-.mfx-button, .mfx-button:armed, .mfx-button:focused, .dialog-pane .button {
-    -fx-background-color: -sk-raised;
-    -fx-background-insets: 0;
-    -fx-background-radius: 10;
-    -fx-border-color: transparent;
-    -fx-border-radius: 10;
+/*
+ * Buttons
+ *
+ * From Uiverse.io by Voxybuns - https://uiverse.io/Voxybuns/lucky-fireant-71
+ * MIT License, Copyright (c) Voxybuns
+ *
+ * Adapted to JavaFX. The button is the base and .button-face is the original .button_top, see ButtonFace. The highest
+ * position of the face, 0.33em, is part of the button, so its container cannot cut it off. The text and the padding
+ * are smaller than in the original, with the same proportions. 0.154em are the 2 pixels of the outline.
+ */
+.mfx-button, .mfx-button:hover, .mfx-button:armed, .mfx-button:focused, .button-bar .button,
+.console-options .toggle-button {
+    -fx-skin: "io.github.justedlev.spawnkeeper.ui.RaisedButtonSkin";
+    -fx-background-color: -sk-button-base;
+    -fx-background-insets: 0.354em 0 0 0;
+    -fx-background-radius: 0.75em;
+    -fx-cursor: hand;
     -fx-font-family: "Open Sans";
-    -fx-graphic-text-gap: 8;
-    -fx-padding: 8 15 8 15;
-    -fx-text-fill: -sk-text;
-}
-.mfx-button .mfx-font-icon { -mfx-color: -sk-text; }
-.mfx-button:hover, .dialog-pane .button:hover { -fx-background-color: -sk-hover; }
-.mfx-button:focused, .dialog-pane .button:focused { -fx-border-color: -sk-grass; }
-.mfx-button.primary, .mfx-button.primary:armed, .mfx-button.primary:focused, .dialog-pane .button.primary {
-    -fx-background-color: -sk-grass;
     -fx-font-weight: bold;
-    -fx-text-fill: #11140f;
+    -fx-graphic-text-gap: 8;
+    -fx-padding: 1em 1.15em 0.65em 1.15em;
+    -fx-text-fill: -sk-button-text;
 }
-.mfx-button.primary .mfx-font-icon { -mfx-color: #11140f; }
-.mfx-button.primary:hover, .dialog-pane .button.primary:hover { -fx-background-color: #9bdc64; }
-.mfx-button.primary:focused { -fx-border-color: -sk-text; }
-.mfx-button.danger { -fx-text-fill: -sk-danger; }
-.mfx-button.danger .mfx-font-icon { -mfx-color: -sk-danger; }
-.mfx-button:disabled { -fx-opacity: 0.4; }
+.console-options .toggle-button { -fx-skin: "io.github.justedlev.spawnkeeper.ui.RaisedToggleButtonSkin"; }
+.button-face {
+    -face-color: -sk-button;
+    -fx-background-color: -sk-button-outline, -face-color;
+    -fx-background-insets: 0.354em 0 0 0, 0.508em 0.154em 0.185em 0.154em;
+    -fx-background-radius: 0.75em, 0.6em;
+    -fx-translate-y: -0.2em;
+    transition: -fx-translate-y 0.1s ease;
+}
+*:hover > .button-face { -fx-translate-y: -0.33em; }
+*:armed > .button-face { -fx-translate-y: 0; }
+*:disabled > .button-face { -fx-translate-y: -0.2em; }
+/* A second line inside the outline, which is visible on every face and in every theme. */
+*:focused > .button-face {
+    -fx-background-color: -sk-button-outline, -face-color, -sk-button-outline, -face-color;
+    -fx-background-insets: 0.354em 0 0 0, 0.508em 0.154em 0.185em 0.154em, 0.662em 0.308em 0.339em 0.308em, 0.816em 0.462em 0.493em 0.462em;
+    -fx-background-radius: 0.75em, 0.6em, 0.45em, 0.3em;
+}
+.button.primary > .button-face { -face-color: -sk-primary; }
+.button.danger > .button-face { -face-color: -sk-danger-button; }
+/* A button that stays on its base while it is selected */
+.console-options .toggle-button:selected > .button-face { -face-color: -sk-primary; -fx-translate-y: 0; }
+.mfx-button .mfx-font-icon, .console-options .toggle-button .mfx-font-icon { -mfx-color: -sk-button-text; }
+.mfx-button:disabled, .button-bar .button:disabled, .mfx-toggle-button:disabled .label { -fx-opacity: -sk-disabled; }
 
+/* MaterialFX ships a light theme only, so its colors are replaced here. */
 .mfx-text-field, .combo-box {
     -mfx-main: -sk-grass;
-    -fx-background-color: #11140f;
+    -fx-background-color: -sk-field;
     -fx-background-insets: 0;
     -fx-background-radius: 10;
     -fx-border-color: -sk-line;
@@ -109,8 +124,15 @@
 .mfx-text-field { -fx-padding: 8 12 8 12; }
 .mfx-text-field:focus-within, .combo-box:focused { -fx-border-color: -sk-grass; }
 .mfx-text-field.invalid, .mfx-text-field.invalid:focus-within { -fx-border-color: -sk-danger; }
-.mfx-text-field .text-field { -fx-highlight-fill: #4d8a2c; -fx-prompt-text-fill: #7f8977; }
+.mfx-text-field .text-field { -fx-highlight-fill: -fx-accent; -fx-prompt-text-fill: -sk-prompt; }
+/* The standard text fields of the World & rules tab look the same. */
+.text-field.mfx-text-field { -fx-highlight-fill: -fx-accent; -fx-highlight-text-fill: -sk-text; }
+.text-field.mfx-text-field:disabled > * { -fx-opacity: -sk-disabled-part; }
 .mfx-text-field:disabled { -fx-opacity: 0.5; }
+/* The parts of a disabled control are dimmed again by the styles of JavaFX. */
+.mfx-text-field:disabled .text-field { -fx-opacity: -sk-disabled-part; }
+.combo-box:disabled { -fx-opacity: -sk-disabled; }
+.combo-box:disabled > .list-cell { -fx-opacity: -sk-disabled-part; }
 
 .combo-box { -fx-padding: 4 4 4 4; }
 .combo-box .arrow-button { -fx-background-color: transparent; }
@@ -120,16 +142,35 @@
 }
 .combo-box-popup .list-view { -fx-background-color: -sk-raised; -fx-background-radius: 10; -fx-padding: 4; }
 
-.mfx-toggle-button { -mfx-main: -sk-grass; -mfx-secondary: #a3ad9b; -fx-font-family: "Open Sans"; -fx-text-fill: -sk-text; -fx-padding: 4 0 4 0; }
+.mfx-toggle-button { -mfx-main: -sk-grass; -mfx-secondary: -sk-muted; -fx-font-family: "Open Sans"; -fx-text-fill: -sk-text; -fx-padding: 4 0 4 0; }
 .mfx-progress-bar .track { -fx-fill: -sk-raised; }
 .mfx-progress-bar .bar1, .mfx-progress-bar:indeterminate .bar1, .mfx-progress-bar:indeterminate .bar2 { -fx-fill: -sk-grass; }
 
 .mfx-scroll-pane, .mfx-scroll-pane:focused {
     -fx-background-color: transparent;
     -track-color: transparent;
-    -thumb-color: #465040;
-    -thumb-hover-color: #65715c;
+    -thumb-color: -sk-thumb;
+    -thumb-hover-color: -sk-thumb-hover;
 }
+
+/* Charts */
+.usage-chart { -fx-min-height: 130; -fx-pref-height: 130; }
+.usage-chart .chart-grid { -fx-stroke: -sk-line; -fx-stroke-width: 1; }
+.usage-chart .chart-limit { -fx-stroke: -sk-muted; -fx-stroke-width: 1.5; -fx-stroke-dash-array: 6 4; }
+.usage-chart .chart-line { -fx-fill: null; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.series-0 { -fx-stroke: -sk-first-line; }
+.series-1 { -fx-stroke: -sk-second-line; }
+.usage-chart .chart-cursor { -fx-stroke: -sk-muted; -fx-stroke-width: 1; }
+.usage-chart .chart-tip { -fx-background-color: -sk-raised; -fx-background-radius: 7; -fx-font-size: 11px; -fx-padding: 4 8 4 8; }
+.chart-key { -fx-stroke-width: 2; -fx-stroke-line-cap: round; }
+
+/* The dashboard and the tabs */
+.switch { -fx-background-color: -sk-surface; -fx-background-radius: 10; }
+.switch .radio-button { -fx-background-color: transparent; -fx-background-radius: 10; -fx-border-color: transparent; -fx-border-radius: 10; -fx-label-padding: 0; -fx-padding: 8 14 8 14; -fx-text-fill: -sk-muted; }
+.switch .radio-button:hover { -fx-text-fill: -sk-text; }
+.switch .radio-button:selected { -fx-background-color: -sk-raised; -fx-text-fill: -sk-text; }
+.switch .radio-button:focused { -fx-border-color: -sk-grass; }
+.switch .radio-button > .radio, .switch .radio-button > .radio > .dot { -fx-background-color: transparent; -fx-padding: 0; }
 
 /* Standard JavaFX controls */
 .app-menu { -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 10; -fx-border-color: transparent; -fx-border-radius: 10; -fx-padding: 0; }
@@ -141,7 +182,7 @@
 .menu-item { -fx-background-color: transparent; -fx-background-radius: 7; -fx-padding: 6 10 6 10; }
 .menu-item:focused { -fx-background-color: -sk-hover; }
 .menu-item > .label, .menu-item:focused > .label { -fx-text-fill: -sk-text; }
-.menu-item:disabled { -fx-opacity: 0.4; }
+.menu-item:disabled { -fx-opacity: -sk-disabled; }
 .menu-item .accelerator-text { -fx-padding: 0 0 0 24; -fx-text-fill: -sk-muted; }
 .context-menu .separator { -fx-padding: 4 8 4 8; }
 .context-menu .separator .line { -fx-border-color: -sk-hover transparent transparent transparent; -fx-border-width: 1 0 0 0; }
@@ -149,17 +190,17 @@
 
 .list-view { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
 .list-cell { -fx-background-color: transparent; -fx-background-radius: 10; -fx-padding: 8 10 8 10; -fx-text-fill: -sk-text; }
-.list-cell:filled:hover { -fx-background-color: -sk-surface; }
+.list-cell:filled:hover, .list-cell:filled:menu-open { -fx-background-color: -sk-surface; }
 .list-cell:filled:selected { -fx-background-color: -sk-raised; }
 .page > .list-view { -fx-background-color: -sk-surface; -fx-background-radius: 14; -fx-padding: 8; }
 
-.tree-view { -fx-background-color: #11140f; -fx-background-insets: 0; -fx-background-radius: 14; -fx-padding: 8; }
+.tree-view { -fx-background-color: -sk-field; -fx-background-insets: 0; -fx-background-radius: 14; -fx-padding: 8; }
 .tree-cell { -fx-background-color: transparent; -fx-background-radius: 7; -fx-text-fill: -sk-text; }
 .tree-cell:filled:selected { -fx-background-color: -sk-raised; }
 
 .scroll-bar, .scroll-bar .track, .scroll-bar .track-background { -fx-background-color: transparent; }
-.scroll-bar .thumb { -fx-background-color: #465040; -fx-background-insets: 2; -fx-background-radius: 6; }
-.scroll-bar .thumb:hover { -fx-background-color: #65715c; }
+.scroll-bar .thumb { -fx-background-color: -sk-thumb; -fx-background-insets: 2; -fx-background-radius: 6; }
+.scroll-bar .thumb:hover { -fx-background-color: -sk-thumb-hover; }
 .scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-background-color: transparent; -fx-padding: 0; }
 .scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-shape: " "; -fx-padding: 0; }
 .scroll-bar:vertical { -fx-pref-width: 10; }
@@ -176,11 +217,23 @@
 .tab:selected .mfx-font-icon { -mfx-color: -sk-grass; }
 .tab:selected .focus-indicator { -fx-border-color: transparent; }
 
-.console { -fx-background-color: #0b0d0a; -fx-background-radius: 14; -fx-font-family: "Monospaced"; -fx-font-size: 12px; -fx-padding: 12 6 12 6; }
+.console { -fx-background-color: -sk-console; -fx-background-radius: 14; }
+.console-options { -fx-border-color: transparent -sk-line transparent transparent; -fx-padding: 8 3 8 3; }
+.console-options .mfx-button, .console-options .toggle-button { -fx-padding: 0.9em 0.538em 0.538em 0.538em; -fx-pref-width: 2.3em; }
+.console-find { -fx-border-color: transparent transparent -sk-line transparent; -fx-padding: 6 8 6 8; }
+.console-find .label { -fx-padding: 0 8 0 8; }
+.console-match { -fx-fill: -sk-match; -fx-stroke: null; }
+.console .list-cell:selected .console-match { -fx-stroke: -sk-warning; }
+.console .list-view { -fx-font-family: "Monospaced"; -fx-font-size: 12px; -fx-padding: 12 6 12 0; }
 .console .list-cell { -fx-background-radius: 0; -fx-padding: 2 10 2 10; }
-.console .list-cell.warning { -fx-text-fill: -sk-warning; }
-.console .list-cell.error { -fx-text-fill: -sk-danger; }
-.console .list-cell.command { -fx-text-fill: -sk-grass; }
+/* The parts of a line. In a warning, an error, and a command, the message has a color too. */
+.console-source { -fx-fill: -sk-muted; }
+.console-level, .console-message { -fx-fill: -sk-text; }
+.info .console-level { -fx-fill: -sk-info; }
+.debug .console-level { -fx-fill: -sk-debug; }
+.warning .console-level, .warning .console-message { -fx-fill: -sk-warning; }
+.error .console-level, .error .console-message { -fx-fill: -sk-danger; }
+.command .console-message { -fx-fill: -sk-grass; }
 
 .dialog-pane { -fx-background-color: -sk-surface; }
 .dialog-pane > .button-bar > .container { -fx-padding: 8 16 16 16; }

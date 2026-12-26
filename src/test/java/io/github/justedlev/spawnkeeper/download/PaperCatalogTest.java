@@ -32,7 +32,7 @@ class PaperCatalogTest {
     @BeforeEach
     void setUp() throws Exception {
         service = new FakeService();
-        catalog = new PaperCatalog(service.uri(), Duration.ofSeconds(30));
+        catalog = new PaperCatalog(PaperCatalog.Project.PAPER, service.uri(), Duration.ofSeconds(30));
         service.serve("/graphql", "{'data':{'project':{'versions':{'nodes':["
                 + "{'key':'3.0','stable':{'nodes':[]},'latest':{'nodes':[{'number':9}]}},"
                 + "{'key':'2.0','stable':{'nodes':[{'number':7}]},'latest':{'nodes':[{'number':8}]}},"
@@ -63,6 +63,7 @@ class PaperCatalogTest {
         assertFalse(versions.get(0).stable());
         assertTrue(versions.get(1).stable());
         assertTrue(service.received("/graphql").startsWith("{\"query\":"));
+        assertTrue(service.received("/graphql").endsWith("\"variables\":{\"project\":\"paper\"}}"));
     }
 
     @Test
@@ -73,6 +74,18 @@ class PaperCatalogTest {
         assertArrayEquals(JAR, Files.readAllBytes(download.jar()));
         assertEquals(21, download.javaVersion());
         assertEquals(1.0, progress[0]);
+    }
+
+    @Test
+    void downloadsFolia() throws Exception {
+        String sha256 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(JAR));
+        service.serve("/v3/projects/folia/versions/2.0", "{'version':{'java':{'version':{'minimum':25}}}}");
+        service.serve("/v3/projects/folia/versions/2.0/builds/7", build(sha256));
+        catalog = new PaperCatalog(PaperCatalog.Project.FOLIA, service.uri(), Duration.ofSeconds(30));
+        var download = catalog.download(catalog.versions().get(1), directory, value -> { });
+        assertTrue(service.received("/graphql").endsWith("\"variables\":{\"project\":\"folia\"}}"));
+        assertArrayEquals(JAR, Files.readAllBytes(download.jar()));
+        assertEquals(25, download.javaVersion());
     }
 
     @Test

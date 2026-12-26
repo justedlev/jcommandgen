@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Adds the required dependencies to the chosen mods, and refuses combinations that cannot work. */
 final class InstallPlanner {
@@ -43,7 +44,7 @@ final class InstallPlanner {
             versions.add(catalog.versions(project.id(), target).stream()
                     .filter(version -> version.side().worksOnServer()).findFirst()
                     .orElseThrow(() -> new UserException("error.catalog.no-version", project.title(),
-                            target.gameVersion())));
+                            target.loader().title(), target.gameVersion())));
         }
         return plan(versions);
     }
@@ -54,9 +55,14 @@ final class InstallPlanner {
         Deque<ModVersion> open = new ArrayDeque<>(chosen);
         while (!open.isEmpty()) {
             ModVersion version = open.remove();
+            if (planned.get(version.projectId()) != version) {
+                continue;
+            }
             for (Dependency dependency : version.dependencies(Dependency.Type.REQUIRED)) {
                 resolve(version, dependency).ifPresent(added -> {
                     planned.put(added.projectId(), added);
+                    planned.keySet().removeIf(project -> !requested.contains(project)
+                            && QuiltLibraries.replaces(target, added.projectId(), project));
                     open.add(added);
                 });
             }
@@ -87,7 +93,7 @@ final class InstallPlanner {
         List<ModVersion> candidates = lookup.candidates(project, dependency);
         if (candidates.isEmpty()) {
             throw new UserException("error.catalog.dependency", lookup.title(parent.projectId()), lookup.title(project),
-                    target.gameVersion());
+                    target.loader().title(), target.gameVersion());
         }
         Optional<ModVersion> added = candidates.stream()
                 .filter(candidate -> candidate.side().worksOnServer()).findFirst();
@@ -99,29 +105,42 @@ final class InstallPlanner {
 
     private boolean isPresent(String project) {
         // An installed version for another Minecraft version does not help, so it is replaced.
-        return planned.containsKey(project)
-                || installed.stream().anyMatch(mod -> mod.isProject(project) && mod.version().fits(target));
+        return Stream.concat(planned.values().stream(), installed.stream().filter(InstalledMod::isKnown)
+                        .map(InstalledMod::version).filter(version -> version.fits(target)))
+                .map(ModVersion::projectId)
+                .anyMatch(id -> id.equals(project) || QuiltLibraries.replaces(target, id, project));
     }
 
     private void checkIncompatible() throws IOException, InterruptedException, UserException {
         List<ModVersion> all = new ArrayList<>(planned.values());
-        installed.stream().filter(InstalledMod::isKnown).map(InstalledMod::version)
-                .filter(version -> !planned.containsKey(version.projectId())).forEach(all::add);
+        installed.stream().filter(mod -> mod.isKnown() && planned.values().stream()
+                .noneMatch(version -> isReplacedBy(mod, version))).map(InstalledMod::version).forEach(all::add);
         for (ModVersion version : all) {
-            for (Dependency excluded : version.dependencies(Dependency.Type.INCOMPATIBLE)) {
-                for (ModVersion other : all) {
-                    boolean isNew = planned.containsValue(version) || planned.containsValue(other);
-                    if (isNew && other != version && excluded.matches(other)) {
-                        throw new UserException("error.catalog.incompatible", lookup.title(version.projectId()),
-                                lookup.title(other.projectId()));
-                    }
+            for (ModVersion other : all) {
+                boolean isNew = planned.containsValue(version) || planned.containsValue(other);
+                if (isNew && other != version && excludes(version, other)) {
+                    throw new UserException("error.catalog.incompatible", lookup.title(version.projectId()),
+                            lookup.title(other.projectId()));
                 }
             }
         }
     }
 
+    private boolean excludes(ModVersion version, ModVersion other) {
+        return QuiltLibraries.replaces(target, version.projectId(), other.projectId())
+                || version.dependencies(Dependency.Type.INCOMPATIBLE).stream()
+                .anyMatch(excluded -> excluded.matches(other));
+    }
+
     private List<InstalledMod> replaced(ModVersion version) {
-        return installed.stream().filter(mod -> mod.isProject(version.projectId())).toList();
+        return installed.stream().filter(mod -> mod.isKnown() && isReplacedBy(mod, version)).toList();
+    }
+
+    private boolean isReplacedBy(InstalledMod mod, ModVersion version) {
+        String project = mod.version().projectId();
+        return mod.isProject(version.projectId()) || QuiltLibraries.replaces(target, version.projectId(), project)
+                // For another Minecraft version, it can no longer do its job.
+                || !mod.version().fits(target) && QuiltLibraries.replaces(target, project, version.projectId());
     }
 
 }

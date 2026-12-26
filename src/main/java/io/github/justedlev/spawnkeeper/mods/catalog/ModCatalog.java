@@ -51,10 +51,6 @@ public final class ModCatalog {
     /** Keeps the addresses of requests with many ids short enough. */
     private static final int BATCH = 100;
 
-    /** Releases first, then the newest. */
-    private static final Comparator<ModVersion> BEST_FIRST =
-            Comparator.comparing(ModVersion::release).thenComparing(ModVersion::published).reversed();
-
     private final URI api;
     private final URI files;
     private final Downloader downloader;
@@ -66,7 +62,8 @@ public final class ModCatalog {
     /** Returns the most relevant mods that run on the server, or the most popular ones for an empty query. */
     public List<ModProject> search(ModTarget target, String query)
             throws IOException, InterruptedException, UserException {
-        List<List<String>> facets = List.of(List.of("project_type:mod"), List.of("categories:" + ModTarget.LOADER),
+        List<List<String>> facets = List.of(List.of("project_type:mod"),
+                target.loaderIds().stream().map(loader -> "categories:" + loader).toList(),
                 List.of("versions:" + target.gameVersion()),
                 Stream.of(ModSide.values()).filter(ModSide::worksOnServer)
                         .map(side -> "environment:" + side.id()).toList());
@@ -95,12 +92,19 @@ public final class ModCatalog {
             throw new IOException("Invalid project id");
         }
         JsonNode result = get("project/" + projectId + "/version", Map.of(
-                "loaders", MAPPER.writeValueAsString(List.of(ModTarget.LOADER)),
+                "loaders", MAPPER.writeValueAsString(target.loaderIds()),
                 "game_versions", MAPPER.writeValueAsString(List.of(target.gameVersion())),
                 "include_changelog", "false"));
         return result.valueStream().map(this::version).flatMap(Optional::stream)
                 .filter(version -> version.projectId().equals(projectId) && isInstallable(version, target))
-                .sorted(BEST_FIRST).toList();
+                .sorted(bestFirst(target)).toList();
+    }
+
+    /** Releases first, then versions made for the loader itself, then the newest. */
+    private static Comparator<ModVersion> bestFirst(ModTarget target) {
+        return Comparator.comparing(ModVersion::release)
+                .thenComparing((ModVersion version) -> version.isPreferred(target))
+                .thenComparing(ModVersion::published).reversed();
     }
 
     Map<String, ModVersion> versions(Collection<String> ids) throws IOException, InterruptedException, UserException {
@@ -119,10 +123,14 @@ public final class ModCatalog {
         return byChecksum("version_files", checksums, Map.of());
     }
 
-    /** Returns the newest version for each of the given files, whether or not it is newer than the file. */
-    Map<String, ModVersion> latest(Collection<String> checksums, ModTarget target, boolean onlyReleases)
+    /**
+     * Returns the newest version for each of the given files, whether or not it is newer than the file.
+     *
+     * @param loader one of {@link ModTarget#loaderIds()}
+     */
+    Map<String, ModVersion> latest(Collection<String> checksums, ModTarget target, String loader, boolean onlyReleases)
             throws IOException, InterruptedException, UserException {
-        Map<String, Object> options = new HashMap<>(Map.of("loaders", List.of(ModTarget.LOADER),
+        Map<String, Object> options = new HashMap<>(Map.of("loaders", List.of(loader),
                 "game_versions", List.of(target.gameVersion())));
         if (onlyReleases) {
             options.put("version_types", List.of("release"));

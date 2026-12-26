@@ -2,6 +2,7 @@ package io.github.justedlev.spawnkeeper.mods.local;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.justedlev.spawnkeeper.files.ForgeFiles;
+import io.github.justedlev.spawnkeeper.model.NeoForgeVersion;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.vavr.control.Try;
 import lombok.AccessLevel;
@@ -29,20 +30,19 @@ public final class ServerSetup {
     /** Forge adds the date of its own files to the version. */
     private static final Pattern FORGE_DATE = Pattern.compile("-\\d{8}\\.\\d{6}$");
 
-    /**
-     * NeoForge 21.1.77 is for Minecraft 1.21.1, and 26.1.0.5 is for 26.1. Test versions for snapshots do not match,
-     * because their names are not documented.
-     *
-     * @see <a href="https://docs.neoforged.net/docs/gettingstarted/versioning">NeoForge versioning</a>
-     */
-    private static final Pattern NEOFORGE_VERSION = Pattern.compile(
-            "(?:(?<old>2[01]\\.\\d+)|(?<full>(?:2[6-9]|[3-9]\\d)\\.\\d+\\.\\d+))\\.\\d+(?:-beta)?");
-
     public static GameSetup detect(ServerProfile profile) {
         GameSetup setup = fromJar(profile);
         // An official server in a folder with files of Forge still ignores mods.
         return setup.loader() == Loader.UNKNOWN
                 ? fromRunScript(profile).or(fromLibraries(profile.directoryPath())).or(setup) : setup;
+    }
+
+    /**
+     * Like {@link #detect}, but uses only what the chosen server file itself tells. Other files in the folder can
+     * belong to a server that is not started.
+     */
+    public static GameSetup detectCertain(ServerProfile profile) {
+        return ForgeFiles.isRunScript(profile.jarName()) ? fromRunScript(profile) : fromJar(profile);
     }
 
     /** After an update, only the run script tells which of the versions in the libraries is installed. */
@@ -56,23 +56,13 @@ public final class ServerSetup {
     private static GameSetup fromInstalledVersion(String installed) {
         String version = installed.substring(installed.lastIndexOf('/') + 1);
         return installed.contains("/neoforge/")
-                ? new GameSetup(Loader.NEOFORGE, neoForgeGameVersion(version)) : forge(version);
+                ? new GameSetup(Loader.NEOFORGE, NeoForgeVersion.minecraft(version).orElse("")) : forge(version);
     }
 
     /** NeoForge for Minecraft 1.20.1 is also called {@code forge}, and still runs mods for Forge. */
     private static GameSetup forge(String version) {
         Matcher matcher = FORGE_LIBRARY.matcher(version);
         return new GameSetup(Loader.FORGE, matcher.matches() ? matcher.group(1) : "");
-    }
-
-    private static String neoForgeGameVersion(String version) {
-        Matcher matcher = NEOFORGE_VERSION.matcher(version);
-        if (!matcher.matches()) {
-            return "";
-        }
-        String game = matcher.group("old") != null ? "1." + matcher.group("old") : matcher.group("full");
-        // Minecraft leaves out a patch number of zero.
-        return game.replaceFirst("^(\\d+\\.\\d+)\\.0$", "$1");
     }
 
     private static GameSetup fromJar(ServerProfile profile) {
@@ -90,7 +80,10 @@ public final class ServerSetup {
             }
             String mainClass = Archives.manifestValue(jar, Attributes.Name.MAIN_CLASS);
             if (mainClass.startsWith("net.fabricmc.loader.")) {
-                return new GameSetup(Loader.FABRIC, fabricGameVersion(profile.directoryPath()));
+                return new GameSetup(Loader.FABRIC, startedGameVersion(profile, "fabric-server-launcher.properties"));
+            }
+            if (mainClass.startsWith("org.quiltmc.loader.")) {
+                return new GameSetup(Loader.QUILT, startedGameVersion(profile, "quilt-server-launcher.properties"));
             }
             return new GameSetup(mainClass.startsWith("net.minecraft.") ? Loader.NONE : Loader.UNKNOWN,
                     gameVersion(jar));
@@ -99,9 +92,14 @@ public final class ServerSetup {
         }
     }
 
-    /** The Fabric installer can also create a server that starts the official one from another file. */
-    private static String fabricGameVersion(Path directory) {
-        Path settings = directory.resolve("fabric-server-launcher.properties");
+    /**
+     * The installers of Fabric and Quilt create a server that starts the official one from another file.
+     *
+     * @param settingsName the file that can name the official server. The loader creates it on the first start.
+     */
+    private static String startedGameVersion(ServerProfile profile, String settingsName) {
+        Path directory = profile.directoryPath();
+        Path settings = directory.resolve(settingsName);
         try {
             String name = "server.jar";
             if (Files.isRegularFile(settings)) {
@@ -123,7 +121,7 @@ public final class ServerSetup {
         return version.isEmpty() ? "" : new ObjectMapper().readTree(version.get()).path("id").asText();
     }
 
-    private static Properties load(byte[] content) throws IOException {
+    static Properties load(byte[] content) throws IOException {
         Properties properties = new Properties();
         properties.load(new ByteArrayInputStream(content));
         return properties;

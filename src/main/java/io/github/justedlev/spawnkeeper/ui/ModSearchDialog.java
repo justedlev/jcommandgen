@@ -1,7 +1,9 @@
 package io.github.justedlev.spawnkeeper.ui;
 
 import io.github.justedlev.spawnkeeper.mods.catalog.ModProject;
+import io.github.justedlev.spawnkeeper.mods.catalog.ModTarget;
 import io.github.justedlev.spawnkeeper.mods.catalog.ServerMods.Overview;
+import io.github.justedlev.spawnkeeper.mods.local.Loader;
 import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.materialfx.controls.MFXTextField;
 import io.github.palexdev.materialfx.enums.FloatMode;
@@ -94,12 +96,17 @@ final class ModSearchDialog extends Dialog<List<ModProject>> {
         status.setWrapText(true);
         status.setMinHeight(Label.USE_PREF_SIZE);
         status.getStyleClass().add("muted");
-        Label hint = new Label(texts.get("catalog.search.hint", overview.target().gameVersion()));
+        Label hint = new Label(hint(overview.target()));
         hint.setWrapText(true);
         hint.setMinHeight(Label.USE_PREF_SIZE);
         hint.setPrefWidth(620);
         hint.getStyleClass().add("muted");
         return new VBox(10, new HBox(8, query, search), hint, results, status);
+    }
+
+    private String hint(ModTarget target) {
+        return target.loader() == Loader.QUILT ? texts.get("catalog.search.hint.quilt", target.gameVersion())
+                : texts.get("catalog.search.hint", target.loader().title(), target.gameVersion());
     }
 
     private void search() {

@@ -208,6 +208,43 @@ class ModReaderTest {
         assertThrows(IOException.class, () -> read(file));
     }
 
+    @Test
+    void readsQuiltMod() throws Exception {
+        byte[] library = jar(files("quilt.mod.json", "{\"quilt_loader\": {\"id\": \"packed\", \"version\": \"1\"}}"));
+        ModFile mod = read(write(directory.resolve("a.jar"), jar(files("libs/packed.jar", library,
+                "quilt.mod.json", """
+                        {"schema_version": 1, "quilt_loader": {"group": "org.example", "id": "a", "version": "2.0",
+                         "metadata": {"name": "A mod"}, "provides": ["old_a", {"id": "other_a", "version": "1"}],
+                         "depends": ["packed", "org.example:lib", {"id": "api", "versions": ">=1"},
+                          {"id": "extra", "optional": true}, [{"id": "one"}, {"id": "two"}],
+                          "minecraft", "java", {"id": "quilt_loader", "versions": ">=0.19"}],
+                         "jars": ["libs/packed.jar"]}, "minecraft": {"environment": "dedicated_server"}}"""))));
+        assertEquals("A mod", mod.name());
+        assertEquals("2.0", mod.version());
+        assertEquals(Set.of(Loader.QUILT), mod.loaders());
+        assertEquals(Side.SERVER, mod.side());
+        assertEquals(Set.of("a", "old_a", "other_a"), mod.ids());
+        assertEquals(Set.of("a", "old_a", "other_a", "packed"), mod.provided());
+        assertEquals(Set.of("lib", "api"), mod.dependencies());
+    }
+
+    @Test
+    void readsUnusualQuiltMods() throws Exception {
+        for (String json : new String[]{"{}", "[]", "{\"quilt_loader\": {\"depends\": {\"a\": 1}, \"jars\": 3}}"}) {
+            ModFile mod = read(write(directory.resolve("a.jar"), jar(files("quilt.mod.json", json))));
+            assertEquals("a.jar", mod.name());
+            assertEquals(Side.UNKNOWN, mod.side());
+            assertEquals(Set.of(), mod.ids());
+        }
+    }
+
+    @Test
+    void usesDescriptionForFabricOnQuilt() throws Exception {
+        Path file = write(directory.resolve("a.jar"), jar(files("fabric.mod.json", fabricJson("a", "1-fabric", ""),
+                "META-INF/mods.toml", "modLoader=\"javafml\"\n[[mods]]\nmodId=\"a\"\nversion=\"1-forge\"\n")));
+        assertEquals("1-fabric", ModReader.read(file, Loader.QUILT).version());
+    }
+
     private static ModFile read(Path file) throws IOException {
         return ModReader.read(file, Loader.UNKNOWN);
     }

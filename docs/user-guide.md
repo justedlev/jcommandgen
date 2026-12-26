@@ -3,6 +3,8 @@
 - [Create a server](#create-a-server)
 - [Add a server you already have](#add-a-server-you-already-have)
 - [Start and stop](#start-and-stop)
+- [Dashboard](#dashboard)
+- [Invite players](#invite-players)
 - [Console and players](#console-and-players)
 - [World and rules](#world-and-rules)
 - [Launch settings](#launch-settings)
@@ -22,16 +24,29 @@
 2. Enter a name and choose the server type:
    - **Vanilla** is the official server from Mojang.
    - **Paper** supports plugins. It comes from [PaperMC](https://papermc.io).
+   - **Folia** is a version of Paper for servers with many players spread over the world. It also comes from PaperMC.
+     Many Paper plugins [do not work with it](#folia).
+   - **Purpur** is based on Paper, has more settings, and also supports plugins. It comes from
+     [PurpurMC](https://purpurmc.org).
    - **Fabric** supports mods. It comes from [FabricMC](https://fabricmc.net).
+   - **Quilt** is a mod loader similar to Fabric. It comes from [QuiltMC](https://quiltmc.org).
+   - **Forge** supports mods. It comes from [Minecraft Forge](https://files.minecraftforge.net).
+   - **NeoForge** supports mods. It comes from [NeoForged](https://neoforged.net).
 3. Choose a version. At first, the list only has stable versions. To see others, turn on the switch below the list:
-   - For Vanilla and Fabric, it adds snapshots. For Vanilla, it also adds very old versions.
-   - For Paper, it adds versions that only have experimental builds, such as a Minecraft version that was just released.
-     Experimental builds can damage worlds, so make a backup first.
+   - For Vanilla, Fabric, and Quilt, it adds snapshots. For Vanilla, it also adds very old versions.
+   - For Paper and Folia, it adds versions that only have experimental builds, such as a Minecraft version that was just
+     released. Experimental builds can damage worlds, so make a backup first.
+   - For Purpur, it adds versions that are newer than the one Purpur currently recommends. They are experimental too, so
+     make a backup first.
+   - For Forge, it adds versions without a recommended build. Spawnkeeper then installs the latest build.
+   - For NeoForge, it adds versions that only have beta builds. Beta builds can have more errors, so make a
+     backup first.
 4. Choose where to create it. Spawnkeeper makes a new folder there with the name of the server.
 5. Click **Download and create**.
 
-Spawnkeeper downloads the server directly from Mojang, PaperMC, or FabricMC. It compares Vanilla and Paper files with
-the checksum that their authors publish. For Paper, it chooses the newest stable build of the version.
+Spawnkeeper downloads the server directly from Mojang, PaperMC, PurpurMC, FabricMC, QuiltMC, Forge, or NeoForged. It
+compares all files except those of Fabric with the checksum that their authors publish. For Paper, Folia, and NeoForge,
+it chooses the newest stable build of the version. For Purpur, it chooses the newest successful build.
 
 Fabric servers are different in two ways:
 
@@ -40,23 +55,45 @@ Fabric servers are different in two ways:
 - The file is a small launcher. When you start the server for the first time, it downloads Minecraft from Mojang and the
   Fabric libraries, so you need an internet connection. The first start can take longer.
 
+Quilt, Forge, and NeoForge servers need an installation, which can take several minutes for Forge and NeoForge:
+
+- Spawnkeeper downloads the official installer and runs it. The installer downloads the libraries of the mod loader, so
+  you need an internet connection. Minecraft comes from Mojang.
+- To stop the installation, click **Cancel**. If you cancel or the installation fails, Spawnkeeper deletes the files of
+  the unfinished server and does not add it to the list.
+- For Quilt, you can choose Minecraft 1.14.4 and later. Spawnkeeper installs the newest stable version of the Quilt
+  loader.
+- For Forge, you can choose Minecraft 1.17.1 and later. For NeoForge, you can choose 1.20.2 and later. NeoForge for
+  1.20.1 runs the same mods as Forge, so create a Forge server instead. For other versions, run the installer
+  yourself and [add the server](#forge-and-neoforge).
+
+<a id="folia"></a>Folia servers have two limits:
+
+- Folia runs parts of the world at the same time, so it only loads plugins whose authors marked them as compatible.
+- Folia does not have the command that saves the world on request. Therefore, Spawnkeeper cannot back up a Folia server
+  while it is running, and [automatic backups](#automatic-backups) do not work. Stop the server, then
+  [make a backup](#backups).
+
 If there is no connection or the download stops, click **Try again**.
 
 If the version needs a newer Java than the one Spawnkeeper uses, a message tells you which one to install. Then choose
 it in **Launch settings**.
 
 The new server gets the first free port, starting from 25565, that no other server in the list uses. Players add a port
-other than 25565 to the address, for example `192.168.1.5:25566`.
+other than 25565 to the address, for example `192.168.1.5:25566`. The dashboard shows
+[the whole address](#invite-players) and copies it.
 
 ## Add a server you already have
 
 Click **Add existing** and choose the server's `.jar` file. The files stay where they are.
 
-Servers that start from one `.jar` file should work, including Vanilla, Paper, and Fabric.
+Servers that start from one `.jar` file should work, including Vanilla, Paper, Folia, Purpur, Fabric, and Quilt. For
+Quilt, choose `quilt-server-launch.jar`, not `server.jar`, which is Minecraft without Quilt.
 
 ### Forge and NeoForge
 
-Install the server with the official installer first, and start with the file it creates:
+Spawnkeeper can [create a Forge or NeoForge server](#create-a-server) for you. To add another one,
+install it with the official installer first, and choose the file it creates:
 
 - **Minecraft 1.17 and later:** choose `run.sh` or `run.bat`. Both work the same on Windows and Linux.
 - **Older versions of Forge:** choose the `.jar` file whose name starts with `forge-`, but not the installer.
@@ -81,16 +118,99 @@ The buttons next to the server name show only icons. Point to a button to see it
 If you close Spawnkeeper while servers are running, it offers to stop them first. Servers do not keep running without
 it. If a world is being backed up or restored, or a server is being deleted, Spawnkeeper finishes that before it closes.
 
-## Resource usage
+### Menu of a server
 
-While the selected server runs, the cards above the tabs update about once a second. A dash means that the server is
-stopped or that the value is not available.
+To use a server without selecting it first, right-click it in the list. With the keyboard, press the context menu key or
+Shift+F10 to open the menu of the selected server. The menu contains the actions of the **Server** menu, and **Open**,
+which shows the dashboard or a tab of the server. Actions that are not possible now are gray.
+
+An action always applies to the server you clicked, and selects it. If the server you were working on has unsaved
+changes, Spawnkeeper asks about them first. If you then choose **Keep editing**, nothing happens to either server.
+
+## Dashboard
+
+![The dashboard of a running server with its charts](images/dashboard.png)
+
+Two buttons next to the state of the server switch between its two panes:
+
+- **Dashboard** shows the statistics of the server.
+- **Manage** shows the tabs: **Console**, **World & rules**, **Launch settings**, **Backups**, and **Mods**.
+
+With the keyboard, press Ctrl+0 for the dashboard, and Ctrl+1 to Ctrl+5 for a tab. Actions that need a tab, such as
+**Start**, which shows the console, open it by themselves.
+
+While the selected server runs, the dashboard updates about once a second. A dash means that the server is stopped or
+that the value is not available.
 
 | Card | What it shows |
 |---|---|
+| Players | The players online, and how many can play at the same time. |
+| Uptime | The time since the server started. |
+| Port | The port from **World & rules**. While the server runs, this is the port it was started with, even if you changed the setting since. |
+| Address for players | What players enter in Minecraft to join. See [Invite players](#invite-players). |
 | CPU | The share of the whole processor that the server uses. If the processor has 8 threads, a server that keeps one of them busy shows about 12.5%. |
 | Memory | The memory the server uses now, and the **Maximum memory** from **Launch settings**. Java also needs memory outside this limit, so the first number can be higher. |
 | Network | The download (↓) and upload (↑) speed of the whole computer, not only of the server. Other programs count too, but players on the same computer do not. |
+
+The groups below the cards show details. Most of them are also known while the server is stopped:
+
+| Group | What it shows |
+|---|---|
+| Status | When the server was last started, how often it has crashed, and how often it was restarted automatically. Spawnkeeper counts from its own start, so these values are a dash until you start the server. |
+| Server | The type, the Minecraft version, and the version of the Java program from **Launch settings**. Spawnkeeper reads them from the files of the server and of Java. Not every file contains them: for example, Paper and Purpur cannot be told apart before Minecraft 1.18. |
+| Storage | The size of all worlds, of the `backups` folder, and of the whole folder of the server, which includes both. **Free disk space** is what is left on the disk with that folder. |
+| Backups | The time of the last backup, whether it was successful, and when the next automatic one is planned. If an automatic backup has failed, the **Backups** tab shows the reason. |
+
+The groups **Server**, **Storage**, and **Backups** read the files again when you open the dashboard, after a backup, and
+then about once a minute. Large worlds can take a while, and until then the sizes are a dash. Spawnkeeper does not follow
+links to other folders: if a world or the `backups` folder is a link, its size stays unknown.
+
+The charts below the groups show the values of the cards over time:
+
+- They begin when the server starts, and go back up to one hour. Spawnkeeper records all running servers, not only the
+  selected one.
+- Point to a chart to see the value at that time.
+- A gap means that the server was stopped or that the value was not available.
+- The dashed line in the memory chart is the **Maximum memory** from **Launch settings**.
+- **Highest since the start** is the highest value since the server last started. It stays until the next start.
+
+The charts are not saved, so they start again when you close Spawnkeeper.
+
+## Invite players
+
+1. Open the dashboard. **Address for players** shows the address of the server.
+2. Click the button next to it to copy the address, and send it to the players.
+3. In Minecraft, players enter it under **Multiplayer** > **Add Server** or **Direct Connection**.
+
+The address contains the port only if it is not 25565, because Minecraft uses that one by default.
+
+The list offers all addresses of your computer that can be useful:
+
+| Address | Who can use it |
+|---|---|
+| For example `192.168.1.5`, with the name of a network adapter | Players in the same network, such as your Wi-Fi at home. |
+| `localhost` | Only you, on the computer that runs the server. |
+
+If your computer has several network addresses, the first one is most likely the right one. Addresses of a VPN or of
+virtual machines come after it. If players use the same VPN as you, choose its address.
+
+If `server-ip` is set in **World & rules**, the server only accepts players at that address, so the list shows no
+others. A changed address or port counts after a restart, so the dashboard shows the previous one until then. Spawnkeeper
+does not see a port that is set in **Server arguments**.
+
+### Play over the internet
+
+An address from the list only works in the same network. For players in other places:
+
+1. Set up port forwarding in your router: it must send the server's port (TCP) to your computer.
+2. Allow Java or the port in the firewall of your computer.
+3. Find out the public address of your internet connection, for example on the status page of your router. Send it to
+   the players, and add the port if it is not 25565, for example `203.0.113.5:25566`.
+
+Spawnkeeper does not do this for you and does not ask any service for your public address. Some internet providers
+share one public address between several customers, and then port forwarding does not work.
+
+Anyone who knows a public address can try to join. Keep `online-mode` on and use a whitelist.
 
 ## Console and players
 
@@ -98,6 +218,45 @@ Type a command and press Enter. A leading `/` is optional. Press the up and down
 
 The console shows the last 5,000 lines. To copy some, select them and press Ctrl+C. The complete log is in the `logs`
 folder of the server, or in `server.log` for Minecraft 1.6 and earlier.
+
+The parts of a line have different colors, so the message is easy to find:
+
+| Part | Color |
+|---|---|
+| Time, thread, and source | Gray |
+| Level | Blue for `INFO`, purple for `DEBUG` and other details, yellow for `WARN`, and red for `ERROR` and `FATAL` |
+| Message | The normal text color. In a warning or an error, it has the color of the level. |
+| Your commands | Green |
+
+The lines of a stack trace have the color of the warning or error they belong to. Only the start of a line decides its
+colors, so players cannot imitate errors in the chat. Lines in an unknown format are normal text. Copied and saved lines
+are plain text without colors.
+
+The buttons on the left side of the console, and the menu that opens when you right-click it, have more actions:
+
+- **Find in console** (Ctrl+F) marks a text in all lines that contain it. Press Enter or F3 to go to the next line,
+  and Shift+Enter or Shift+F3 to go to the previous one. Uppercase and lowercase letters are the same. Press Esc to
+  close the search.
+- **Only warnings and errors** hides all other lines, also your commands and the answers to them. Lines that belong to
+  an error, such as the rest of a stack trace, stay visible. Turn it off to see all lines again. If you select a line
+  first, it stays in view, so you can read what happened before it. The search only finds lines that are not hidden.
+- **Copy all lines** and **Save as file** include the lines that are hidden. The output can contain IP addresses and
+  names of players, so check it before you share it.
+- **Open logs folder** shows the complete log files. The folder does not exist before the first start, and Minecraft
+  1.6 and earlier do not have it.
+- **Go to end** appears when you have scrolled up. It returns to the newest line.
+
+To see only new lines, for example before you test a mod, select **Clear console** (the eraser button on the left side
+of the console), or right-click the console and choose it there. This removes the lines from Spawnkeeper only. The log
+files of the server are kept.
+
+Long lines continue on the next row. To show each line in one row and scroll sideways instead, turn off **Wrap lines**
+(the arrow button on the left side of the console). The choice applies to all servers and stays after a restart. A
+wrapped line is still copied as one line.
+
+The console follows new lines while it shows the newest one. If you scroll up to read older lines, it stays there.
+Select **Go to end**, scroll back, or send a command to follow new lines again. A line that you found also stays in view
+until you do this or close the search.
 
 Before Minecraft 1.6, a player whom you kick or ban stays in the list until the server stops or they join and leave
 again.
@@ -121,7 +280,8 @@ Spawnkeeper checks these settings when you change them and save:
 
 If you select or add another server, change the language, remove the server, or close the window before you save,
 Spawnkeeper asks whether to save the changes, discard them, or keep editing. This also applies to **Launch settings**.
-If the changes cannot be saved, the form stays open. Switching between the tabs keeps your changes.
+If the changes cannot be saved, the form stays open. Switching between the tabs or to the dashboard
+keeps your changes.
 
 If a value is wrong, Spawnkeeper marks it, explains what is allowed, and saves nothing until you correct it. Other
 settings are saved without a check.
@@ -153,11 +313,14 @@ the current settings and folder, so create it again if you change them.
 
 ## Remove or delete a server
 
-**Remove from list** in **Launch settings** only removes the server from Spawnkeeper. Its files stay on your computer.
+**Remove from list** in **Launch settings** or in the [menu of the server](#menu-of-a-server) only removes the server
+from Spawnkeeper. Its files stay on your computer.
 
-To delete a server completely, stop it, open the application menu, and choose **Server** > **Delete with files**.
-Spawnkeeper shows the full path of the folder and asks first. This deletes the worlds and the backups in the folder
-permanently: they do not go to the recycle bin or trash. Copy the backups you need to another place before.
+To delete a server completely, stop it and click **Delete with files**, the red trash can at the end of the buttons next
+to the server name. You can also choose **Delete with files** in the [menu of the server](#menu-of-a-server), or
+**Server** > **Delete with files** in the application menu. Spawnkeeper shows the full path of the folder and asks
+first. This deletes the worlds and the backups in the folder permanently: they do not go to the recycle bin or trash.
+Copy the backups you need to another place before.
 
 - **Other files stay.** Spawnkeeper deletes only what it recognizes as server files, such as worlds, plugins, mods, and
   logs. If the folder contains anything else, the confirmation lists what will be deleted and what will stay. If it
@@ -177,8 +340,9 @@ cannot be brought back. Close the programs that use the rest and try again.
 ![The Backups tab with one backup](images/backups.png)
 
 **Back up now** saves the world as a `.zip` file in the server's `backups` folder. It also works while the server is
-running, but if the server stops or crashes meanwhile, no backup is made. A backup contains the Overworld, the Nether,
-and the End, but not plugins, mods, or settings.
+running, but if the server stops or crashes meanwhile, no backup is made. If a [Folia](#folia) server is running, a
+message asks you to stop it first. A backup contains
+the Overworld, the Nether, and the End, but not plugins, mods, or settings.
 
 To restore a backup, stop the server, select the backup, and click **Restore**. The current world is not deleted: it
 moves to a `before-restore-...` folder inside `backups`.
@@ -209,29 +373,57 @@ All backups are on the same disk as the server, so copy important ones to anothe
 
 ### Automatic backups
 
-Automatic backups are off until you choose an **Automatic backup interval** for a server. **Automatic backups to keep**
-sets how many of them stay. Both settings apply at once.
+Automatic backups are off until you choose under **Automatic backups** when they are made:
 
-- **When they are made.** Spawnkeeper must be open and the server must be running. The first backup is made soon after
-  you choose the interval. If the server is starting, stopping, or busy with other backup work, the backup waits.
+- **At an interval:** every few hours. The first backup is made soon after you choose this.
+- **Every day** at a set time, in steps of half an hour. The first backup is made when this time comes next.
+- **Every week** at a set time, on the days you select.
+
+**Automatic backups to keep** sets how many of them stay. All settings apply at once, and the tab shows when the next
+backup is planned.
+
+- **When they are made.** Spawnkeeper must be open and the server must be running. If the server is starting, stopping,
+  or busy with other backup work, the backup waits.
 - **Stopped servers are skipped,** because their world does not change. If a backup became due while the server was
-  stopped or Spawnkeeper was closed, one backup is made soon after the server runs again. Backups that were missed are
-  not made up for.
+  stopped or Spawnkeeper was closed, one backup is made soon after the server runs again, however many were missed. This
+  is the same for set times, so a backup planned for the night can be made during the day. After that, the set times
+  apply again.
+- **Set times use the clock of your computer.** When daylight saving time begins or ends, there is still exactly one
+  backup on each planned day. If the clocks skip the set time, the backup is made up to an hour later than usual.
 - **Old ones are deleted** permanently, but only after a new backup has succeeded, so there must be space for one more.
   Only automatic backups are deleted, never those you made yourself or `before-restore-...` folders. If you turn
   automatic backups off, the existing ones stay.
 - **To keep an automatic backup for good,** rename its file, for example to `before the update.zip`. Automatic backups
   are the files named `auto-`, the date, and the time, so do not give such a name to your own files.
+- **Folia is not supported,** because a running [Folia](#folia) server cannot save its world on request. The
+  **Backups** tab says so. A schedule that was already set does nothing and causes no errors. You can turn it off,
+  or keep it for another type of server in the same folder.
 - **If a backup fails,** the list of servers shows "backup problem", and the **Backups** tab shows the reason until a
   backup succeeds. Spawnkeeper tries again after an hour, unless you [change this time](#technical-settings).
 
 ## Mods
 
-The **Mods** tab installs, updates, and removes mods from [Modrinth](https://modrinth.com). It works with Fabric servers
-that you have added with **Add existing**. Forge, NeoForge, and Quilt are not supported yet.
+The **Mods** tab installs, updates, and removes mods from [Modrinth](https://modrinth.com). It works with Fabric,
+Quilt, Forge, and NeoForge servers, both those that you create in Spawnkeeper and those that you add with **Add
+existing**.
 
-Spawnkeeper reads the Minecraft version from the files of the server. If it cannot determine the loader or the version
-for certain, it says so and does not install anything.
+On a Quilt server, Spawnkeeper offers mods for Quilt and for Fabric, because Quilt can load both:
+
+- Most mods for Fabric work with Quilt, but not all. If the server does not start after you add one, remove it again.
+- If a mod has a release for Quilt, Spawnkeeper installs that one, even if there is a newer one only for Fabric.
+- Many mods need **Fabric API**, which also works with Quilt. For older versions of Minecraft, Quilt has a replacement,
+  **Quilted Fabric API**, and a few mods need exactly that one. The server does not start with both, so Spawnkeeper
+  never installs them together. If a mod needs the replacement, the plan shows that it replaces Fabric API. The same
+  applies to **Fabric Language Kotlin** and **Quilt Kotlin Libraries**.
+
+On a NeoForge server, Spawnkeeper only offers mods that their authors marked for NeoForge, not those for Forge. NeoForge
+for Minecraft 1.20.1 is different: it runs mods for Forge, so Spawnkeeper offers those. For test versions of NeoForge
+that are made for snapshots of Minecraft, it cannot determine the Minecraft version and does not install mods.
+
+Spawnkeeper reads the mod loader and the Minecraft version from the server file that is chosen in **Launch settings**.
+If it cannot determine them for certain, it says so and does not install anything. The server file must be the one that
+the installer created. For Quilt, this is `quilt-server-launch.jar`. For Forge and NeoForge, it is `run.sh` or
+`run.bat`, or for older versions of Forge the `.jar` file whose name starts with `forge-`.
 
 1. Stop the server and back up its world. Backups do not contain mods.
 2. Click **Add mods**, search, and select one or more mods. The list contains only mods that have a version for your
@@ -243,7 +435,7 @@ Spawnkeeper prefers releases over test versions. If an update is available, the 
 arrow installs it. **Update all** installs all of them. The previous file is deleted.
 
 Spawnkeeper finds required mods in the information on Modrinth, which authors sometimes leave incomplete. If the server
-does not start and its console names a missing mod, install that one too. Many mods need **Fabric API**.
+does not start and its console names a missing mod, install that one too. Many mods for Fabric need **Fabric API**.
 
 You can also copy files to the `mods` folder yourself. To recognize them, Spawnkeeper sends their checksums to
 Modrinth, but not the files or their names. Mods that Modrinth does not know are shown with their file name, and are not
@@ -253,8 +445,8 @@ updated.
 
 To join a server with mods, your own game usually needs some of them too, in the same versions.
 
-1. Install Fabric for the same Minecraft version in your launcher, and close the game. Spawnkeeper does not do this for
-   you and does not check it.
+1. Install the mod loader of the server, Fabric, Quilt, Forge, or NeoForge, for the same Minecraft version in your
+   launcher, and close the game. Spawnkeeper does not do this for you and does not check it.
 2. In the **Mods** tab, click **Copy to client** and choose the client. Spawnkeeper suggests clients with mods in the
    usual places. For others, click **Browse** and choose the game folder.
 3. Check the list. Nothing changes until you click **Apply**.
@@ -273,7 +465,7 @@ remove those that you have removed from the server.
 ## Add mods from your client
 
 If you already play with mods, Spawnkeeper can copy the ones that the server needs too. The server must have a mod
-loader, such as Fabric. An official Mojang server ignores mods.
+loader, such as Fabric. An official Mojang server ignores mods. A Quilt server can also use mods for Fabric.
 
 1. Stop the server, open the application menu, and choose **Server** > **Add mods from a client**.
 2. Choose the folder of your Minecraft client. Spawnkeeper suggests the usual places of the official launcher, Prism
@@ -304,11 +496,12 @@ The button in the upper-left corner of the window opens the application menu.
 | Menu | What it contains |
 |---|---|
 | File | Create or add a server, save the changes in the open tab, and exit |
-| Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console |
-| View | Switch between the tabs, and full screen |
+| Edit | Undo, redo, cut, copy, paste, and select all, for text fields and the console, and the search in the console |
+| View | The dashboard, the tabs, and full screen |
 | Server | Start, stop, back up, remove, or delete the selected server, and more |
 | Window | Minimize and maximize |
 | Language | The available languages |
+| Theme | The look of Spawnkeeper: **System**, **Light**, or **Dark** |
 | Help | This guide, keyboard shortcuts, releases, the check for new versions, problem reports, third-party software, and a description of Spawnkeeper with its version |
 
 | Shortcut | Action |
@@ -316,15 +509,30 @@ The button in the upper-left corner of the window opens the application menu.
 | Ctrl+N | Create a server |
 | Ctrl+O | Add an existing server |
 | Ctrl+S | Save the changes in the open tab |
+| Ctrl+F | Find a text in the console |
+| F3, Shift+F3 | Go to the next or previous line with the text |
+| Ctrl+0 | Open the dashboard |
 | Ctrl+1 to Ctrl+5 | Open a tab |
 | F1 | Show and change the shortcuts |
 | F11 | Full screen |
 | Ctrl+Q | Exit |
 
 To change a shortcut, choose **Help** > **Keyboard shortcuts**, click the shortcut, and press the new keys. You can also
-give one to actions that have none, such as **Start**. The shortcuts in the **Edit** menu cannot be changed.
+give one to actions that have none, such as **Start**. The shortcuts for editing text, such as Ctrl+C, cannot be
+changed.
 
 Changing the language does not affect running servers.
+
+### Theme
+
+Spawnkeeper is dark until you choose another look in the **Theme** menu:
+
+- **System** is light or dark like your operating system, and changes together with it. On Linux, this depends on the GTK
+  theme. If your desktop is dark but Spawnkeeper is light, choose **Dark**.
+- **Light** is easier to read in bright light.
+- **Dark** is the look that Spawnkeeper had before it had themes.
+
+The theme changes at once. Unsaved changes stay in their fields, and running servers are not affected.
 
 ## New versions
 
@@ -344,8 +552,8 @@ Spawnkeeper** shows the version you have.
 
 | Data | Installed version | Portable version |
 |---|---|---|
-| List of servers, language, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
-| Log files with the errors of Spawnkeeper | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
+| List of servers, language, theme, and shortcuts | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
+| Log files of Spawnkeeper | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
 | New servers, unless you choose another place | `Spawnkeeper` in your home folder | `servers` in the Spawnkeeper folder |
 | Backups | `backups` in the folder of each server | `backups` in the folder of each server |
 | Technical settings, if you create the file | `.spawnkeeper` in your home folder | `data` in the Spawnkeeper folder |
@@ -368,8 +576,13 @@ Some values that rarely need a change are not in the window. To change them:
 | Setting | Default | Meaning |
 |---|---|---|
 | `service.mojang.url` | Mojang's version list | Address of the list of Minecraft versions |
-| `service.paper.url` | `https://fill.papermc.io/` | Address of the Paper downloads service |
+| `service.paper.url` | `https://fill.papermc.io/` | Address of the PaperMC downloads service, for Paper and Folia |
+| `service.purpur.url` | `https://api.purpurmc.org/` | Address of the Purpur downloads API |
 | `service.fabric.url` | `https://meta.fabricmc.net/` | Address of Fabric Meta |
+| `service.quilt.url` | `https://meta.quiltmc.org/` | Address of Quilt Meta |
+| `service.forge.url` | `https://maven.minecraftforge.net/` | Address of the Maven repository of Forge |
+| `service.forge-promotions.url` | Forge's list of promoted builds | Address of the list of recommended Forge builds |
+| `service.neoforge.url` | `https://maven.neoforged.net/releases/` | Address of the Maven repository of NeoForge |
 | `service.modrinth.url` | `https://api.modrinth.com/v2/` | Address where mods are searched |
 | `service.releases.url` | Releases on GitHub | Address of the list of Spawnkeeper versions |
 | `download.stall-timeout-seconds` | 30 | How long a download may receive no data before it is stopped |
@@ -383,6 +596,7 @@ Some values that rarely need a change are not in the window. To change them:
 | `folder.open-timeout-seconds` | 10 | How long to wait on Linux for the program that opens a folder |
 | `log.file-size-kb` | 1024 | Size of one log file |
 | `log.files` | 2 | Number of log files |
+| `log.level` | `INFO` | The lowest level that is written to the log file: `ERROR`, `WARN`, `INFO`, or `DEBUG`. `DEBUG` writes the most |
 
 If a name is wrong or a value cannot be used, Spawnkeeper uses the default and writes a warning to its log file. The
 [default file](../src/main/resources/spawnkeeper.properties) shows which values are allowed.
@@ -411,12 +625,21 @@ the same server from both at once.
 
 ## Solve problems
 
-**Report a problem.** Spawnkeeper writes unexpected errors to `spawnkeeper.0.log`, and older ones to
-`spawnkeeper.1.log`. [Where your data is](#where-your-data-is) shows the folder. Each file can grow to about 1 MB, and
-the oldest messages are then deleted. Add the part about the problem to your
+**Report a problem.** Spawnkeeper writes what it does and unexpected errors to `spawnkeeper.0.log`. Older messages are
+in `spawnkeeper.1.log`. [Where your data is](#where-your-data-is) shows the folder. Each file can grow to about 1 MB,
+and the oldest messages are then deleted. Add the part about the problem to your
 [report](https://github.com/justedlev/spawnkeeper/issues/new/choose), but check it for private data first, because
-reports are public. The files do not contain console commands or server output, but they can contain folder names, which
-often include your user name, and server names.
+reports are public. Spawnkeeper leaves out console commands, server output, player names, IP addresses, server names,
+and folders, but lines from older versions can contain folder names, which often include your user name.
+
+Each line shows the time, the level, the process ID, the thread, the part of Spawnkeeper, and the message:
+
+```text
+2026-01-15T12:00:00.123+02:00  INFO 12345 --- [spawnkeeper] [           main] i.g.j.s.SpawnkeeperApplication           : Spawnkeeper started
+```
+
+A server appears as `Server` with 8 characters, for example `Server 3f2a9c1e`. To find out which one it is, search for
+these characters in `servers.json` in the same folder. The `id` of the server begins with them.
 
 **"This server needs a newer version of Java."** Install the version the server needs, then choose its `java` program
 (`java.exe` on Windows) in **Launch settings**.
@@ -429,12 +652,11 @@ port in **World & rules**. Every server that runs at the same time needs its own
 servers that it runs itself, not about other programs.
 
 **Friends cannot connect over the internet.** Your router must forward the server's port to your computer, and your
-firewall must allow it. Spawnkeeper does not set this up.
+firewall must allow it. Spawnkeeper does not set this up. See [Play over the internet](#play-over-the-internet).
 
 **"The server did not confirm that the world was saved."** The server took longer than 60 seconds to save. Try again
-later, stop the server and back it up then, or [allow more time](#technical-settings). Servers
-older than Minecraft 1.5.2, and CraftBukkit for 1.6 and earlier,
-never confirm it reliably. Always stop them before a backup.
+later, stop the server and back it up then, or [allow more time](#technical-settings). Servers older than Minecraft
+1.5.2, and CraftBukkit for 1.6 and earlier, do not confirm it reliably. Always stop them before a backup.
 
 **Spawnkeeper could not read its saved data.** One of the files in the `.spawnkeeper` folder, or in `data` for the
 portable version, is damaged. Move `servers.json`, `backups.json`, and `settings.json` out of that folder, start Spawnkeeper, and add

@@ -5,6 +5,10 @@
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -12,7 +16,29 @@
       fx:controller="io.github.justedlev.spawnkeeper.ui.ConsoleController" styleClass="page" spacing="12">
     <Label fx:id="javaHint" text="%console.java" styleClass="notice" wrapText="true" maxWidth="Infinity" minHeight="-Infinity"/>
     <HBox spacing="12" VBox.vgrow="ALWAYS">
-        <ListView fx:id="lines" styleClass="list-view, console" HBox.hgrow="ALWAYS"/>
+        <HBox styleClass="console" HBox.hgrow="ALWAYS">
+            <!-- Continues in a second column if the window is too low, for example while the notice above is shown. -->
+            <FlowPane styleClass="console-options" orientation="VERTICAL" alignment="TOP_CENTER" columnHalignment="CENTER" hgap="2" vgap="2" minWidth="-Infinity" minHeight="0">
+                <MFXButton fx:id="findButton" text="" accessibleText="%console.find" onAction="#openFind" minWidth="-Infinity"><tooltip><Tooltip text="%console.find.hint"/></tooltip><graphic><MFXFontIcon description="fas-magnifying-glass" size="14"/></graphic></MFXButton>
+                <ToggleButton fx:id="filterButton" accessibleText="%console.filter" minWidth="-Infinity"><tooltip><Tooltip text="%console.filter.hint"/></tooltip><graphic><MFXFontIcon description="fas-filter" size="14"/></graphic></ToggleButton>
+                <ToggleButton fx:id="wrapButton" accessibleText="%console.wrap" onAction="#wrap" minWidth="-Infinity"><tooltip><Tooltip text="%console.wrap.hint"/></tooltip><graphic><MFXFontIcon description="fas-arrow-turn-down" size="14" rotate="90"/></graphic></ToggleButton>
+                <MFXButton fx:id="clearButton" text="" accessibleText="%console.clear" onAction="#clear" minWidth="-Infinity"><tooltip><Tooltip text="%console.clear.hint"/></tooltip><graphic><MFXFontIcon description="fas-eraser" size="14"/></graphic></MFXButton>
+                <MFXButton fx:id="copyAllButton" text="" accessibleText="%console.copy-all" onAction="#copyAll" minWidth="-Infinity"><tooltip><Tooltip text="%console.copy-all.hint"/></tooltip><graphic><MFXFontIcon description="fas-copy" size="14"/></graphic></MFXButton>
+                <MFXButton fx:id="saveButton" text="" accessibleText="%console.save" onAction="#save" minWidth="-Infinity"><tooltip><Tooltip text="%console.save.hint"/></tooltip><graphic><MFXFontIcon description="fas-floppy-disk" size="14"/></graphic></MFXButton>
+                <MFXButton fx:id="logsButton" text="" accessibleText="%console.logs" onAction="#openLogs" minWidth="-Infinity"><tooltip><Tooltip text="%console.logs"/></tooltip><graphic><MFXFontIcon description="fas-folder-open" size="14"/></graphic></MFXButton>
+                <MFXButton fx:id="endButton" text="" accessibleText="%console.end" onAction="#goToEnd" minWidth="-Infinity"><tooltip><Tooltip text="%console.end.hint"/></tooltip><graphic><MFXFontIcon description="fas-arrow-down" size="14"/></graphic></MFXButton>
+            </FlowPane>
+            <VBox HBox.hgrow="ALWAYS">
+                <HBox fx:id="findBar" styleClass="console-options, console-find" alignment="CENTER_LEFT" spacing="2" visible="false">
+                    <TextField fx:id="findField" styleClass="text-input, text-field, mfx-text-field" promptText="%console.find" accessibleText="%console.find" HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="findCount" styleClass="muted" minWidth="-Infinity"/>
+                    <MFXButton fx:id="previousButton" text="" accessibleText="%console.find.previous" onAction="#findPrevious" minWidth="-Infinity"><tooltip><Tooltip text="%console.find.previous"/></tooltip><graphic><MFXFontIcon description="fas-chevron-up" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="nextButton" text="" accessibleText="%console.find.next" onAction="#findNext" minWidth="-Infinity"><tooltip><Tooltip text="%console.find.next"/></tooltip><graphic><MFXFontIcon description="fas-chevron-down" size="14"/></graphic></MFXButton>
+                    <MFXButton fx:id="closeFindButton" text="" accessibleText="%console.find.close" onAction="#closeFind" minWidth="-Infinity"><tooltip><Tooltip text="%console.find.close"/></tooltip><graphic><MFXFontIcon description="fas-xmark" size="14"/></graphic></MFXButton>
+                </HBox>
+                <ListView fx:id="lines" VBox.vgrow="ALWAYS"/>
+            </VBox>
+        </HBox>
         <VBox styleClass="card" spacing="8" prefWidth="200" minWidth="200">
             <Label fx:id="playersTitle" styleClass="section"/>
             <ListView fx:id="players" VBox.vgrow="ALWAYS"/>

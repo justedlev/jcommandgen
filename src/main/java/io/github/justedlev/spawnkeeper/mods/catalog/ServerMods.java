@@ -1,6 +1,7 @@
 package io.github.justedlev.spawnkeeper.mods.catalog;
 
 import io.github.justedlev.spawnkeeper.UserException;
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.files.ServerLayout;
 import io.github.justedlev.spawnkeeper.server.Server;
 import lombok.Getter;
@@ -23,6 +24,8 @@ import java.util.stream.Collectors;
 /** Installs, updates, and removes the mods of a server. */
 @RequiredArgsConstructor
 public final class ServerMods {
+
+    private static final AppLog LOG = AppLog.of(ServerMods.class);
 
     @Getter
     private final ModCatalog catalog;
@@ -76,12 +79,33 @@ public final class ServerMods {
             throws IOException, InterruptedException, UserException {
         Map<String, InstalledMod> known = new HashMap<>();
         mods.stream().filter(InstalledMod::isKnown).forEach(mod -> known.put(mod.entry().sha512(), mod));
-        Map<String, ModVersion> latest = catalog.latest(known.keySet(), target, true);
+        Map<String, ModVersion> latest = latest(target, known, known.keySet(), true);
         // Users of a beta get newer betas, and so do mods that have no release.
         Set<String> unstable = new HashSet<>(known.keySet());
         unstable.removeIf(checksum -> latest.containsKey(checksum) && known.get(checksum).version().release());
-        latest.putAll(catalog.latest(unstable, target, false));
+        latest.putAll(latest(target, known, unstable, false));
         latest.entrySet().removeIf(entry -> !isUpdate(known.get(entry.getKey()).version(), entry.getValue(), target));
+        return latest;
+    }
+
+    /**
+     * Asks for one loader after the other. A mod made for the loader of the server is not replaced with a newer version
+     * that is only made for another one.
+     */
+    private Map<String, ModVersion> latest(ModTarget target, Map<String, InstalledMod> known, Set<String> checksums,
+                                           boolean onlyReleases)
+            throws IOException, InterruptedException, UserException {
+        Map<String, ModVersion> latest = new HashMap<>();
+        Set<String> open = new HashSet<>(checksums);
+        for (String loader : target.loaderIds()) {
+            Map<String, ModVersion> found = catalog.latest(open, target, loader, onlyReleases);
+            latest.putAll(found);
+            open.removeIf(checksum -> {
+                ModVersion current = known.get(checksum).version();
+                return current.fits(target) && current.isPreferred(target)
+                        || found.containsKey(checksum) && isUpdate(current, found.get(checksum), target);
+            });
+        }
         return latest;
     }
 
@@ -108,7 +132,9 @@ public final class ServerMods {
         return !mod.isKnown() ? List.of() : overview.mods().stream()
                 .filter(other -> other != mod && other.isKnown() && other.version()
                         .dependencies(ModVersion.Dependency.Type.REQUIRED).stream()
-                        .anyMatch(needed -> mod.isProject(needed.projectId()) || needed.matches(mod.version())))
+                        .anyMatch(needed -> mod.isProject(needed.projectId()) || needed.matches(mod.version())
+                                || QuiltLibraries.replaces(overview.target(), mod.version().projectId(),
+                                needed.projectId())))
                 .toList();
     }
 
@@ -134,6 +160,12 @@ public final class ServerMods {
                 return null;
             });
         }
+        for (InstallPlan.Change change : plan.changes()) {
+            String name = change.version().file().name();
+            LOG.info(server.profile().logName() + (change.replaced().isEmpty() ? ": installed the mod " + name
+                    : ": updated a mod to " + name + " from " + change.replaced().stream()
+                    .map(ServerMods::logName).collect(Collectors.joining(", "))));
+        }
     }
 
     public void remove(Server server, InstalledMod mod) throws Exception {
@@ -141,6 +173,12 @@ public final class ServerMods {
             folder(server).change(List.of(mod.entry()), List.of(), null);
             return null;
         });
+        LOG.info(server.profile().logName() + ": removed the mod " + logName(mod));
+    }
+
+    /** The log file can become public, so it gets only names that Modrinth has published. */
+    private static String logName(InstalledMod mod) {
+        return mod.isKnown() && mod.version().file() != null ? mod.version().file().name() : "(unknown to Modrinth)";
     }
 
     static ModFolder folder(Server server) {

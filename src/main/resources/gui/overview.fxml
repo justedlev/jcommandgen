@@ -1,50 +1,117 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import io.github.palexdev.materialfx.controls.MFXButton?>
+<?import io.github.palexdev.materialfx.controls.MFXScrollPane?>
 <?import io.github.palexdev.mfxresources.fonts.MFXFontIcon?>
+<?import io.github.justedlev.spawnkeeper.ui.UsageChart?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Line?>
 
-<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="io.github.justedlev.spawnkeeper.ui.OverviewController">
-    <HBox styleClass="stats" spacing="12">
-        <HBox styleClass="card, stat" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
-            <MFXFontIcon description="fas-users" size="18"/>
-            <VBox><Label text="%overview.players" styleClass="caption"/><Label fx:id="playersValue" styleClass="stat-value"/></VBox>
-        </HBox>
-        <HBox styleClass="card, stat" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
-            <MFXFontIcon description="fas-clock" size="18"/>
-            <VBox><Label text="%overview.uptime" styleClass="caption"/><Label fx:id="uptimeValue" styleClass="stat-value"/></VBox>
-        </HBox>
-        <HBox styleClass="card, stat" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
-            <MFXFontIcon description="fas-network-wired" size="18"/>
-            <VBox><Label text="%overview.port" styleClass="caption"/><Label fx:id="portValue" styleClass="stat-value"/></VBox>
-        </HBox>
-    </HBox>
-    <!-- The columns have fixed shares, so the cards keep their size while the values change. -->
-    <GridPane styleClass="stats" hgap="12">
-        <columnConstraints>
-            <ColumnConstraints percentWidth="22"/>
-            <ColumnConstraints percentWidth="37"/>
-            <ColumnConstraints percentWidth="41"/>
-        </columnConstraints>
-        <HBox styleClass="card, stat" alignment="CENTER_LEFT" spacing="12">
-            <MFXFontIcon description="fas-microchip" size="18"/>
-            <VBox><Label text="%overview.cpu" styleClass="caption"/><Label fx:id="cpuValue" styleClass="stat-value"/></VBox>
-        </HBox>
-        <HBox styleClass="card, stat" alignment="CENTER_LEFT" spacing="12" GridPane.columnIndex="1">
-            <MFXFontIcon description="fas-memory" size="18"/>
-            <VBox><Label text="%overview.memory" styleClass="caption"/><Label fx:id="memoryValue" styleClass="stat-value"/></VBox>
-        </HBox>
-        <VBox styleClass="card, stat" alignment="CENTER_LEFT" GridPane.columnIndex="2">
-            <Label text="%overview.network" styleClass="caption"/>
-            <HBox spacing="12">
-                <Label fx:id="downloadValue" styleClass="stat-value"><tooltip><Tooltip text="%overview.download"/></tooltip><graphic><MFXFontIcon description="fas-arrow-down" size="13"/></graphic></Label>
-                <Label fx:id="uploadValue" styleClass="stat-value"><tooltip><Tooltip text="%overview.upload"/></tooltip><graphic><MFXFontIcon description="fas-arrow-up" size="13"/></graphic></Label>
+<MFXScrollPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+               fx:controller="io.github.justedlev.spawnkeeper.ui.OverviewController" fitToWidth="true">
+    <VBox styleClass="dashboard">
+        <HBox spacing="12">
+            <HBox styleClass="card, stat" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
+                <MFXFontIcon description="fas-users" size="18"/>
+                <VBox><Label text="%overview.players" styleClass="caption"/><Label fx:id="playersValue" styleClass="stat-value"/></VBox>
             </HBox>
-        </VBox>
-    </GridPane>
-</VBox>
+            <HBox styleClass="card, stat" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
+                <MFXFontIcon description="fas-clock" size="18"/>
+                <VBox><Label text="%overview.uptime" styleClass="caption"/><Label fx:id="uptimeValue" styleClass="stat-value"/></VBox>
+            </HBox>
+        </HBox>
+        <!-- The same first column as below. -->
+        <GridPane hgap="12">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="22"/>
+                <ColumnConstraints percentWidth="78"/>
+            </columnConstraints>
+            <HBox styleClass="card, stat" alignment="CENTER_LEFT" spacing="12">
+                <MFXFontIcon description="fas-network-wired" size="18"/>
+                <VBox alignment="CENTER_LEFT"><Label text="%overview.port" styleClass="caption"/><Label fx:id="portValue" styleClass="stat-value"/></VBox>
+            </HBox>
+            <VBox styleClass="card, stat" spacing="6" GridPane.columnIndex="1">
+                <Label text="%overview.address" styleClass="caption"/>
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <ComboBox fx:id="address" accessibleText="%overview.address" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                    <MFXButton fx:id="copyAddressButton" text="" accessibleText="%overview.address.copy" onAction="#copyAddress" minWidth="-Infinity"><tooltip><Tooltip text="%overview.address.copy"/></tooltip><graphic><MFXFontIcon description="fas-copy" size="15"/></graphic></MFXButton>
+                </HBox>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label fx:id="addressNote" styleClass="caption" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                    <Hyperlink text="%overview.address.internet" onAction="#openInternetGuide" minWidth="-Infinity" styleClass="hyperlink, small-link"/>
+                </HBox>
+            </VBox>
+        </GridPane>
+        <!-- The columns have fixed shares, so the cards keep their size while the values change. -->
+        <GridPane hgap="12">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="22"/>
+                <ColumnConstraints percentWidth="37"/>
+                <ColumnConstraints percentWidth="41"/>
+            </columnConstraints>
+            <HBox styleClass="card, stat" alignment="CENTER_LEFT" spacing="12">
+                <MFXFontIcon description="fas-microchip" size="18"/>
+                <VBox><Label text="%overview.cpu" styleClass="caption"/><Label fx:id="cpuValue" styleClass="stat-value"/></VBox>
+            </HBox>
+            <HBox styleClass="card, stat" alignment="CENTER_LEFT" spacing="12" GridPane.columnIndex="1">
+                <MFXFontIcon description="fas-memory" size="18"/>
+                <VBox><Label text="%overview.memory" styleClass="caption"/><Label fx:id="memoryValue" styleClass="stat-value"/></VBox>
+            </HBox>
+            <VBox styleClass="card, stat" alignment="CENTER_LEFT" GridPane.columnIndex="2">
+                <Label text="%overview.network" styleClass="caption"/>
+                <HBox spacing="12">
+                    <Label fx:id="downloadValue" styleClass="stat-value"><tooltip><Tooltip text="%overview.download"/></tooltip><graphic><MFXFontIcon description="fas-arrow-down" size="13"/></graphic></Label>
+                    <Label fx:id="uploadValue" styleClass="stat-value"><tooltip><Tooltip text="%overview.upload"/></tooltip><graphic><MFXFontIcon description="fas-arrow-up" size="13"/></graphic></Label>
+                </HBox>
+            </VBox>
+        </GridPane>
+        <fx:include fx:id="details" source="details.fxml"/>
+        <!-- The cards have no minimum width. Otherwise, a long header would make the whole dashboard scroll sideways. -->
+        <GridPane hgap="12" vgap="12">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="50"/>
+                <ColumnConstraints percentWidth="50"/>
+            </columnConstraints>
+            <VBox styleClass="card" spacing="8" minWidth="0">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="%overview.players" styleClass="section" minWidth="-Infinity"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                </HBox>
+                <UsageChart fx:id="playersChart"/>
+            </VBox>
+            <VBox styleClass="card" spacing="8" minWidth="0" GridPane.columnIndex="1">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="%overview.cpu" styleClass="section" minWidth="-Infinity"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="highestCpu" styleClass="caption"/>
+                </HBox>
+                <UsageChart fx:id="cpuChart"/>
+            </VBox>
+            <VBox styleClass="card" spacing="8" minWidth="0" GridPane.rowIndex="1">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="%overview.memory" styleClass="section" minWidth="-Infinity"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="highestMemory" styleClass="caption"/>
+                </HBox>
+                <UsageChart fx:id="memoryChart"/>
+            </VBox>
+            <VBox styleClass="card" spacing="8" minWidth="0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label text="%overview.network" styleClass="section" minWidth="-Infinity"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <HBox spacing="5" alignment="CENTER_LEFT"><Line endX="12" styleClass="chart-key, series-0"/><Label accessibleText="%overview.download" minWidth="-Infinity"><tooltip><Tooltip text="%overview.download"/></tooltip><graphic><MFXFontIcon description="fas-arrow-down" size="11"/></graphic></Label></HBox>
+                    <HBox spacing="5" alignment="CENTER_LEFT"><Line endX="12" styleClass="chart-key, series-1"/><Label accessibleText="%overview.upload" minWidth="-Infinity"><tooltip><Tooltip text="%overview.upload"/></tooltip><graphic><MFXFontIcon description="fas-arrow-up" size="11"/></graphic></Label></HBox>
+                </HBox>
+                <UsageChart fx:id="networkChart"/>
+            </VBox>
+        </GridPane>
+    </VBox>
+</MFXScrollPane>

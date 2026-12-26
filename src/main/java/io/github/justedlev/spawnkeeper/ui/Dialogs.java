@@ -11,6 +11,7 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public final class Dialogs {
     @Getter
     private final Window owner;
     private final Texts texts;
+    private final Themes themes;
     private boolean showingError;
 
     public void error(String message) {
@@ -86,7 +88,9 @@ public final class Dialogs {
         ButtonType accept = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
         ButtonType reject = new ButtonType(texts.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert alert = alert(Alert.AlertType.WARNING, "Spawnkeeper", message, accept, reject);
-        ((Button) alert.getDialogPane().lookupButton(accept)).setDefaultButton(false);
+        Button acceptButton = (Button) alert.getDialogPane().lookupButton(accept);
+        acceptButton.setDefaultButton(false);
+        acceptButton.getStyleClass().add("danger");
         ((Button) alert.getDialogPane().lookupButton(reject)).setDefaultButton(true);
         return alert.showAndWait().filter(accept::equals).isPresent();
     }
@@ -130,6 +134,7 @@ public final class Dialogs {
         TitleBars.extend(dialog);
         dialog.getDialogPane().getStylesheets().add(
                 Dialogs.class.getResource("/gui/style.css").toExternalForm());
+        themes.apply((Stage) dialog.getDialogPane().getScene().getWindow());
         dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
     }
 

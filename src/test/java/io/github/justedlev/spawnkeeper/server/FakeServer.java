@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.jar.Attributes;
@@ -38,6 +39,15 @@ public class FakeServer {
     }
 
     public static Path createJar(Path directory) throws IOException {
+        return createJar(directory, "");
+    }
+
+    /** Creates a server that has the same mark as a downloaded Folia server. */
+    public static Path createFoliaJar(Path directory) throws IOException {
+        return createJar(directory, "204f5e32\t26.3\t26.3/folia-26.3.jar");
+    }
+
+    private static Path createJar(Path directory, String versions) throws IOException {
         Manifest manifest = new Manifest();
         manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
         manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, FakeServer.class.getName());
@@ -47,6 +57,10 @@ public class FakeServer {
              var source = FakeServer.class.getClassLoader().getResourceAsStream(entry)) {
             output.putNextEntry(new JarEntry(entry));
             source.transferTo(output);
+            if (!versions.isEmpty()) {
+                output.putNextEntry(new JarEntry("META-INF/versions.list"));
+                output.write(versions.getBytes(StandardCharsets.UTF_8));
+            }
         }
         return jar;
     }

@@ -37,7 +37,11 @@ final class LogEvents {
     private static final Pattern OLD_SAVED =
             Pattern.compile(OLD_PREFIX + "(?:Flushing completed|commands\\.save\\.flushEnd)$");
 
-    private static final Pattern ANSI = Pattern.compile("\u001B\\[[0-9;?]*[ -/]*[@-~]");
+    // NeoForge colors its first lines, also if no terminal is there. Other servers can be forced to, for example with
+    // -Dterminal.ansi=true. Besides colors, there are links and window titles ("ESC ] ... BEL"), and short codes such as
+    // "ESC =".
+    private static final Pattern ANSI = Pattern.compile("\u001B(?:\\[[0-?]*[ -/]*[@-~]"
+            + "|\\][^\u0007\u001B]*(?:\u0007|\u001B\\\\)|[ -/]*[0-~])");
     // Lines without the prefix come from the launchers of Java itself, Paper, and Fabric, never from chat.
     private static final Pattern OLD_JAVA = Pattern.compile(
             "^Minecraft \\S.* requires running the server with Java \\d+ or above.*"

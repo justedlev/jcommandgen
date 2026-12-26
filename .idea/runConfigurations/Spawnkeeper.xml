@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Spawnkeeper" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="io.github.justedlev.spawnkeeper.SpawnkeeperLauncher" />
+    <module name="spawnkeeper" />
+    <option name="VM_PARAMETERS" value="&quot;-Duser.home=$PROJECT_DIR$/target/test-home&quot; --enable-native-access=ALL-UNNAMED" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

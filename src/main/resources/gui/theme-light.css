@@ -1,0 +1,54 @@
+/* The light theme */
+.root {
+    /* Modena derives the colors of standard controls from these values. */
+    -fx-base: #e3e8de;
+    -fx-background: #f4f7f1;
+    -fx-control-inner-background: #ffffff;
+    -fx-accent: #a9d488;
+
+    /* Areas, from the back to the front */
+    -sk-sidebar: #eaefe5;
+    -sk-surface: #ffffff;
+    -sk-raised: #dbe3d3;
+    -sk-hover: #cdd8c3;
+    -sk-field: #ffffff;
+    -sk-console: #ffffff;
+    -sk-line: #cfd8c7;
+    -sk-thumb: #b5c0ab;
+    -sk-thumb-hover: #8d9982;
+
+    /* Texts and icons */
+    -sk-text: #1b2017;
+    -sk-muted: #525c4a;
+    -sk-prompt: #69735f;
+    -sk-grass: #35701a;
+    -sk-warning: #7a5200;
+    -sk-danger: #a92317;
+    /* The levels of ordinary lines in the console */
+    -sk-info: #1a5a9e;
+    -sk-debug: #6b43ad;
+    -sk-notice-text: #5c3e00;
+    /* The opacity of controls that cannot be used */
+    -sk-disabled: 0.65;
+    /* The additional opacity of the parts of a disabled field or dropdown */
+    -sk-disabled-part: 1;
+
+    /* Behind texts and icons that show a state */
+    -sk-running-back: #d2eabf;
+    -sk-warning-back: #f8e7b8;
+    -sk-danger-back: #f9dad5;
+    /* Behind the texts that were found in the console */
+    -sk-match: #ffe48f;
+
+    /* Buttons */
+    -sk-button: #e8e8e8;
+    -sk-button-text: #000000;
+    -sk-button-outline: #000000;
+    -sk-button-base: #000000;
+    -sk-primary: #86c84f;
+    -sk-danger-button: #f0897b;
+
+    /* Charts */
+    -sk-first-line: #35701a;
+    -sk-second-line: #2a6fc9;
+}

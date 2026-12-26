@@ -19,11 +19,15 @@ final class UsageReader {
     private final SystemInfo system = new SystemInfo();
     private final int processors = system.getHardware().getProcessor().getLogicalProcessorCount();
 
+    /** Bytes by network adapter of the whole computer. */
+    record Traffic(Map<String, Long> received, Map<String, Long> sent) {
+    }
+
     int processors() {
         return processors;
     }
 
-    UsageSample read(ProcessHandle process) {
+    UsageSample read(ProcessHandle process, Traffic traffic) {
         Map<Long, Long> cpu = new HashMap<>();
         long memory = 0;
         // Some "java" programs on Windows only start the real one, and scripts can start others.
@@ -37,6 +41,11 @@ final class UsageReader {
                 memory += details.getResidentMemory();
             }
         }
+        return new UsageSample(nanos, cpu, memory > 0 ? OptionalLong.of(memory) : OptionalLong.empty(),
+                traffic.received(), traffic.sent());
+    }
+
+    Traffic readTraffic() {
         Map<String, Long> received = new HashMap<>();
         Map<String, Long> sent = new HashMap<>();
         for (NetworkIF adapter : system.getHardware().getNetworkIFs()) {
@@ -45,8 +54,7 @@ final class UsageReader {
                 sent.put(adapter.getName(), adapter.getBytesSent());
             }
         }
-        return new UsageSample(nanos, cpu, memory > 0 ? OptionalLong.of(memory) : OptionalLong.empty(),
-                received, sent);
+        return new Traffic(received, sent);
     }
 
     /** Traffic of virtual adapters, such as bridges and filters, also passes a physical one and would count twice. */

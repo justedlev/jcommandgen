@@ -29,7 +29,6 @@ public final class TitleBars {
     /** The content of the window must have a {@link HeaderBar} at the top. Otherwise users cannot move the window. */
     public static void extend(Stage stage) {
         stage.initStyle(StageStyle.EXTENDED);
-        useDarkButtons(stage);
         HeaderBar.setSystemButtonHeight(stage, MAIN_HEIGHT);
     }
 
@@ -39,7 +38,6 @@ public final class TitleBars {
             return;
         }
         dialog.initStyle(StageStyle.EXTENDED);
-        useDarkButtons((Stage) dialog.getDialogPane().getScene().getWindow());
 
         Label title = new Label();
         title.textProperty().bind(dialog.titleProperty());
@@ -53,9 +51,9 @@ public final class TitleBars {
         dialog.getDialogPane().setHeaderBar(bar);
     }
 
-    /** Otherwise the buttons follow the system, and are dark on dark if it uses light colors. */
-    private static void useDarkButtons(Stage stage) {
-        HeaderBar.setSystemColorScheme(stage, ColorScheme.DARK);
+    /** Otherwise the buttons follow the system, and are hard to see if the theme of the application is different. */
+    static void setColorScheme(Stage stage, ColorScheme scheme) {
+        HeaderBar.setSystemColorScheme(stage, scheme);
     }
 
 }

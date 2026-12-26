@@ -2,6 +2,7 @@ package io.github.justedlev.spawnkeeper.files;
 
 import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.model.Theme;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -177,11 +178,15 @@ class FilesTest {
         AppStorage storage = AppStorage.inHome(home);
         assertEquals(Map.of(), storage.loadSettings().shortcuts());
         assertTrue(storage.loadSettings().checkReleases());
-        var settings = new AppStorage.Settings("ru", Map.of("start", "F5"), false);
+        var settings = new AppStorage.Settings("ru", Map.of("start", "F5"), false, Theme.LIGHT, false);
         storage.saveSettings(settings);
         assertEquals(settings, storage.loadSettings());
         Files.writeString(home.resolve(".spawnkeeper").resolve("settings.json"), "{\"language\":\"ru\"}");
-        assertEquals(new AppStorage.Settings("ru", Map.of(), true), storage.loadSettings());
+        assertEquals(new AppStorage.Settings("ru", Map.of(), true, Theme.DARK, true), storage.loadSettings());
+        // A newer version may have more themes.
+        Files.writeString(home.resolve(".spawnkeeper").resolve("settings.json"),
+                "{\"language\":\"ru\",\"theme\":\"OCEAN\"}");
+        assertEquals(new AppStorage.Settings("ru", Map.of(), true, Theme.DARK, true), storage.loadSettings());
     }
 
 }

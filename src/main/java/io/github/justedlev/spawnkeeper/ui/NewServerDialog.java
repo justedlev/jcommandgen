@@ -2,10 +2,15 @@ package io.github.justedlev.spawnkeeper.ui;
 
 import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.download.FabricCatalog;
+import io.github.justedlev.spawnkeeper.download.ForgeCatalog;
+import io.github.justedlev.spawnkeeper.download.NeoForgeCatalog;
 import io.github.justedlev.spawnkeeper.download.PaperCatalog;
+import io.github.justedlev.spawnkeeper.download.PurpurCatalog;
+import io.github.justedlev.spawnkeeper.download.QuiltCatalog;
 import io.github.justedlev.spawnkeeper.download.ServerSource;
 import io.github.justedlev.spawnkeeper.download.ServerSource.Download;
 import io.github.justedlev.spawnkeeper.download.ServerSource.Version;
+import io.github.justedlev.spawnkeeper.files.AppLog;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
 import io.github.palexdev.materialfx.controls.MFXButton;
 import io.github.palexdev.materialfx.controls.MFXProgressBar;
@@ -36,11 +41,13 @@ import java.util.Locale;
 import java.util.concurrent.Future;
 import java.util.stream.Stream;
 
-/** Downloads a server into a new directory. */
+/** Downloads a server into a new directory, and installs it there if it needs that. */
 final class NewServerDialog extends Dialog<ServerProfile> {
 
+    private static final AppLog LOG = AppLog.of(NewServerDialog.class);
+
     /** The names are part of the text keys. */
-    private enum Type { VANILLA, PAPER, FABRIC }
+    private enum Type { VANILLA, PAPER, FOLIA, PURPUR, FABRIC, QUILT, FORGE, NEOFORGE }
 
     private final UiContext context;
     private final Texts texts;
@@ -100,7 +107,8 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         version.setConverter(new DisplayConverter<>(Version::id));
         version.setMaxWidth(Double.MAX_VALUE);
         note.setWrapText(true);
-        note.setMaxWidth(380);
+        // A wider note would cut off the longest Russian label.
+        note.setMaxWidth(360);
         snapshots.setOnAction(event -> showVersions());
         browse.setText(texts.get("action.browse"));
         browse.setOnAction(event -> chooseLocation());
@@ -133,8 +141,13 @@ final class NewServerDialog extends Dialog<ServerProfile> {
     private ServerSource source() {
         return switch (type.getValue()) {
             case VANILLA -> context.catalog();
-            case PAPER -> new PaperCatalog(context.configuration());
+            case PAPER -> new PaperCatalog(PaperCatalog.Project.PAPER, context.configuration());
+            case FOLIA -> new PaperCatalog(PaperCatalog.Project.FOLIA, context.configuration());
+            case PURPUR -> new PurpurCatalog(context.configuration(), context.catalog());
             case FABRIC -> new FabricCatalog(context.configuration(), context.catalog());
+            case QUILT -> new QuiltCatalog(context.configuration(), context.catalog());
+            case FORGE -> new ForgeCatalog(context.configuration(), context.catalog());
+            case NEOFORGE -> new NeoForgeCatalog(context.configuration(), context.catalog());
         };
     }
 
@@ -183,9 +196,13 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         setBusy(true, texts.get("create.downloading"));
         progress.setProgress(0);
         ServerSource source = source();
+        Type selectedType = type.getValue();
         work = context.background().run(
-                () -> source.download(selected, directory,
-                        value -> Platform.runLater(() -> progress.setProgress(value))),
+                () -> {
+                    Download download = source.download(selected, directory, new DownloadProgress());
+                    LOG.info("Created the files of a new " + selectedType + " server, Minecraft " + selected.id());
+                    return download;
+                },
                 download -> finish(serverName, download),
                 this::fail);
     }
@@ -235,7 +252,7 @@ final class NewServerDialog extends Dialog<ServerProfile> {
 
     private void fail(Throwable error) {
         if (work.isCancelled()) {
-            // The dialog was closed, which interrupts the download. This is not an error to log.
+            // The dialog was closed, which interrupts the download or the installation. This is not an error to log.
             return;
         }
         setBusy(false, texts.describe(error));
@@ -256,6 +273,20 @@ final class NewServerDialog extends Dialog<ServerProfile> {
         }
         createButton.setDisable(busy);
         createButton.setText(createType.getText());
+    }
+
+    private final class DownloadProgress implements ServerSource.Progress {
+
+        @Override
+        public void accept(double share) {
+            Platform.runLater(() -> progress.setProgress(share));
+        }
+
+        @Override
+        public void installing() {
+            Platform.runLater(() -> setBusy(true, texts.get("create.installing")));
+        }
+
     }
 
 }

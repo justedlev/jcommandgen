@@ -11,6 +11,10 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -24,6 +28,7 @@ import java.util.stream.Stream;
 /** User interface texts in the selected language. */
 public final class Texts {
 
+    private static final AppLog LOG = AppLog.of(Texts.class);
     private static final String DEFAULT = "en";
     private static final Pattern FILE = Pattern.compile("(?:.*/)?messages(?:_(\\w+))?\\.properties");
     private static final SortedMap<String, String> LANGUAGES = findLanguages();
@@ -50,9 +55,15 @@ public final class Texts {
         return arguments.length == 0 ? bundle.getString(key) : String.format(bundle.getString(key), arguments);
     }
 
+    /** Returns a short date and time in the time zone of the computer. */
+    String dateAndTime(Instant instant) {
+        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(Locale.forLanguageTag(language))
+                .format(instant.atZone(ZoneId.systemDefault()));
+    }
+
     /** Returns the message to show for an error, and logs the error because the message has no stack trace. */
     public String describe(Throwable error) {
-        AppLog.error(error);
+        LOG.error(error);
         if (error instanceof UserException user) {
             return get(user.key(), user.arguments());
         }

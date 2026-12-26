@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -56,6 +57,8 @@ public final class Backups {
     private static final String REPLACED_PREFIX = "before-restore-";
     private static final Pattern REPLACED_WORLD =
             Pattern.compile(REPLACED_PREFIX + "\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?");
+    private static final Pattern GENERATED = Pattern.compile("(?:" + MANUAL_PREFIX + "|" + AUTOMATIC_PREFIX + "|"
+            + REPLACED_PREFIX + ")\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(?:-\\d+)?(?:\\.zip)?");
     private static final String EXTRACTED_PREFIX = ".spawnkeeper-restore-";
     private static final Pattern UNFINISHED_BACKUP =
             Pattern.compile("(world|auto)-\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d(-\\d+)?\\.zip\\.tmp");
@@ -77,6 +80,12 @@ public final class Backups {
     private record AutomaticBackup(Path file, LocalDateTime time, int number) {
     }
 
+    /** Names a backup in the log file, which can become public. A name that the user chose can be private. */
+    public static String logName(Path backup) {
+        String name = backup.getFileName().toString();
+        return GENERATED.matcher(name).matches() ? name : "(name chosen by the user)";
+    }
+
     /** Returns the existing backups, newest first. This can be slow, because it measures the replaced worlds. */
     public static List<Backup> list(Path serverDirectory) throws IOException {
         Path directory = serverDirectory.resolve(DIRECTORY);
@@ -89,7 +98,7 @@ public final class Backups {
                 BasicFileAttributes attributes = FileTree.attributes(file);
                 Kind kind = kind(file, attributes);
                 if (kind != null) {
-                    long size = kind == Kind.REPLACED_WORLD ? size(file) : attributes.size();
+                    long size = kind == Kind.REPLACED_WORLD ? FileTree.size(file) : attributes.size();
                     backups.add(new Backup(file, kind, size, attributes.lastModifiedTime().toInstant()));
                 }
             } catch (NoSuchFileException e) {
@@ -98,6 +107,31 @@ public final class Backups {
         }
         backups.sort(Comparator.comparing(Backup::created).reversed());
         return backups;
+    }
+
+    /**
+     * Returns when the newest backup that can be restored was made, or empty if there is none. Unlike {@link #list},
+     * this is quick, because it measures nothing.
+     */
+    public static Optional<Instant> last(Path serverDirectory) throws IOException {
+        Path directory = serverDirectory.resolve(DIRECTORY);
+        if (!Files.isDirectory(directory)) {
+            return Optional.empty();
+        }
+        Instant last = null;
+        for (Path file : FileTree.children(directory)) {
+            try {
+                BasicFileAttributes attributes = FileTree.attributes(file);
+                Kind kind = kind(file, attributes);
+                Instant created = attributes.lastModifiedTime().toInstant();
+                if (kind != null && kind != Kind.REPLACED_WORLD && (last == null || created.isAfter(last))) {
+                    last = created;
+                }
+            } catch (NoSuchFileException e) {
+                // It was deleted after the directory was read.
+            }
+        }
+        return Optional.ofNullable(last);
     }
 
     /**
@@ -146,12 +180,12 @@ public final class Backups {
     }
 
     /**
-     * Deletes the oldest automatic backups, and never anything else.
+     * Deletes the oldest automatic backups, and never anything else. Returns how many.
      *
      * @param created the backup that was just made, which always stays
      * @param keep    how many to keep, including the new one
      */
-    public static void deleteOldAutomatic(Path serverDirectory, Path created, int keep)
+    public static int deleteOldAutomatic(Path serverDirectory, Path created, int keep)
             throws IOException, UserException {
         List<Path> old = automatic(serverDirectory).stream()
                 .filter(backup -> !backup.file().equals(created))
@@ -169,6 +203,7 @@ public final class Backups {
         if (problem != null) {
             throw problem;
         }
+        return old.size();
     }
 
     private static List<AutomaticBackup> automatic(Path serverDirectory) throws IOException {
@@ -318,34 +353,6 @@ public final class Backups {
         }
         return REPLACED_WORLD.matcher(name).matches() && FileTree.isRealDirectory(attributes)
                 ? Kind.REPLACED_WORLD : null;
-    }
-
-    /** Measures a directory without following links. Leaves out what cannot be read. */
-    private static long size(Path directory) throws IOException {
-        long[] size = new long[1];
-        Files.walkFileTree(directory, new SimpleFileVisitor<>() {
-            @Override
-            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attributes) {
-                return FileTree.isRealDirectory(attributes) ? FileVisitResult.CONTINUE : FileVisitResult.SKIP_SUBTREE;
-            }
-
-            @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
-                size[0] += attributes.size();
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFileFailed(Path file, IOException e) {
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult postVisitDirectory(Path dir, IOException e) {
-                return FileVisitResult.CONTINUE;
-            }
-        });
-        return size[0];
     }
 
     private static Path unused(Path directory, String name, String extension) {

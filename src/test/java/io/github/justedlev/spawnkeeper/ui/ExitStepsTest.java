@@ -4,11 +4,14 @@ import io.github.justedlev.spawnkeeper.Configuration;
 import io.github.justedlev.spawnkeeper.files.AppStorage;
 import io.github.justedlev.spawnkeeper.files.Eula;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.server.FakeServer;
 import io.github.justedlev.spawnkeeper.server.Server;
 import io.github.justedlev.spawnkeeper.server.ServerManager;
 import io.github.justedlev.spawnkeeper.server.ServerState;
+import javafx.application.ColorScheme;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +48,9 @@ class ExitStepsTest {
         Eula.setAccepted(jar.getParent(), true);
         server = manager.add(ServerProfile.create("First", jar));
         exit = TestWindow.onInterface(() ->
-                new ExitSteps(manager, new Dialogs(new Stage(), texts), texts, ends::incrementAndGet));
+                new ExitSteps(manager, new Dialogs(new Stage(), texts,
+                        new Themes(Theme.DARK, new SimpleObjectProperty<>(ColorScheme.DARK), theme -> { })),
+                        texts, ends::incrementAndGet));
     }
 
     @AfterEach

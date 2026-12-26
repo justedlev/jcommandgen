@@ -32,7 +32,12 @@ public record ModVersion(String id, String projectId, String number, Set<String>
     }
 
     boolean fits(ModTarget target) {
-        return loaders.contains(ModTarget.LOADER) && gameVersions.contains(target.gameVersion());
+        return target.loaderIds().stream().anyMatch(loaders::contains) && gameVersions.contains(target.gameVersion());
+    }
+
+    /** Whether the author made this version for the loader of the server itself, not only for one it also supports. */
+    boolean isPreferred(ModTarget target) {
+        return loaders.contains(target.loaderIds().get(0));
     }
 
     List<Dependency> dependencies(Dependency.Type type) {

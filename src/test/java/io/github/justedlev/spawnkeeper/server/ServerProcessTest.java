@@ -14,7 +14,10 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -88,21 +91,22 @@ class ServerProcessTest {
 
     @Test
     void measuresRunningServerOnly() throws Exception {
-        try (UsageMonitor monitor = new UsageMonitor(Duration.ofSeconds(1))) {
-            monitor.watch(server.process());
-            assertEquals(ResourceUsage.UNKNOWN, monitor.latest());
+        UsageHistory history = server.usage();
+        try (UsageMonitor monitor = new UsageMonitor(Duration.ofMillis(300), () -> List.of(server))) {
             server.start();
-            monitor.watch(server.process());
-            await(() -> monitor.latest().cpu().isPresent());
-            ResourceUsage usage = monitor.latest();
+            await(() -> history.latest().cpu().isPresent());
+            ResourceUsage usage = history.latest();
             assertTrue(usage.cpu().getAsDouble() >= 0 && usage.cpu().getAsDouble() <= 1);
             // A Java process needs at least some megabytes, and the whole computer has less than a petabyte.
             assertTrue(usage.memory().orElseThrow() > 5L << 20 && usage.memory().orElseThrow() < 1L << 50);
+            server.process().send("Steve joined the game");
+            await(() -> history.points().getLast().players().equals(OptionalInt.of(1)));
 
             server.process().kill();
             await(() -> !server.process().state().isActive());
-            monitor.watch(server.process());
-            assertEquals(ResourceUsage.UNKNOWN, monitor.latest());
+            await(() -> history.latest().equals(ResourceUsage.UNKNOWN));
+            assertTrue(history.highestMemory().isPresent());
+            assertTrue(history.points().size() > 1);
         }
     }
 
@@ -138,10 +142,19 @@ class ServerProcessTest {
 
     @Test
     void restarts() throws Exception {
+        assertEquals(Optional.empty(), server.process().lastStart());
         server.start();
         awaitState(ServerState.RUNNING);
+        Instant first = server.process().lastStart().orElseThrow();
         server.restart();
         await(() -> launches() == 2 && server.process().state() == ServerState.RUNNING);
+        Instant second = server.process().lastStart().orElseThrow();
+        assertTrue(second.isAfter(first));
+        server.process().kill();
+        awaitState(ServerState.STOPPED);
+        assertEquals(second, server.process().lastStart().orElseThrow());
+        assertEquals(0, server.process().crashes());
+        assertEquals(0, server.process().automaticRestarts());
     }
 
     @Test
@@ -176,6 +189,14 @@ class ServerProcessTest {
         }
         awaitState(ServerState.CRASHED);
         assertEquals(Configuration.defaults().automaticRestarts() + 1, launches());
+        assertEquals(launches(), server.process().crashes());
+        assertEquals(Configuration.defaults().automaticRestarts(), server.process().automaticRestarts());
+
+        // A start by the user allows new restarts, but does not forget the earlier ones.
+        server.start();
+        awaitState(ServerState.RUNNING);
+        assertEquals(launches() - 1, server.process().crashes());
+        assertEquals(Configuration.defaults().automaticRestarts(), server.process().automaticRestarts());
     }
 
     @Test
@@ -225,6 +246,46 @@ class ServerProcessTest {
         assertEquals("old", Files.readString(level));
         assertEquals(Set.of(Backups.Kind.ARCHIVE, Backups.Kind.REPLACED_WORLD),
                 Backups.list(directory).stream().map(Backups.Backup::kind).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void refusesToBackUpRunningFoliaServerBeforeSendingCommands() throws Exception {
+        Files.writeString(Files.createDirectory(directory.resolve("world")).resolve("level.dat"), "world");
+        FakeServer.createFoliaJar(directory);
+        assertFalse(server.allowsBackupWhileRunning());
+        assertTrue(Files.exists(WorldBackup.create(server)));
+
+        // The state cannot change while this thread holds the lock of the process.
+        synchronized (server.process()) {
+            server.start();
+            assertFoliaBackupFails();
+        }
+        awaitState(ServerState.RUNNING);
+        assertFoliaBackupFails();
+        assertFalse(server.allowsBackupWhileRunning());
+        assertEquals(List.of(), log().stream().filter(line -> line.startsWith("> ")).toList());
+        assertEquals(1, Backups.list(directory).size());
+
+        synchronized (server.process()) {
+            server.process().stop();
+            assertEquals("error.backup.busy",
+                    assertThrows(UserException.class, () -> WorldBackup.create(server)).key());
+        }
+        awaitState(ServerState.STOPPED);
+        // The same folder can get another type of server.
+        FakeServer.createJar(directory);
+        assertTrue(server.allowsBackupWhileRunning());
+        server.start();
+        await(() -> launches() == 2);
+        awaitState(ServerState.RUNNING);
+        WorldBackup.create(server);
+        assertTrue(log().contains("> save-on"));
+    }
+
+    private void assertFoliaBackupFails() {
+        assertEquals("error.backup.folia",
+                assertThrows(UserException.class, () -> WorldBackup.create(server)).key());
+        assertFalse(server.isBusy());
     }
 
     @Test

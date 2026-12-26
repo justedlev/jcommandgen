@@ -4,6 +4,7 @@ import io.github.justedlev.spawnkeeper.UserException;
 import io.github.justedlev.spawnkeeper.files.Eula;
 import io.github.justedlev.spawnkeeper.files.FolderOpener;
 import io.github.justedlev.spawnkeeper.model.ServerProfile;
+import io.github.justedlev.spawnkeeper.model.Theme;
 import io.github.justedlev.spawnkeeper.server.Server;
 import io.github.justedlev.spawnkeeper.server.ServerPorts;
 import io.github.justedlev.spawnkeeper.server.ServerState;
@@ -14,6 +15,7 @@ import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
@@ -21,6 +23,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -36,8 +39,11 @@ import javafx.util.Duration;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 public class MainController {
 
@@ -56,6 +62,9 @@ public class MainController {
     private UnsavedChanges unsavedChanges;
     private TextEditing editing;
     private Shortcuts shortcuts;
+    /** When the items of the Server menu are possible. Items that are not here are always possible. */
+    private Map<MenuItem, Predicate<Server>> rules;
+    private ServerContextMenu contextMenu;
 
     @FXML private ListView<Server> serverList;
     @FXML private MenuButton appMenu;
@@ -67,7 +76,11 @@ public class MainController {
     @FXML private MenuItem copyItem;
     @FXML private MenuItem pasteItem;
     @FXML private MenuItem selectAllItem;
+    @FXML private MenuItem findItem;
+    @FXML private MenuItem findNextItem;
+    @FXML private MenuItem findPreviousItem;
     @FXML private Menu viewMenu;
+    @FXML private MenuItem dashboardItem;
     @FXML private Menu serverMenu;
     @FXML private MenuItem startItem;
     @FXML private MenuItem stopItem;
@@ -78,6 +91,7 @@ public class MainController {
     @FXML private MenuItem removeItem;
     @FXML private MenuItem deleteItem;
     @FXML private Menu languageMenu;
+    @FXML private Menu themeMenu;
     @FXML private CheckMenuItem checkReleasesItem;
     @FXML private Hyperlink newVersionLink;
     @FXML private VBox emptyPane;
@@ -88,6 +102,10 @@ public class MainController {
     @FXML private MFXButton stopButton;
     @FXML private MFXButton restartButton;
     @FXML private MFXButton killButton;
+    @FXML private MFXButton deleteServerButton;
+    @FXML private RadioButton dashboardButton;
+    @FXML private RadioButton manageButton;
+    @FXML private Node overview;
     @FXML private TabPane tabs;
     @FXML private Tab consoleTab;
     @FXML private Tab propertiesTab;
@@ -118,27 +136,38 @@ public class MainController {
             MenuItem item = new MenuItem(tab.getText());
             item.setId(tab.getId());
             item.setAccelerator(KeyCombination.valueOf("Shortcut+" + (i + 1)));
-            item.setOnAction(event -> tabs.getSelectionModel().select(tab));
+            item.setOnAction(event -> openTab(tab));
             item.disableProperty().bind(serverPane.visibleProperty().not());
-            viewMenu.getItems().add(i, item);
+            // After the dashboard.
+            viewMenu.getItems().add(i + 1, item);
         }
+        dashboardItem.disableProperty().bind(serverPane.visibleProperty().not());
         serverMenu.disableProperty().bind(serverPane.visibleProperty().not());
         ToggleGroup languages = new ToggleGroup();
         Texts.languages().forEach((code, name) -> addLanguage(code, name, languages));
+        ToggleGroup themes = new ToggleGroup();
+        Stream.of(Theme.values()).forEach(theme -> addTheme(theme, themes));
         shortcuts = new Shortcuts(appMenu.getItems(), context.shortcuts());
+        rules = Map.of(
+                startItem, server -> isIdle(server) && !exit.isAccepted(),
+                stopItem, MainController::canStop,
+                restartItem, MainController::canStop,
+                killItem, server -> server.process().state() == ServerState.STOPPING,
+                backupItem, server -> !server.isBusy(),
+                addModsItem, MainController::isIdle,
+                removeItem, MainController::isIdle,
+                deleteItem, MainController::isIdle);
+        contextMenu = new ServerContextMenu(serverList, this::isPossible, this::leaveFor);
+        contextMenu.setItems(serverMenu.getItems(), texts.get("menu.open"),
+                viewMenu.getItems().subList(0, tabs.getTabs().size() + 1));
 
         showNewVersion();
-        serverList.setCellFactory(list -> new ServerCell(texts));
+        serverList.setCellFactory(list -> new ServerCell(texts, contextMenu::server));
         serverList.getSelectionModel().selectedItemProperty().addListener((property, old, server) -> select(server));
-        tabs.getSelectionModel().selectedItemProperty().addListener((property, old, tab) -> {
-            if (tab == propertiesTab) {
-                propertiesController.refresh();
-            } else if (tab == backupsTab) {
-                backupsController.refresh();
-            } else if (tab == modsTab) {
-                modsController.open();
-            }
-        });
+        overview.visibleProperty().bind(dashboardButton.selectedProperty());
+        tabs.visibleProperty().bind(manageButton.selectedProperty());
+        tabs.getSelectionModel().selectedItemProperty().addListener((property, old, tab) -> refreshOpenTab());
+        tabs.visibleProperty().addListener((property, old, visible) -> refreshOpenTab());
         unsavedChanges = new UnsavedChanges(names -> context.dialogs().askToSave(
                 texts.get("unsaved.confirm", shown.profile().name(), String.join(", ", names))),
                 form(propertiesTab, propertiesController::canSave, propertiesController::save),
@@ -153,6 +182,31 @@ public class MainController {
         Platform.runLater(serverList::requestFocus);
         refresh.setCycleCount(Timeline.INDEFINITE);
         refresh.play();
+    }
+
+    /** Reads again what can have changed while another tab or the dashboard was shown. */
+    private void refreshOpenTab() {
+        if (isOpen(propertiesTab)) {
+            propertiesController.refresh();
+        } else if (isOpen(backupsTab)) {
+            backupsController.refresh();
+        } else if (isOpen(modsTab)) {
+            modsController.open();
+        }
+    }
+
+    /** Also leaves the dashboard, which hides the tabs. */
+    private void openTab(Tab tab) {
+        tabs.getSelectionModel().select(tab);
+        manageButton.setSelected(true);
+    }
+
+    /**
+     * A tab stays selected while the dashboard hides it. {@link Tab#isSelected} is still false when the selection model
+     * reports a new tab, so it cannot be used here.
+     */
+    private boolean isOpen(Tab tab) {
+        return tabs.isVisible() && tabs.getSelectionModel().getSelectedItem() == tab;
     }
 
     private void showNewVersion() {
@@ -188,10 +242,18 @@ public class MainController {
         }
     }
 
+    private void addTheme(Theme theme, ToggleGroup group) {
+        RadioMenuItem item = new RadioMenuItem(texts.get("theme." + theme));
+        item.setToggleGroup(group);
+        item.setUserData(theme);
+        item.setSelected(theme == context.themes().theme());
+        item.setOnAction(event -> context.themes().choose(theme));
+        themeMenu.getItems().add(item);
+    }
+
     /** Stops updating this window. Called before it is replaced by one in another language. */
     public void dispose() {
         refresh.stop();
-        overviewController.close();
     }
 
     @FXML
@@ -231,7 +293,7 @@ public class MainController {
                 Eula.setAccepted(directory, true);
             }
             server.start();
-            tabs.getSelectionModel().selectFirst();
+            openTab(consoleTab);
             refresh();
         } catch (UserException | IOException e) {
             context.dialogs().error(e);
@@ -274,10 +336,9 @@ public class MainController {
 
     @FXML
     void save() {
-        Tab tab = tabs.getSelectionModel().getSelectedItem();
-        if (tab == propertiesTab && propertiesController.canSave()) {
+        if (isOpen(propertiesTab) && propertiesController.canSave()) {
             propertiesController.save();
-        } else if (tab == settingsTab && settingsController.canSave()) {
+        } else if (isOpen(settingsTab) && settingsController.canSave()) {
             settingsController.save();
         }
     }
@@ -301,7 +362,7 @@ public class MainController {
     void copy() {
         if (editing.hasSelection()) {
             editing.edit(TextInputControl::copy);
-        } else if (consoleTab.isSelected()) {
+        } else if (isOpen(consoleTab)) {
             consoleController.copySelection();
         }
     }
@@ -315,26 +376,52 @@ public class MainController {
     void selectAll() {
         if (editing.field().isPresent()) {
             editing.edit(TextInputControl::selectAll);
-        } else if (consoleTab.isSelected()) {
+        } else if (isOpen(consoleTab)) {
             consoleController.selectAll();
         }
     }
 
     @FXML
+    void find() {
+        if (isOpen(consoleTab)) {
+            consoleController.openFind();
+        }
+    }
+
+    @FXML
+    void findNext() {
+        if (isOpen(consoleTab)) {
+            consoleController.findNext();
+        }
+    }
+
+    @FXML
+    void findPrevious() {
+        if (isOpen(consoleTab)) {
+            consoleController.findPrevious();
+        }
+    }
+
+    @FXML
+    void showDashboard() {
+        dashboardButton.setSelected(true);
+    }
+
+    @FXML
     void backUp() {
-        tabs.getSelectionModel().select(backupsTab);
+        openTab(backupsTab);
         backupsController.create();
     }
 
     @FXML
     void addMods() {
         new ClientModsDialog(context, selected()).showAndWait();
-        modsController.refresh(modsTab.isSelected());
+        modsController.refresh(isOpen(modsTab));
     }
 
     @FXML
     void createScript() {
-        tabs.getSelectionModel().select(settingsTab);
+        openTab(settingsTab);
         settingsController.createScript();
     }
 
@@ -345,7 +432,7 @@ public class MainController {
 
     @FXML
     void deleteServer() {
-        tabs.getSelectionModel().select(settingsTab);
+        openTab(settingsTab);
         settingsController.delete();
     }
 
@@ -449,30 +536,34 @@ public class MainController {
     private void updateEditMenu() {
         Optional<TextInputControl> field = editing.field();
         Optional<TextInputControl> editable = field.filter(TextInputControl::isEditable);
-        boolean console = serverPane.isVisible() && consoleTab.isSelected();
+        boolean console = serverPane.isVisible() && isOpen(consoleTab);
         undoItem.setDisable(editable.filter(TextInputControl::isUndoable).isEmpty());
         redoItem.setDisable(editable.filter(TextInputControl::isRedoable).isEmpty());
         cutItem.setDisable(editable.isEmpty() || !editing.hasSelection());
         copyItem.setDisable(!editing.hasSelection() && !(console && consoleController.hasSelection()));
         pasteItem.setDisable(editable.isEmpty() || !Clipboard.getSystemClipboard().hasString());
         selectAllItem.setDisable(field.isEmpty() && !console);
+        List.of(findItem, findNextItem, findPreviousItem).forEach(item -> item.setDisable(!console));
     }
 
     private void updateMenu(Server server) {
-        ServerState state = server == null ? ServerState.STOPPED : server.process().state();
-        boolean busy = server == null || server.isBusy();
-        boolean canStop = state == ServerState.STARTING || state == ServerState.RUNNING;
-        Tab tab = tabs.getSelectionModel().getSelectedItem();
-        saveItem.setDisable(server == null || !(tab == propertiesTab && propertiesController.canSave()
-                || tab == settingsTab && settingsController.canSave()));
-        startItem.setDisable(state.isActive() || exit.isAccepted() || busy);
-        stopItem.setDisable(!canStop);
-        restartItem.setDisable(!canStop);
-        killItem.setDisable(state != ServerState.STOPPING);
-        backupItem.setDisable(busy);
-        addModsItem.setDisable(state.isActive() || busy);
-        removeItem.setDisable(state.isActive() || busy);
-        deleteItem.setDisable(state.isActive() || busy);
+        saveItem.setDisable(server == null || !(isOpen(propertiesTab) && propertiesController.canSave()
+                || isOpen(settingsTab) && settingsController.canSave()));
+        rules.keySet().forEach(item -> item.setDisable(server == null || !isPossible(item, server)));
+        deleteServerButton.setDisable(deleteItem.isDisable());
+    }
+
+    private boolean isPossible(MenuItem item, Server server) {
+        return rules.getOrDefault(item, any -> true).test(server);
+    }
+
+    private static boolean canStop(Server server) {
+        ServerState state = server.process().state();
+        return state == ServerState.STARTING || state == ServerState.RUNNING;
+    }
+
+    private static boolean isIdle(Server server) {
+        return !server.process().state().isActive() && !server.isBusy();
     }
 
     private Server selected() {
@@ -497,11 +588,21 @@ public class MainController {
             return;
         }
         selectInList(shown);
-        // The target can leave the list while the question is open.
-        if (unsavedChanges.canLeave() && (target == null || serverList.getItems().contains(target))) {
-            show(target);
-            selectInList(target);
+        leaveFor(target);
+    }
+
+    /** Shows another server, unless the user wants to keep editing this one. Returns whether it is shown. */
+    private boolean leaveFor(Server target) {
+        if (target == shown) {
+            return true;
         }
+        // The target can leave the list while the question is open.
+        if (!unsavedChanges.canLeave() || target != null && !serverList.getItems().contains(target)) {
+            return false;
+        }
+        show(target);
+        selectInList(target);
+        return true;
     }
 
     private void selectInList(Server server) {
@@ -518,9 +619,11 @@ public class MainController {
         return new UnsavedChanges.Form(tab.getText(), changed, () -> {
             // A form can only point to a wrong value while it is visible.
             Tab previous = tabs.getSelectionModel().getSelectedItem();
-            tabs.getSelectionModel().select(tab);
+            boolean dashboard = dashboardButton.isSelected();
+            openTab(tab);
             save.run();
             if (!changed.getAsBoolean()) {
+                dashboardButton.setSelected(dashboard);
                 tabs.getSelectionModel().select(previous);
             }
         });
@@ -529,7 +632,7 @@ public class MainController {
     /** Discards changes and prevents new ones, which would be lost when the application exits by itself. */
     private void closeForms() {
         if (shown != null) {
-            propertiesController.show(shown);
+            propertiesController.show(shown, isOpen(propertiesTab));
             settingsController.show(shown);
         }
         propertiesTab.getContent().setDisable(true);
@@ -574,10 +677,10 @@ public class MainController {
         if (server != null) {
             refreshProfile();
             consoleController.show(server);
-            propertiesController.show(server);
+            propertiesController.show(server, isOpen(propertiesTab));
             settingsController.show(server);
             backupsController.show(server);
-            modsController.show(server, modsTab.isSelected());
+            modsController.show(server, isOpen(modsTab));
             refresh();
         }
     }
@@ -600,14 +703,15 @@ public class MainController {
         }
         Server server = selected();
         updateMenu(server);
-        overviewController.refresh(server);
+        contextMenu.refresh();
+        overviewController.refresh(server, overview.isVisible());
         if (server == null) {
             return;
         }
         ServerState state = server.process().state();
         stateLabel.setText(texts.get("state." + state));
         stateLabel.getStyleClass().setAll("label", "pill", ServerCell.styleClass(state));
-        boolean canStop = state == ServerState.STARTING || state == ServerState.RUNNING;
+        boolean canStop = canStop(server);
         setShown(startButton, !state.isActive());
         setShown(stopButton, canStop);
         setShown(restartButton, canStop);

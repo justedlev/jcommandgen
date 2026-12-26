@@ -25,6 +25,8 @@ import java.util.regex.Pattern;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ServerFiles {
 
+    private static final String QUILT_STARTER = "quilt-server-launch.jar";
+
     /** Files that belong to a server wherever they are. */
     private static final Set<String> OWN = Set.of(ServerLayout.PROPERTIES, "eula.txt");
 
@@ -35,6 +37,7 @@ public final class ServerFiles {
             "ops.json", "whitelist.json", "banned-players.json", "banned-ips.json", "usercache.json",
             "usernamecache.json", "ops.txt", "white-list.txt", "banned-players.txt", "banned-ips.txt",
             "server.log", "server-icon.png", "start.cmd", "start.sh", "fabric-server-launcher.properties",
+            QUILT_STARTER, "quilt-server-launcher.properties",
             "bukkit.yml", "spigot.yml", "paper.yml", "purpur.yml", "commands.yml", "help.yml", "permissions.yml",
             "wepif.yml", "version_history.json", ".console_history", "user_jvm_args.txt");
 
@@ -80,23 +83,21 @@ public final class ServerFiles {
             }
         }
         boolean used = Files.isRegularFile(ServerLayout.properties(folder));
-        String world = ServerLayout.worldName(folder);
-        Set<String> worldNames = Set.of(world, world + "_nether", world + "_the_end");
+        Set<String> worldNames = ServerLayout.worldNames(folder);
 
         List<Path> worlds = new ArrayList<>();
         List<Path> others = new ArrayList<>();
         List<Path> kept = new ArrayList<>();
         for (Path entry : FileTree.children(folder)) {
             String name = entry.getFileName().toString();
-            // Servers with plugins can have more worlds than the ones named in server.properties.
-            if (used && (worldNames.contains(name)
-                    || FileTree.isRealDirectory(entry) && Files.exists(entry.resolve("level.dat")))) {
+            if (used && ServerLayout.isWorld(entry, worldNames)) {
                 checkUnused(entry);
                 worlds.add(entry);
             } else if (used && name.equals(Backups.DIRECTORY)) {
                 others.add(0, entry);
             } else if (OWN.contains(name) || entry.getFileName().equals(Path.of(jarName))
-                    || used && (COMMON.contains(name) || isForgeFile(entry, name))) {
+                    || used && (COMMON.contains(name) || isForgeFile(entry, name)
+                    || isQuiltFile(entry, name, jarName))) {
                 others.add(entry);
             } else {
                 kept.add(entry);
@@ -117,6 +118,16 @@ public final class ServerFiles {
         // ISO 8859-1 accepts every byte, so the encoding of the script does not matter.
         return Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) && Files.size(file) <= MAX_SCRIPT_SIZE
                 && FORGE_ARGUMENTS.matcher(Files.readString(file, StandardCharsets.ISO_8859_1)).find();
+    }
+
+    /** Quilt starts the official server from another file. The folder with its changed copies has a common name. */
+    private static boolean isQuiltFile(Path file, String name, String jarName) throws IOException {
+        return switch (name) {
+            case "server.jar" -> jarName.equals(QUILT_STARTER);
+            case ".cache" -> FileTree.isRealDirectory(file) && FileTree.children(file).stream()
+                    .allMatch(child -> child.getFileName().toString().equals("quilt_loader"));
+            default -> false;
+        };
     }
 
     /** Deletes as much as possible, and fails if something is left that should have been deleted. */
@@ -142,6 +153,17 @@ public final class ServerFiles {
         }
         if (!failed.isEmpty()) {
             throw new UserException("error.delete.incomplete", failed.size(), failed.get(0));
+        }
+    }
+
+    /** Deletes everything in a folder. Only for one that contains nothing but the files of an installation. */
+    public static void discard(Path directory) throws IOException {
+        List<Path> failed = new ArrayList<>();
+        for (Path entry : FileTree.children(directory)) {
+            FileTree.delete(entry, failed);
+        }
+        if (!failed.isEmpty()) {
+            throw new IOException("Files that could not be deleted: " + failed.size());
         }
     }
 

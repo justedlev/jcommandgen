@@ -29,6 +29,16 @@ final class UsageTexts {
         return texts.get("unit.mb", used + " / " + maximumMb);
     }
 
+    /** Uses gigabytes for large sizes, because worlds can have any size. */
+    String size(OptionalLong bytes) {
+        if (bytes.isEmpty()) {
+            return UNKNOWN;
+        }
+        double megabytes = (double) bytes.getAsLong() / MB;
+        return megabytes < KB ? texts.get("unit.mb", String.format(locale, "%.1f", megabytes))
+                : texts.get("unit.gb", String.format(locale, "%.1f", megabytes / KB));
+    }
+
     String speed(OptionalDouble bytesPerSecond) {
         if (bytesPerSecond.isEmpty()) {
             return UNKNOWN;

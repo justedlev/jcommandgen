@@ -22,6 +22,7 @@ class ServerCoreTest {
     @ValueSource(strings = {
             "[12:00:00] [Server thread/INFO]: Steve joined the game",
             "[12:00:00 INFO]: Steve joined the game",
+            "[12:00:00] [Folia Region Scheduler Thread #3/INFO]: Steve joined the game",
             "[24Dec2026 12:00:00.000] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Steve joined the game"})
     void recognizesJoins(String line) {
         assertEquals("Steve", LogEvents.playerChange(line).orElseThrow().name());
@@ -45,6 +46,8 @@ class ServerCoreTest {
     @ValueSource(strings = {
             "[12:00:00] [Server thread/INFO]: <Steve> Bob joined the game",
             "[12:00:00] [Server thread/INFO]: <Steve> ]: Bob joined the game",
+            "[12:00:00] [Folia Region Scheduler Thread #3/INFO]: <Steve> Bob joined the game",
+            "[12:00:00 INFO]: <Steve> [12:00:00 INFO]: Bob joined the game",
             "[12:00:00] [Server thread/INFO]: [Steve] Bob joined the game",
             "[12:00:00] [Server thread/INFO]: * Steve joined the game",
             "[12:00:00] [Server thread/INFO]: <Steve> Bob (formerly known as Rob) joined the game",
@@ -59,6 +62,7 @@ class ServerCoreTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "[12:00:00] [Server thread/INFO]: Done (3.211s)! For help, type \"help\"",
+            "[12:00:00 INFO]: Done (3.211s)! For help, type \"help\"",
             "2011-05-11 19:36:46 [INFO] Done (20852111327ns)! For help, type \"help\" or \"?\"",
             "2013-06-18 13:51:50 [INFO] Done (1,443s)! For help, type \"help\" or \"?\"",
             "13:51:50 [INFO] Done (1.443s)! For help, type \"help\" or \"?\""})
@@ -157,6 +161,14 @@ class ServerCoreTest {
     @Test
     void removesTerminalColors() {
         assertEquals("[12:00:00 INFO]: Hi", LogEvents.clean("\u001B[38;5;2m[12:00:00 INFO]: Hi\u001B[m"));
+        assertEquals("[12:00:00 INFO]: Hi",
+                LogEvents.clean("\u001B[38:2::255:0:0m\u001B[>4;1m[12:00:00 INFO]: Hi\u001B[0K"));
+        // NeoForge ends the color of a line at the start of the next one.
+        assertEquals("[12:00:00.123] [main/INFO] [Launcher/MODLAUNCHER]: Hi", LogEvents.clean(
+                "\u001B[m\u001B[32m[12:00:00.123] [main/INFO] [Launcher/MODLAUNCHER]: Hi"));
+        // Links, titles, and short codes
+        assertEquals("a link b", LogEvents.clean("a \u001B]8;;https://example.com\u001B\\link\u001B]8;;\u001B\\ b"));
+        assertEquals("text", LogEvents.clean("\u001B]0;title\u0007\u001B=\u001B(Btext\u001B>"));
     }
 
     @Test
@@ -170,6 +182,29 @@ class ServerCoreTest {
         assertEquals("line 10", all.lines().get(0));
         log.add("last");
         assertEquals(List.of("last"), log.readSince(all.position()).lines());
+    }
+
+    @Test
+    void clearedConsoleShowsOnlyNewLines() {
+        ConsoleLog log = new ConsoleLog(3);
+        List.of("1", "2", "3", "4").forEach(log::add);
+        long read = log.position();
+        log.add("unread");
+        long cleared = log.position();
+
+        log.clear();
+        assertEquals(cleared, log.position());
+        for (long position : List.of(0L, read, cleared)) {
+            assertEquals(new ConsoleLog.Chunk(List.of(), cleared), log.readSince(position));
+        }
+
+        log.add("new");
+        assertEquals(cleared + 1, log.position());
+        for (long position : List.of(0L, read, cleared)) {
+            assertEquals(List.of("new"), log.readSince(position).lines());
+        }
+        List.of("a", "b", "c").forEach(log::add);
+        assertEquals(List.of("a", "b", "c"), log.readSince(cleared).lines());
     }
 
     @Test
