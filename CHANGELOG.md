@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/justedlev/spawnkeeper/compare/v1.1.0...v1.2.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* show a castle keep as the application icon ([35efadc](https://github.com/justedlev/spawnkeeper/commit/35efadc9a168225d842bf49b678fafcc08d6aadb))
+* show a castle keep as the application icon ([c9bd325](https://github.com/justedlev/spawnkeeper/commit/c9bd325d08fcb0b1e4a2d6bce044ee66f84cc323))
+
 ## [1.1.0](https://github.com/justedlev/spawnkeeper/compare/v1.0.0...v1.1.0) (2026-12-26)
 
 
