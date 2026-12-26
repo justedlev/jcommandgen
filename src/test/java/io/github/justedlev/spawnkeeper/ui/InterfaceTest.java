@@ -762,7 +762,9 @@ class InterfaceTest {
         }
     }
 
-    /** Checks both menus. Each stays open only for one step, because it closes if another window gets the focus. */
+    /**
+     * Checks both menus. Each stays open only for one step, because it closes if another window gets the focus.
+     */
     private static void assertDeleteColor(TestWindow window, Theme theme, boolean available) throws Exception {
         window.rightClickServer("First");
         TestWindow.onInterface(() -> {
@@ -781,7 +783,9 @@ class InterfaceTest {
         });
     }
 
-    /** The other option that removes a server always has the normal color. */
+    /**
+     * The other option that removes a server always has the normal color.
+     */
     private static void assertItemColors(Theme theme, boolean available) {
         for (boolean selected : List.of(false, true)) {
             assertItemColor("deleteServer", selected, available, theme, available ? "-sk-danger" : "-sk-text");
@@ -789,22 +793,27 @@ class InterfaceTest {
         }
     }
 
-    private static void assertItemColor(String id, boolean selected, boolean available, Theme theme,
-                                        String expected) {
+    private static void assertItemColor(
+            String id, boolean selected, boolean available, Theme theme, String expected
+    ) {
         Node node = shownItem(item -> id.equals(item.getId()));
         node.pseudoClassStateChanged(PseudoClass.getPseudoClass("focused"), selected);
         node.getScene().getRoot().applyCss();
         String state = "%s in %s, selected: %s".formatted(id, theme, selected);
         // An option that is not available is dimmed.
         assertEquals(available, node.getOpacity() == 1, state);
-        assertEquals(ThemesTest.color(theme, expected), ((Label) node.lookup(".label")).getTextFill().toString(), state);
+        Label label = (Label) node.lookup(".label");
+        assertEquals(ThemesTest.color(theme, expected), label.getTextFill().toString(), state);
     }
 
     private static Node shownItem(Predicate<MenuItem> condition) {
-        return List.copyOf(Window.getWindows()).stream().filter(ContextMenu.class::isInstance)
+        return List.copyOf(Window.getWindows()).stream()
+                .filter(ContextMenu.class::isInstance)
                 .flatMap(menu -> menu.getScene().getRoot().lookupAll(".menu-item").stream())
-                .filter(node -> node.getProperties().get(MenuItem.class) instanceof MenuItem item && condition.test(item))
-                .findFirst().orElseThrow();
+                .filter(node -> node.getProperties().get(MenuItem.class) instanceof MenuItem item
+                        && condition.test(item))
+                .findFirst()
+                .orElseThrow();
     }
 
     private static List<String> itemTexts(List<MenuItem> items) {
